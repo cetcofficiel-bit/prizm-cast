@@ -32,40 +32,47 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .bar-bot{bottom:0;height:80px;display:flex;align-items:center;justify-content:center;gap:40px}
 .bar .line{position:absolute;left:0;right:0;height:4px;background:var(--spec);transform-origin:left center}
 .bar-top .line{bottom:0}.bar-bot .line{top:0}
-.brand{display:flex;align-items:center;gap:16px;min-width:0;flex:1 1 auto;margin-right:48px}
+.brand{display:flex;align-items:center;gap:16px;min-width:0;flex:1 1 auto;margin-right:48px;max-width:880px}
 .brand .nm{font-size:44px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .emb{position:relative;width:84px;height:38px;flex:none}
 .emb .tri{position:absolute;left:0;top:0;width:44px;height:38px;clip-path:polygon(50% 0,100% 100%,0 100%);background:var(--w)}
 .emb .ray{position:absolute;left:30px;top:22px;width:46px;height:10px;clip-path:polygon(0 30%,100% 0,100% 100%,0 70%);background:var(--spec)}
-.meta{flex:none;font-family:var(--sans);font-weight:700;font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:rgba(246,244,238,.78);white-space:nowrap}
-.soc{font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:.24em;text-transform:uppercase}
+.meta{flex:0 1 auto;max-width:620px;overflow:hidden;text-overflow:ellipsis;font-family:var(--sans);font-weight:700;font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:rgba(246,244,238,.78);white-space:nowrap}
+.soc{display:inline-flex;align-items:center;gap:14px;font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:.24em;text-transform:uppercase}
 .gem{width:24px;height:24px;transform:rotate(45deg);background:var(--spec)}
 
 .half{position:absolute;top:0;bottom:0;width:1200px;overflow:hidden}
-.half.a{left:-140px;background:linear-gradient(160deg,var(--a),var(--a-d));clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
-.half.b{right:-140px;background:linear-gradient(200deg,var(--b),var(--b-d));clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
+.half.a{left:-180px;background:linear-gradient(160deg,var(--a),var(--a-d));clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
+.half.b{right:-180px;background:linear-gradient(200deg,var(--b),var(--b-d));clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
 .half .dots{position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.28) 2.4px,transparent 2.6px) 0 0/14px 14px;
   -webkit-mask:linear-gradient(180deg,transparent 15%,#000)}
-.half .rep{position:absolute;top:0;font-size:260px;line-height:.86;color:transparent;-webkit-text-stroke:3px rgba(8,7,13,.24);white-space:nowrap}
-.half.a .rep{left:150px}.half.b .rep{right:150px;text-align:right}
+.rep{position:absolute;left:0;right:0;top:96px;bottom:80px;overflow:hidden}
+.mq{height:150px;white-space:nowrap;overflow:visible}
+.mq .tr{display:inline-block;will-change:transform}
+.mq span{display:inline-block;font-size:150px;line-height:150px;padding-right:.32em;color:transparent;-webkit-text-stroke:3px rgba(8,7,13,.19)}
+.mq.alt span{-webkit-text-stroke-color:rgba(8,7,13,.11)}
 .optic{position:absolute;inset:0;pointer-events:none}
+.optic-beam{position:absolute;left:0;top:0;pointer-events:none;z-index:6}
+.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square;stroke-linejoin:miter;vertical-align:-.12em}
+.ic.f{fill:currentColor;stroke:none}
 
 .mark{background:var(--k);display:grid;place-items:center;flex:none}
 .mark .tg{font-family:var(--cond);font-weight:900;font-style:italic;color:var(--c);line-height:1}
 .mark img{width:78%;height:78%;object-fit:contain}
 
 /* ============ STARTING SOON ============ */
-.ss-team{position:absolute;top:300px;width:480px;display:flex;flex-direction:column;gap:24px}
+.ss-team{position:absolute;top:350px;width:480px;display:flex;flex-direction:column;gap:24px}
 .ss-team.a{left:110px}
 .ss-team.b{right:110px;align-items:flex-end;text-align:right}
 .ss-team .mark{width:200px;height:200px;transform:skewX(-8deg)}
 .ss-team .mark .tg{font-size:80px}
 .ss-team .nm{width:100%;font-size:120px;line-height:.86;color:var(--k);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:12px}
-.slab-sh{position:absolute;left:664px;top:274px;width:640px;height:560px;background:var(--k);transform:skewX(-10deg)}
-.slab{position:absolute;left:640px;top:250px;width:640px;height:560px;background:var(--w);color:var(--k);transform:skewX(-10deg)}
+.slab-sh{position:absolute;left:664px;top:354px;width:640px;height:470px;background:var(--k);transform:skewX(-10deg)}
+.slab{position:absolute;left:640px;top:330px;width:640px;height:470px;background:var(--w);color:var(--k);transform:skewX(-10deg)}
 .slab .edge{position:absolute;left:0;right:0;top:0;height:10px;background:var(--spec);transform-origin:left center}
 .slab .in{position:absolute;inset:0;transform:skewX(10deg);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ss-kicker{font-family:var(--sans);font-weight:700;font-size:22px;letter-spacing:.34em;text-transform:uppercase}
+.ss-kicker{display:flex;align-items:center;gap:12px;font-family:var(--sans);font-weight:700;font-size:22px;letter-spacing:.34em;text-transform:uppercase}
+.ss-kicker .ic{font-size:28px;stroke-width:2.4}
 .ss-count{display:flex;height:190px;margin-top:4px;font-family:var(--cond);font-weight:900;font-size:210px;line-height:190px}
 .ss-count .dg{display:block;height:190px;overflow:hidden}
 .ss-count .dg i,.ss-count .colon{display:block;font-style:normal}
@@ -133,7 +140,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mvc.decider .band{background:var(--spec)}
 .mvc.ban .band{background:#3a3644}
 .mvc .in{position:absolute;inset:0;transform:skewX(6deg);padding:36px 24px 0 30px}
-.mvc .type{display:inline-block;background:var(--w);color:var(--k);font-size:30px;line-height:1;padding:4px 12px}
+.mvc .type{display:inline-flex;align-items:center;gap:8px;background:var(--w);color:var(--k);font-size:30px;line-height:1;padding:4px 12px}
 .mvc.ban .type{background:#ff3b6b;color:var(--w)}
 .mvc .by{display:block;width:max-content;margin-top:10px;font-size:26px;padding:3px 10px}
 .mvc .num{position:absolute;right:22px;top:26px;font-size:76px;line-height:1;color:rgba(246,244,238,.22)}
@@ -145,7 +152,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mvc .res .w{font-size:26px;padding:4px 10px}
 .mvc .res .tbd{font-family:var(--sans);font-weight:700;font-size:18px;letter-spacing:.28em;text-transform:uppercase;color:rgba(246,244,238,.55)}
 .mvc.next{box-shadow:inset 0 0 0 4px var(--w)}
-.mvc.next .res .tbd{position:relative;color:var(--w)}
+.mvc.next .res .tbd{position:relative;color:var(--w);display:inline-flex;align-items:center;gap:8px}
 .mvc.next .res .tbd .ul{position:absolute;left:0;right:0;bottom:-10px;height:6px;background:var(--spec);transform-origin:left}
 
 /* ============ MAP RESULT ============ */
@@ -154,7 +161,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mr-wash.A{left:-200px;background:linear-gradient(90deg,var(--a) 20%,rgba(0,0,0,0));clip-path:polygon(0 0,100% 0,70% 100%,0 100%)}
 .mr-wash.B{right:-200px;background:linear-gradient(270deg,var(--b) 20%,rgba(0,0,0,0));clip-path:polygon(30% 0,100% 0,100% 100%,0 100%)}
 .mr-top{position:absolute;left:0;right:0;top:140px;display:flex;flex-direction:column;align-items:center}
-.mr-kick{font-size:36px;padding:4px 18px 6px}
+.mr-kick{display:inline-flex;align-items:center;gap:12px;font-size:36px;padding:4px 18px 6px}
 .mr-map{position:relative;font-size:200px;line-height:.86;margin-top:16px;white-space:nowrap;max-width:1500px}
 .mr-map .ul{left:20%;right:20%;bottom:-14px}
 .mr-team{position:absolute;top:500px;width:570px;display:flex;align-items:center;gap:28px}
@@ -164,7 +171,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mr-team .mark .tg{font-size:68px}
 .mr-team .id{min-width:0;flex:1}
 .mr-team .nm{font-size:80px;line-height:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mr-team .wins{margin-top:12px;font-size:34px;padding:4px 14px 6px}
+.mr-team .wins{display:inline-flex;align-items:center;gap:10px;margin-top:12px;font-size:34px;padding:4px 14px 6px}
 .mr-team.lose .nm,.mr-team.lose .mark{opacity:.5}
 .mr-score-sh{position:absolute;left:724px;top:484px;width:520px;height:250px;background:var(--k);transform:skewX(-10deg)}
 .mr-score{position:absolute;left:700px;top:460px;width:520px;height:250px}
@@ -180,15 +187,16 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mr-strip .ser{font-size:64px;line-height:1;text-align:center}
 .mr-strip .nx{max-width:640px;overflow:hidden;text-overflow:ellipsis;font-size:34px;padding-left:30px;border-left:2px solid rgba(246,244,238,.18);white-space:nowrap}
 .mr-strip .nx b{font-weight:900}
+.mr-strip .nx .ic{margin-right:10px;font-size:30px}
 
 /* ============ SERIES WINNER ============ */
 .wn-flood{position:absolute;inset:0;background:linear-gradient(180deg,var(--wc),var(--wcd))}
-.wn-reps{position:absolute;left:0;right:0;top:0;text-align:center;font-size:300px;line-height:.86;color:transparent;-webkit-text-stroke:3px rgba(8,7,13,.2);white-space:nowrap}
+.wn-reps{position:absolute;left:0;right:0;top:96px;bottom:80px;overflow:hidden}
 .wn-center{position:absolute;left:0;right:0;top:300px;display:flex;flex-direction:column;align-items:center}
 .wn-center .mark{width:180px;height:180px;transform:skewX(-8deg)}
 .wn-center .mark .tg{font-size:76px}
 .wn-name{font-size:130px;line-height:.9;color:var(--k);margin-top:18px;max-width:1500px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px}
-.wn-tag{margin-top:12px;font-size:56px;padding:4px 26px 8px}
+.wn-tag{display:inline-flex;align-items:center;gap:14px;margin-top:12px;font-size:56px;padding:4px 26px 8px}
 .wn-score{margin-top:24px;box-shadow:16px 16px 0 var(--k)}
 .wn-score .in{display:flex;align-items:center;gap:22px;padding:2px 34px}
 .wn-score .t{font-size:40px}
@@ -201,7 +209,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .wn-map .s{font-size:46px;line-height:1.05}
 
 /* ============ THANKS FOR WATCHING ============ */
-.th-team{position:absolute;top:250px;width:440px;display:flex;flex-direction:column;gap:6px}
+.th-team{position:absolute;top:330px;width:440px;display:flex;flex-direction:column;gap:6px}
 .th-team.a{left:110px}
 .th-team.b{right:110px;align-items:flex-end;text-align:right}
 .th-team .mark{width:150px;height:150px;transform:skewX(-8deg)}
@@ -210,8 +218,8 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .th-team .nm{font-size:56px;line-height:.9;color:var(--k);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;padding-right:8px}
 .th-team.b .nm{padding:0 0 0 8px}
 .th-slab .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.th-line{position:relative;font-size:112px;line-height:.92}
-.th-next{margin-top:30px;font-size:34px;padding:4px 16px 6px;white-space:nowrap;max-width:520px;overflow:hidden;text-overflow:ellipsis}
+.th-line{position:relative;font-size:104px;line-height:.92}
+.th-next{display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-size:34px;padding:4px 16px 6px;white-space:nowrap;max-width:520px;overflow:hidden;text-overflow:ellipsis}
 .th-next b{font-family:var(--sans);font-style:normal;font-weight:700;font-size:16px;letter-spacing:.3em;margin-right:14px;vertical-align:4px;opacity:.75}
 
 /* ===== écran d'appairage (visible seulement tant qu'aucun téléphone n'est lié) ===== */
@@ -240,6 +248,18 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9 2.5h6"/></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13"/><path d="M10 8.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M8 21h8"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M3 4.5h18v12H10l-5 4v-4H3z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14l4-4M8.5 11.5l-2 2a3.5 3.5 0 005 5l2-2M15.5 12.5l2-2a3.5 3.5 0 00-5-5l-2 2"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/></symbol>
+<symbol id="i-pick" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+<symbol id="i-decider" viewBox="0 0 24 24"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6L12 21.5l-2.6-6.9L2.5 12l6.9-2.6z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3.5h10v5a5 5 0 01-10 0zM7 5.5H3.5v1.5A3.5 3.5 0 007 10.5M17 5.5h3.5v1.5a3.5 3.5 0 01-3.5 3.5M12 13.5v4M8 21h8M9.5 17.5h5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5l8 7-8 7M13 5l8 7-8 7"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s-7-6.6-7-12a7 7 0 0114 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+</defs></svg>
 <div id="stage">
 <div id="pair"><div class="pr-st a"></div><div class="pr-st b"></div><div class="pr-dots"></div>
   <div class="pr-slab"><div class="pr-in"><div class="pr-qr" id="prQr"></div>
@@ -334,33 +354,73 @@ function shade(hex,k){const n=parseInt((hex||'#888').replace('#',''),16);const r
 /* barres haut / bas (communes à tous les écrans plein format) */
 function topBar(right){return `<div class="bar bar-top"><div class="brand"><span class="emb"><span class="tri"></span><span class="ray"></span></span><span class="nm it">${esc(S.event.name)}</span></div><span class="meta">${right}</span><i class="line"></i></div>`}
 function botBar(){const it=String(S.event.socials||'').split(/·|\|/).map(x=>x.trim()).filter(Boolean);
-  return `<div class="bar bar-bot">${it.map((x,i)=>(i?'<i class="gem"></i>':'')+`<span class="soc">${esc(x)}</span>`).join('')}<i class="line"></i></div>`}
-function halves(over){const ta=over||tagOf(S.teamA),tb=over||tagOf(S.teamB);const r=x=>Array(4).fill(esc(x)).join('<br>');
-  return `<div class="half a"><div class="rep it">${r(ta)}</div><div class="dots"></div></div><div class="half b"><div class="rep it">${r(tb)}</div><div class="dots"></div></div>`}
-/* faisceau + prisme + spectre dans la coupure noire (coordonnées de la maquette validée) */
-function optic(){return `<svg class="optic" width="1920" height="1080" viewBox="0 0 1920 1080">
+  return `<div class="bar bar-bot">${it.map((x,i)=>(i?'<i class="gem"></i>':'')+`<span class="soc">${socIcon(x)}${esc(x)}</span>`).join('')}<i class="line"></i></div>`}
+function halves(){return `<div class="half a"><div class="rep">${mqRows(S.teamA.name||tagOf(S.teamA),6)}</div><div class="dots"></div></div><div class="half b"><div class="rep">${mqRows(S.teamB.name||tagOf(S.teamB),6)}</div><div class="dots"></div></div>`}
+/* ---------- icônes ---------- */
+const ic=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`;
+function socIcon(x){const t=x.toLowerCase();if(/twitch|youtu|kick\.com|tv\b|live/.test(t))return ic('live');if(/^@/.test(t))return ic('chat');return ic('link')}
+
+/* ---------- fonds infinis : noms d'équipe qui défilent ---------- */
+function mqRows(name,n){
+  const one=Array(4).fill(`<span class="it">${esc(name)}</span>`).join('');
+  let h='';for(let r=0;r<n;r++)h+=`<div class="mq ${r%2?'alt':''}" data-dir="${r%2?1:-1}"><div class="tr">${one}${one}</div></div>`;
+  return h;
+}
+function marquees(root){
+  return Q(root,'.mq').map((row,i)=>{const tr=row.firstElementChild;const w=tr.scrollWidth/2||1000;const dir=+row.dataset.dir;
+    const off=-(i*317%Math.round(w));
+    return gsap.fromTo(tr,{x:dir<0?off:off-w},{x:dir<0?off-w:off,duration:w/38,ease:'none',repeat:-1})});
+}
+
+/* ---------- l'optique : le faisceau tombe du haut, traverse le prisme et s'ouvre en spectre ----------
+   g = géométrie : a sommet, s côté, e point d'entrée (face droite), p1/p2 sortie, bl/br pied du faisceau coloré */
+const SPEC7=['#a855f7','#4d7bff','#2fd6b5','#4dff9b','#ffe14d','#ff9b3b','#ff3b6b'];
+function prismGeo(ax,ay,side,src,ex1,ex2,bl,br,exitFace){
+  const h=side*Math.sqrt(3)/2;const A=[ax,ay],L=[ax-side/2,ay+h],R=[ax+side/2,ay+h];
+  const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  const E=lerp(A,R,.36);
+  const F=exitFace==='base'?[R,L]:[A,L];
+  return {A,L,R,E,src,P1:lerp(F[0],F[1],ex1),P2:lerp(F[0],F[1],ex2),BL:bl,BR:br,lerp};
+}
+const G_SPLIT=prismGeo(1055,122,200,[1116,-4],.32,.66,[688,1012],[970,1012],'base');
+const G_BIG=prismGeo(960,104,190,[1026,-4],.18,.62,[150,1012],[1770,1012],'base');
+const pt=p=>p[0].toFixed(1)+','+p[1].toFixed(1);
+function opticSVG(g,id,big){
+  const {A,L,R,E,P1,P2,BL,BR,lerp}=g;const C=[(A[0]+L[0]+R[0])/3,(A[1]+L[1]+R[1])/3];let bands='';
+  for(let k=0;k<7;k++){const t0=k/7,t1=(k+1)/7;
+    bands+=`<polygon points="${pt(lerp(P2,P1,t0))} ${pt(lerp(P2,P1,t1))} ${pt(lerp(BL,BR,t1))} ${pt(lerp(BL,BR,t0))}" fill="${SPEC7[k]}"/>`}
+  const fanPts=`${pt(P1)} ${pt(P2)} ${pt(BL)} ${pt(BR)}`;
+  const mid=lerp(P1,P2,.5);const fo=big?.5:.92;
+  return `<svg class="optic" width="1920" height="1080" viewBox="0 0 1920 1080" data-ox="${mid[0].toFixed(1)}" data-oy="${mid[1].toFixed(1)}">
   <defs>
-    <linearGradient id="spec" gradientUnits="userSpaceOnUse" x1="1096" y1="0" x2="1232" y2="0">
-      <stop offset="0" stop-color="#ff3b6b"/><stop offset=".17" stop-color="#ff9b3b"/><stop offset=".33" stop-color="#ffe14d"/>
-      <stop offset=".5" stop-color="#4dff9b"/><stop offset=".64" stop-color="#2fd6b5"/><stop offset=".8" stop-color="#4d7bff"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="glassg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ece6ff" stop-opacity=".8"/><stop offset="1" stop-color="#c9fff3" stop-opacity=".85"/></linearGradient>
-    <clipPath id="fanclip"><polygon points="1152,236 1176,236 1232,1000 1096,1000"/></clipPath>
-    <filter id="bloom" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="14"/></filter>
-    <filter id="soft" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="4"/></filter>
+    <clipPath id="fc${id}"><polygon points="${fanPts}"/></clipPath>
+    <linearGradient id="sh${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gl${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".55" stop-color="#e4dcff" stop-opacity=".42"/><stop offset="1" stop-color="#c4fff2" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="in${id}" gradientUnits="userSpaceOnUse" x1="${pt(E).split(',')[0]}" y1="${pt(E).split(',')[1]}" x2="${mid[0].toFixed(1)}" y2="${mid[1].toFixed(1)}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+    <filter id="bl${id}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="${big?22:16}"/></filter>
   </defs>
-  <g transform="skewX(-20.39)"><g class="fan">
-    <polygon points="1152,236 1176,236 1232,1000 1096,1000" fill="url(#spec)" filter="url(#bloom)" opacity=".7"/>
-    <polygon points="1152,236 1176,236 1232,1000 1096,1000" fill="url(#spec)" opacity=".95"/>
-    <g clip-path="url(#fanclip)"><rect class="sheen" x="1080" y="0" width="170" height="220" fill="url(#sheen)"/></g>
-  </g></g>
-  <g transform="translate(640,96) rotate(9.03)"><g class="ray">
-    <line x1="0" y1="0" x2="459" y2="0" stroke="#fff" stroke-width="10" filter="url(#soft)" opacity=".8"/>
-    <line x1="0" y1="0" x2="459" y2="0" stroke="#fff" stroke-width="4"/></g></g>
+  <g class="fan" opacity="${fo}">
+    <g filter="url(#bl${id})" opacity=".75">${bands}</g>${bands}
+    <g clip-path="url(#fc${id})"><rect class="sheen" x="0" y="${big?160:120}" width="1920" height="${big?260:200}" fill="url(#sh${id})" opacity=".55"/></g>
+  </g>
   <g class="prism">
-    <polygon class="flash" points="1128,100 1204,236 1052,236" fill="#fff" opacity=".45" filter="url(#bloom)"/>
-    <polygon points="1128,100 1204,236 1052,236" fill="url(#glassg)" stroke="#fff" stroke-width="2"/></g>
+    <polygon class="flash" points="${pt(A)} ${pt(R)} ${pt(L)}" fill="#fff" opacity=".35" filter="url(#bl${id})"/>
+    <polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="#08070d" opacity=".18"/>
+    <polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="url(#gl${id})" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <polygon class="inner" points="${pt([E[0],E[1]-4])} ${pt([E[0],E[1]+5])} ${pt(P2)} ${pt(P1)}" fill="url(#in${id})"/>
+    <polyline points="${pt(lerp(lerp(A,R,.16),C,.1))} ${pt(lerp(lerp(A,R,.84),C,.1))}" stroke="#fff" stroke-width="4" opacity=".85" fill="none"/>
+    <polyline points="${pt(lerp(lerp(A,L,.2),C,.1))} ${pt(lerp(lerp(A,L,.38),C,.1))}" stroke="#fff" stroke-width="3" opacity=".6" fill="none"/>
+    <circle class="hit" cx="${E[0].toFixed(1)}" cy="${E[1].toFixed(1)}" r="${big?16:12}" fill="#fff" filter="url(#bl${id})"/>
+  </g>
 </svg>`}
+/* le faisceau blanc entre par le haut du cadre (au-dessus de la barre) */
+function beamSVG(g,id){const {src,E}=g;
+  return `<svg class="optic-beam" width="1920" height="400" viewBox="0 0 1920 400"><defs><filter id="bb${id}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="1400"><feGaussianBlur stdDeviation="7"/></filter></defs>
+  <g class="ray"><line x1="${src[0]}" y1="${src[1]}" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="16" opacity=".55" filter="url(#bb${id})"/>
+  <line x1="${src[0]}" y1="${src[1]}" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="5"/></g></svg>`}
+function optic(){return opticSVG(G_SPLIT,'s',false)}
+function opticBig(){return opticSVG(G_BIG,'b',true)}
+const beam=()=>beamSVG(G_SPLIT,'s'), beamBig=()=>beamSVG(G_BIG,'b');
 
 /* ---------- données de série ---------- */
 function played(m){return m.type!=='ban'&&m.a!==''&&m.b!==''&&m.a!=null&&m.b!=null&&!isNaN(+m.a)&&!isNaN(+m.b)&&+m.a!==+m.b}
@@ -385,8 +445,9 @@ function countUp(tl,els,at,dur=.8){els.forEach(el=>{const v=+el.dataset.val||0;c
 function opticLoop(root){
   const q=s=>Q(root,s);
   const tl=gsap.timeline({repeat:-1});
-  tl.fromTo(q('.optic .sheen'),{y:-260},{y:1060,duration:2.2,ease:'power1.inOut'},0).set({},{},8);
-  tl._extra=[gsap.fromTo(q('.half .rep'),{yPercent:0},{yPercent:-25,duration:40,ease:'none',repeat:-1})];
+  tl.fromTo(q('.optic .sheen'),{y:-300},{y:1000,duration:2.4,ease:'power1.inOut'},0)
+    .fromTo(q('.optic .hit'),{opacity:1},{opacity:.55,duration:.6,ease:'sine.inOut',yoyo:true,repeat:3},0).set({},{},8);
+  tl._extra=marquees(root);
   return tl;
 }
 /* entrée / sortie partagées des barres et des moitiés */
@@ -401,11 +462,20 @@ function inHalves(tl,q){
     .fromTo(q('.half.a .rep'),{x:-60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35)
     .fromTo(q('.half.b .rep'),{x:60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35);
 }
-function inOptic(tl,q){
-  tl.fromTo(q('.optic .ray'),{scaleX:0,transformOrigin:'0% 50%'},{scaleX:1,duration:.30,ease:'power2.in'},.45)
-    .fromTo(q('.optic .prism'),{scale:.6,opacity:0,svgOrigin:'1128 190'},{scale:1,opacity:1,duration:.40,ease:'expo.out'},.70)
-    .fromTo(q('.optic .flash'),{opacity:1},{opacity:.45,duration:.6,ease:'power2.out'},.72)
-    .fromTo(q('.optic .fan'),{scaleY:0,svgOrigin:'1164 236'},{scaleY:1,duration:.60,ease:'expo.out'},.80);
+function opO(q){const o=q('.optic')[0];return o?o.dataset.ox+' '+o.dataset.oy:'0 0'}
+function inOptic(tl,q,t0=.45){
+  const ox=opO(q);const g=q('.optic .prism polygon')[2];
+  tl.fromTo(q('.optic-beam .ray'),{scaleY:0,svgOrigin:'0 0'},{scaleY:1,duration:.32,ease:'power2.in'},t0)
+    .fromTo(q('.optic .prism'),{scale:.7,opacity:0,transformOrigin:'50% 60%'},{scale:1,opacity:1,duration:.45,ease:'expo.out'},t0+.22)
+    .fromTo(q('.optic .flash, .optic .hit'),{opacity:1},{opacity:.35,duration:.7,ease:'power2.out'},t0+.3)
+    .fromTo(q('.optic .inner'),{opacity:0},{opacity:1,duration:.2,ease:'none'},t0+.3)
+    .fromTo(q('.optic .fan'),{scale:0,svgOrigin:ox},{scale:1,duration:.7,ease:'expo.out'},t0+.36);
+}
+function outOptic(tl,q,t0){
+  const ox=opO(q);
+  tl.to(q('.optic .fan'),{scale:0,svgOrigin:ox,duration:.35,ease:'expo.in'},t0)
+    .to(q('.optic-beam .ray'),{opacity:0,duration:.2,ease:'power3.in'},t0+.1)
+    .to(q('.optic .prism'),{scale:.7,opacity:0,transformOrigin:'50% 60%',duration:.3,ease:'power3.in'},t0+.2);
 }
 function inBarText(tl,q,at){tl.fromTo(q('.brand, .meta, .bar-bot > *:not(.line)'),{y:10,opacity:0},{y:0,opacity:1,duration:.4,ease:'power3.out',stagger:.05},at)}
 function outFrame(tl,q,root,keep,t0){
@@ -414,40 +484,12 @@ function outFrame(tl,q,root,keep,t0){
     .to(q('.bar-bot'),{yPercent:100,duration:.3,ease:'power3.in'},t0+.1);
   if(!keep)tl.to(root,{opacity:0,duration:.1,ease:'none'},t0+.35);
 }
-function outOptic(tl,q,t0){
-  tl.to(q('.optic .fan'),{scaleY:0,svgOrigin:'1164 236',duration:.35,ease:'expo.in'},t0)
-    .to(q('.optic .ray'),{opacity:0,duration:.2,ease:'power3.in'},t0+.1)
-    .to(q('.optic .prism'),{scale:.6,opacity:0,svgOrigin:'1128 190',duration:.3,ease:'power3.in'},t0+.2);
-}
 function outHalves(tl,q,t0){
   tl.to(q('.half.a'),{xPercent:-100,duration:.45,ease:'power4.in'},t0)
     .to(q('.half.b'),{xPercent:100,duration:.45,ease:'power4.in'},t0);
 }
 
-/* grand prisme centré (écran du vainqueur) */
-function opticBig(){return `<svg class="optic big" width="1920" height="1080" viewBox="0 0 1920 1080">
-  <defs>
-    <linearGradient id="spec2" gradientUnits="userSpaceOnUse" x1="160" y1="0" x2="1760" y2="0">
-      <stop offset="0" stop-color="#ff3b6b"/><stop offset=".17" stop-color="#ff9b3b"/><stop offset=".33" stop-color="#ffe14d"/>
-      <stop offset=".5" stop-color="#4dff9b"/><stop offset=".64" stop-color="#2fd6b5"/><stop offset=".8" stop-color="#4d7bff"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
-    <linearGradient id="sheen2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="glassg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ece6ff" stop-opacity=".8"/><stop offset="1" stop-color="#c9fff3" stop-opacity=".85"/></linearGradient>
-    <clipPath id="fanclip2"><polygon points="935,290 985,290 1760,1000 160,1000"/></clipPath>
-    <filter id="bloom2" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="18"/></filter>
-    <filter id="soft2" filterUnits="userSpaceOnUse" x="-3000" y="-3000" width="8000" height="8000"><feGaussianBlur stdDeviation="4"/></filter>
-  </defs>
-  <g class="fan">
-    <polygon points="935,290 985,290 1760,1000 160,1000" fill="url(#spec2)" filter="url(#bloom2)" opacity=".55"/>
-    <polygon points="935,290 985,290 1760,1000 160,1000" fill="url(#spec2)" opacity=".62"/>
-    <g clip-path="url(#fanclip2)"><rect class="sheen" x="0" y="280" width="260" height="740" fill="url(#sheen2)"/></g>
-  </g>
-  <g transform="translate(300,96) rotate(9.67)"><g class="ray">
-    <line x1="0" y1="0" x2="619" y2="0" stroke="#fff" stroke-width="12" filter="url(#soft2)" opacity=".8"/>
-    <line x1="0" y1="0" x2="619" y2="0" stroke="#fff" stroke-width="5"/></g></g>
-  <g class="prism">
-    <polygon class="flash" points="960,112 1060,290 860,290" fill="#fff" opacity=".45" filter="url(#bloom2)"/>
-    <polygon points="960,112 1060,290 860,290" fill="url(#glassg2)" stroke="#fff" stroke-width="2"/></g>
-</svg>`}
+
 
 /* ================= SCREENS ================= */
 const SCREENS={
@@ -460,12 +502,12 @@ starting:{full:true,
       <div class="ss-team b">${mark('B')}<div class="nm it">${esc(S.teamB.name)}</div></div>
       <div class="slab-sh"></div>
       <div class="slab"><i class="edge"></i><div class="in">
-        <div class="ss-kicker">The broadcast starts in</div>
+        <div class="ss-kicker">${ic('clock')}The broadcast starts in</div>
         <div class="ss-count">${dg}${dg}<span class="dg"><span class="colon">:</span></span>${dg}${dg}</div>
         <div class="ss-now it">Starting now</div>
         <div class="ss-tag it">Starting soon<i class="ul"></i></div>
       </div></div>
-      ${topBar(`${esc(S.event.stage)} · ${esc(fmtLabel())} · <span data-now></span>`)}
+      ${topBar(`${esc(S.event.stage)} · ${esc(fmtLabel())} · <span data-now></span>`)}${beam()}
       ${botBar()}
     </section>`;
   },
@@ -485,11 +527,9 @@ starting:{full:true,
       .fromTo(q('.half.a'),{xPercent:-100,skewX:6},{xPercent:0,skewX:0,duration:.6},.10)
       .fromTo(q('.half.b'),{xPercent:100,skewX:-6},{xPercent:0,skewX:0,duration:.6},.10)
       .fromTo(q('.half.a .rep'),{x:-60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35)
-      .fromTo(q('.half.b .rep'),{x:60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35)
-      .fromTo(q('.optic .ray'),{scaleX:0,transformOrigin:'0% 50%'},{scaleX:1,duration:.30,ease:'power2.in'},.45)
-      .fromTo(q('.optic .prism'),{scale:.6,opacity:0,svgOrigin:'1128 190'},{scale:1,opacity:1,duration:.40},.70)
-      .fromTo(q('.optic .flash'),{opacity:1},{opacity:.45,duration:.6,ease:'power2.out'},.72)
-      .fromTo(q('.optic .fan'),{scaleY:0,svgOrigin:'1164 236'},{scaleY:1,duration:.60},.80)
+      .fromTo(q('.half.b .rep'),{x:60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35);
+    inOptic(tl,q,.40);
+    tl
       .fromTo(q('.slab, .slab-sh'),{y:-120},{y:0,duration:.60,stagger:.05},.55)
       .fromTo(q('.slab, .slab-sh'),{opacity:0},{opacity:1,duration:.10,ease:'none',stagger:.05},.55)
       .fromTo(q('.slab .edge'),{scaleX:0},{scaleX:1,duration:.5},.75)
@@ -512,9 +552,7 @@ starting:{full:true,
       .to(q('.ss-team.b > *'),{x:60,opacity:0,duration:.35,stagger:.04},.05)
       .to(q('.slab, .slab-sh'),{y:-120,duration:.35,ease:'expo.in',stagger:.03},.10)
       .to(q('.slab, .slab-sh'),{opacity:0,duration:.08,ease:'none',stagger:.03},.37)
-      .to(q('.optic .fan'),{scaleY:0,svgOrigin:'1164 236',duration:.35,ease:'expo.in'},.20)
-      .to(q('.optic .ray'),{opacity:0,duration:.2},.30)
-      .to(q('.optic .prism'),{scale:.6,opacity:0,svgOrigin:'1128 190',duration:.3},.40)
+      ;outOptic(tl,q,.20);tl
       .to(q('.half.a'),{xPercent:-100,duration:.45,ease:'power4.in'},.30)
       .to(q('.half.b'),{xPercent:100,duration:.45,ease:'power4.in'},.30)
       .to(q('.bar .line'),{scaleX:0,duration:.25},.45)
@@ -548,7 +586,7 @@ matchup:{full:true,
     return `<section class="scr full mu">${halves()}${optic()}${side('A')}${side('B')}
       <div class="mu-vs-sh"></div><div class="mu-vs slab-w"><div class="in it">VS</div></div>
       <div class="mu-fmt"><span class="tagk it">${esc(fmtLabel())}<i class="ul"></i></span></div>
-      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${botBar()}</section>`;
+      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
   after(root){
     const nms=Q(root,'.mu-name');nms.forEach(n=>fitLine(n,110,56));
@@ -584,11 +622,11 @@ maps:{full:true,
     const sr=series();const pm=playMaps();const next=pm.find(m=>!played(m));let n=0;
     const cards=S.series.maps.map((m,i)=>{const ban=m.type==='ban';if(!ban)n++;
       const by=m.by&&m.type!=='decider'?`<span class="chip by" style="--c:${col(m.by)}">${esc(tagOf(T(m.by)).slice(0,5))}</span>`:'';
-      const label=ban?'Ban':m.type==='decider'?'Decider':'Pick';
+      const label=(ban?ic('ban'):m.type==='decider'?ic('decider'):ic('pick'))+(ban?'Ban':m.type==='decider'?'Decider':'Pick');
       const band=ban||m.type==='decider'?'':`background:${col(m.by||'A')}`;
       let res='';
       if(!ban){if(played(m)){const w=+m.a>+m.b?'A':'B';res=`<div class="res">${chip(w,'w')}<span class="sc it">${esc(m.a)}–${esc(m.b)}</span></div>`}
-        else res=`<div class="res"><span class="tbd">${next&&next.i===i?'Up next<i class="ul"></i>':'TBD'}</span></div>`}
+        else res=`<div class="res"><span class="tbd">${next&&next.i===i?ic('next')+'Up next<i class="ul"></i>':'TBD'}</span></div>`}
       return `<div class="mvc ${m.type} ${next&&next.i===i&&!ban?'next':''}"><div class="img" data-map="${esc(m.map)}" data-kind="tall"></div><div class="shade"></div>${ban?'<i class="x"></i>':''}<i class="band" style="${band}"></i>
         <div class="in"><span class="type it">${label}</span>${by}${ban?'':`<span class="num it">${String(n).padStart(2,'0')}</span>`}<div class="nm it">${esc(m.map||'TBD')}</div>${res}</div></div>`}).join('');
     return `<section class="scr full mv"><div class="mv-st a"></div><div class="mv-st b"></div><div class="dots-all"></div>
@@ -635,12 +673,12 @@ result:{full:true,
     if(!m)return `<section class="scr full mr">${topBar('')}${botBar()}</section>`;
     const num=pm.findIndex(x=>x.i===idx)+1;const w=played(m)?(+m.a>+m.b?'A':'B'):null;
     const sr=series();const next=pm.find(x=>x.i>idx&&!played(x));
-    const nx=sr.winner?`<div class="nx it">Series · <b>${esc(T(sr.winner).name)}</b></div>`:next?`<div class="nx it">Next map · <b>${esc(next.map)}</b></div>`:'';
+    const nx=sr.winner?`<div class="nx it">${ic('trophy')}Series · <b>${esc(T(sr.winner).name)}</b></div>`:next?`<div class="nx it">${ic('next')}Next map · <b>${esc(next.map)}</b></div>`:'';
     const cls=k=>w?(w===k?'':'l'):'';
-    const team=k=>`<div class="mr-team ${k.toLowerCase()} ${w&&w!==k?'lose':''}">${mark(k)}<div class="id"><div class="nm it">${esc(T(k).name)}</div>${w===k?`<span class="chip wins" style="--c:${col(k)}">Wins the map</span>`:''}</div></div>`;
+    const team=k=>`<div class="mr-team ${k.toLowerCase()} ${w&&w!==k?'lose':''}">${mark(k)}<div class="id"><div class="nm it">${esc(T(k).name)}</div>${w===k?`<span class="chip wins" style="--c:${col(k)}">${ic('trophy')}Wins the map</span>`:''}</div></div>`;
     const sv=v=>v===''||v==null||isNaN(+v)?0:+v;
     return `<section class="scr full mr"><div class="mr-img" data-map="${esc(m.map)}" data-kind="splash"></div>${w?`<div class="mr-wash ${w}"></div>`:''}<div class="dots-all"></div>
-      <div class="mr-top"><span class="tagk mr-kick it">Map ${num} result</span><div class="mr-map it">${esc(m.map)}<i class="ul"></i></div></div>
+      <div class="mr-top"><span class="tagk mr-kick it">${ic('pin')}Map ${num} result</span><div class="mr-map it">${esc(m.map)}<i class="ul"></i></div></div>
       ${team('A')}${team('B')}
       <div class="mr-score-sh"></div><div class="mr-score slab-w"><div class="in it"><span class="${cls('A')}" data-val="${sv(m.a)}">${sv(m.a)}</span><span class="d"></span><span class="${cls('B')}" data-val="${sv(m.b)}">${sv(m.b)}</span></div></div>
       <div class="mr-bot"><div class="mr-strip"><div class="in">${pips(sr.a,sr.need,'var(--a)')}<div><div class="lbl">Series</div><div class="ser it">${sr.a} – ${sr.b}</div></div>${pips(sr.b,sr.need,'var(--b)')}${nx}</div></div></div>
@@ -685,22 +723,19 @@ winner:{full:true,
     const sr=series();const k=sr.winner||(sr.a>=sr.b?'A':'B');const t=T(k);const lk=k==='A'?'B':'A';
     const sub=sr.winner?'Wins the series':sr.a===sr.b?'Series tied':'Leads the series';
     const maps=playMaps().filter(played).map(m=>{const w=+m.a>+m.b?'A':'B';return `<div class="wn-map" style="--c:${col(w)}"><div class="in"><div class="n">${esc(m.map)}</div><div class="s it">${esc(m.a)} – ${esc(m.b)}</div></div></div>`}).join('');
-    const tg=esc(tagOf(t));const reps=Array(4).fill(`${tg} ${tg} ${tg}`).join('<br>');
-    return `<section class="scr full wn" style="--wc:${col(k)};--wcd:var(--${k.toLowerCase()}-d)"><div class="wn-flood"></div><div class="wn-reps it">${reps}</div><div class="dots-all"></div>${opticBig()}
-      <div class="wn-center">${mark(k)}<div class="wn-name it">${esc(t.name)}</div><span class="tagk wn-tag it">${sub}<i class="ul"></i></span>
+    const reps=mqRows(t.name||tagOf(t),6);
+    return `<section class="scr full wn" style="--wc:${col(k)};--wcd:var(--${k.toLowerCase()}-d)"><div class="wn-flood"></div><div class="wn-reps">${reps}</div><div class="dots-all"></div>${opticBig()}
+      <div class="wn-center">${mark(k)}<div class="wn-name it">${esc(t.name)}</div><span class="tagk wn-tag it">${sr.winner?ic('trophy'):''}${sub}<i class="ul"></i></span>
         <div class="wn-score slab-w"><div class="in"><span class="t it">${esc(tagOf(t).slice(0,5))}</span><span class="s it" data-val="${k==='A'?sr.a:sr.b}" style="color:${col(k)}">${k==='A'?sr.a:sr.b}</span><span class="d it">–</span><span class="s it" data-val="${k==='A'?sr.b:sr.a}">${k==='A'?sr.b:sr.a}</span><span class="t it">${esc(tagOf(T(lk)).slice(0,5))}</span></div></div></div>
       <div class="wn-maps">${maps}</div>
-      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${botBar()}</section>`;
+      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beamBig()}${botBar()}</section>`;
   },
   after(root){Q(root,'.wn-name').forEach(n=>fitLine(n,130,64))},
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
     inFrame(tl,q);
     tl.fromTo(q('.wn-flood'),{clipPath:'inset(0% 50% 0% 50%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.8},.10)
       .fromTo(q('.wn-reps'),{opacity:0,y:40},{opacity:1,y:0,duration:.9,ease:'power3.out'},.30)
-      .fromTo(q('.optic .ray'),{scaleX:0,transformOrigin:'0% 50%'},{scaleX:1,duration:.30,ease:'power2.in'},.45)
-      .fromTo(q('.optic .prism'),{scale:.5,opacity:0,svgOrigin:'960 220'},{scale:1,opacity:1,duration:.45},.75)
-      .fromTo(q('.optic .flash'),{opacity:1},{opacity:.45,duration:.8,ease:'power2.out'},.77)
-      .fromTo(q('.optic .fan'),{scaleY:0,scaleX:.2,svgOrigin:'960 290'},{scaleY:1,scaleX:1,duration:.8},.85)
+      ;inOptic(tl,q,.45);tl
       .fromTo(q('.wn-center .mark'),{scale:1.4,opacity:0},{scale:1,opacity:1,duration:.55},.90)
       .fromTo(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)'},{clipPath:'inset(0% 0% -20% 0%)',duration:.6},1.10)
       .fromTo(q('.wn-tag'),{clipPath:'inset(0% 100% -30% 0%)'},{clipPath:'inset(0% 0% -30% 0%)',duration:.5},1.30)
@@ -716,24 +751,23 @@ winner:{full:true,
       .to(q('.wn-score, .wn-tag'),{opacity:0,y:-30,duration:.3},.1)
       .to(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)',duration:.35},.15)
       .to(q('.wn-center .mark'),{scale:.6,opacity:0,duration:.3},.2)
-      .to(q('.optic .fan'),{scaleY:0,scaleX:.2,svgOrigin:'960 290',duration:.4,ease:'expo.in'},.25)
-      .to(q('.optic .prism, .optic .ray'),{opacity:0,duration:.25},.45)
+      ;outOptic(tl,q,.25);tl
       .to(q('.wn-flood, .wn-reps'),{opacity:0,duration:.3},.5);
     outFrame(tl,q,root,keep,.6);return tl;},
   loop(root){const q=s=>Q(root,s);const tl=gsap.timeline({repeat:-1});
-    tl.fromTo(q('.optic .sheen'),{x:-300},{x:1900,duration:2.4,ease:'power1.inOut'},0).set({},{},6);
-    tl._extra=[gsap.fromTo(q('.wn-reps'),{yPercent:0},{yPercent:-12,duration:30,ease:'sine.inOut',yoyo:true,repeat:-1})];return tl}
+    tl.fromTo(q('.optic .sheen'),{y:-300},{y:1000,duration:2.6,ease:'power1.inOut'},0).set({},{},6);
+    tl._extra=marquees(root);return tl}
 },
 ending:{full:true,
   build(){
     const sr=series();
     const side=k=>`<div class="th-team ${k.toLowerCase()}">${mark(k)}<div class="big it" data-val="${k==='A'?sr.a:sr.b}">${k==='A'?sr.a:sr.b}</div><div class="nm it">${esc(T(k).name)}</div></div>`;
-    return `<section class="scr full th">${halves('GG WP')}${optic()}${side('A')}${side('B')}
+    return `<section class="scr full th">${halves()}${optic()}${side('A')}${side('B')}
       <div class="slab-sh"></div><div class="slab th-slab"><i class="edge"></i><div class="in">
         <div class="th-line it">Thanks</div><div class="th-line it">for</div><div class="th-line it">watching<i class="ul"></i></div>
-        ${S.event.nextMatch?`<span class="tagk th-next it"><b>NEXT UP</b>${esc(S.event.nextMatch)}</span>`:''}
+        ${S.event.nextMatch?`<span class="tagk th-next it">${ic('next')}<b>NEXT UP</b>${esc(S.event.nextMatch)}</span>`:''}
       </div></div>
-      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${botBar()}</section>`;
+      ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
   after(root){const nms=Q(root,'.th-team .nm');nms.forEach(n=>fitLine(n,56,30));
     const f=Math.min(...nms.map(n=>parseFloat(n.style.fontSize)));nms.forEach(n=>n.style.fontSize=f+'px')},
