@@ -2,7 +2,7 @@
 
 Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie web pour les piloter.
 
-Chaque écran pose l'image de la map jouée en fond, étalonnée à la couleur d'accent, avec des faisceaux de lumière et le logo PRIZM en filigrane. Les formes inclinées reprennent l'angle des lettres du logo. Entre deux écrans, une transition fait apparaître le logo PRIZM lettre par lettre.
+Chaque écran pose l'image de la map jouée en fond, assombrie pour laisser la place au contenu. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, un volet de lamelles inclinées couvre l'écran, le logo PRIZM s'y écrit, puis le volet se rouvre sur l'écran suivant.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -22,7 +22,7 @@ Chaque écran pose l'image de la map jouée en fond, étalonnée à la couleur d
 | `0` | Masquer | Retour au jeu (overlay transparent) |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
-Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (1,6 s) couvre le changement toute seule.
+Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (environ 2 s) couvre le changement toute seule. Si tu changes encore d'écran pendant qu'elle se ferme, elle continue et atterrit directement sur le dernier choisi.
 
 Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ».
 

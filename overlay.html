@@ -34,7 +34,13 @@ body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:abs
 svg{display:block}
 
 /* ================= FOND : l'image de la map, assombrie une seule fois dans un canvas ================= */
-.bgx{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+.bgx{position:absolute;inset:0;overflow:hidden}
+/* fenêtre inclinée à 20° qui balaie l'écran ; le contenu est contre-incliné, donc l'image ne bouge pas (que des transforms) */
+.bx-win{position:absolute;left:0;top:0;width:2330px;height:1080px;overflow:hidden;transform-origin:0 0}
+.bx-in{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:0 0}
+.bx-e{position:absolute;top:0;width:6px;height:1080px;background:var(--acc)}
+.bx-e1{right:0}
+.bx-e2{left:0;visibility:hidden}
 .bx-map{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .bx-shade{position:absolute;inset:0;background:
   linear-gradient(180deg,rgba(10,12,16,.7) 0%,rgba(10,12,16,.2) 24%,rgba(10,12,16,.35) 60%,rgba(10,12,16,.92) 100%),
@@ -54,13 +60,15 @@ svg{display:block}
 
 /* ================= STINGER ================= */
 #stg{position:absolute;inset:0;z-index:40;pointer-events:none;visibility:hidden;overflow:hidden}
-#stg .s-pan{position:absolute;top:-10%;height:120%;left:-30%;width:160%;transform:skewX(-20deg)}
-#stg .s-p1{background:var(--acc)}
-#stg .s-p2{background:#1a1f29}
-#stg .s-p3{background:var(--bg)}
-#stg .s-logo{position:absolute;left:510px;top:372px;width:900px;height:254px;color:var(--t1)}
-#stg .s-logo svg{width:100%;height:100%}
-#stg .s-sub{position:absolute;left:0;right:0;top:680px;text-align:center;font:600 30px/1 var(--label);letter-spacing:.04em;color:var(--t2)}
+/* volet : 7 lamelles inclinées à 20°, chacune avec un bord de couleur devant et derrière */
+#stg .s-st{position:absolute;top:-20px;width:338px;height:1120px;overflow:hidden;transform:skewX(-20deg)}
+#stg .s-in{position:absolute;left:0;top:0;width:352px;height:100%;background:var(--bg);border-left:8px solid var(--acc);border-right:6px solid var(--acc)}
+#stg .s-bk{position:absolute;inset:0;background:var(--bg);visibility:hidden}
+#stg .s-mask{position:absolute;left:470px;top:330px;width:980px;height:340px;overflow:hidden}
+#stg .s-logo{position:absolute;left:40px;top:43px;width:900px;height:254px;color:var(--t1)}
+#stg .s-logo svg{width:100%;height:100%;overflow:visible}
+#stg .s-rule{position:absolute;left:810px;top:688px;width:300px;height:2px;background:var(--acc)}
+#stg .s-sub{position:absolute;left:0;right:0;top:712px;height:40px;overflow:hidden;text-align:center;font:600 30px/40px var(--label);letter-spacing:.04em;color:var(--t2)}
 #stg .s-sub span{display:inline-block}
 
 /* ================= VAINQUEUR (map / série) ================= */
@@ -175,10 +183,10 @@ svg{display:block}
   <div id="screen"></div>
 
   <div id="stg">
-    <div class="s-pan s-p1"></div>
-    <div class="s-pan s-p2"></div>
-    <div class="s-pan s-p3"></div>
-    <div class="s-logo" id="stgMain"></div>
+    <div id="stgStrips"></div>
+    <div class="s-bk"></div>
+    <div class="s-mask"><div class="s-logo" id="stgMain"></div></div>
+    <div class="s-rule"></div>
     <div class="s-sub"><span id="stgSub">PRIZM CUP</span></div>
   </div>
 
@@ -224,6 +232,7 @@ const SCREEN = document.getElementById('screen');
 const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
 
 document.getElementById('stgMain').innerHTML = prizmLogo('', true);
+document.getElementById('stgStrips').innerHTML = Array.from({ length: 7 }, (_, i) => `<div class="s-st" style="left:${-220 + i * 336}px"><div class="s-in"></div></div>`).join('');
 document.getElementById('prK').innerHTML = prizmLogo('', false);
 
 /* ---------- aides ---------- */
@@ -261,7 +270,29 @@ const mapLine = () => `Map ${num(S.map.num) || 1} · ${esc(S.map.name || '')}`;
 const fadeUp = (tl, els, at, o) => tl.fromTo(els, { autoAlpha: 0, y: (o && o.y) || 16 }, { autoAlpha: 1, y: 0, duration: (o && o.d) || .6, ease: IN, stagger: (o && o.s) || 0 }, at);
 
 /* ---------- fond : l'image de la map, étalonnée une seule fois dans un canvas (rien à recalculer pendant les animations) ---------- */
-function bgHTML() { return `<div class="bgx"><canvas class="bx-map" width="1920" height="1080"></canvas><div class="bx-shade"></div></div>`; }
+function bgHTML() { return `<div class="bgx"><div class="bx-win"><div class="bx-in"><canvas class="bx-map" width="1920" height="1080"></canvas><div class="bx-shade"></div></div><i class="bx-e bx-e1"></i><i class="bx-e bx-e2"></i></div></div>`; }
+/* coupe à 20° : la partie visible va de a à b en haut, décalée de h·tan20 en bas */
+const T20 = Math.tan(20 * Math.PI / 180);
+const slant = (a, b, h) => `polygon(${a}px 0px,${b}px 0px,${(b - h * T20).toFixed(1)}px ${h}px,${(a - h * T20).toFixed(1)}px ${h}px)`;
+/* GSAP interpole mal les polygones à coordonnées négatives : on anime un nombre et on écrit le polygone */
+function slantIn(tl, el, at, o) {
+  if (!el) return; o = o || {};
+  const w = o.w || el.offsetWidth, h = o.h || el.offsetHeight, e = w + h * T20, p = { v: 0 };
+  el.style.clipPath = slant(0, 0, h);
+  tl.to(p, { v: e, duration: o.d || .7, ease: o.ease || IN, onUpdate: () => { el.style.clipPath = slant(0, p.v, h); } }, at);
+}
+function slantOut(tl, el, at, o) {
+  if (!el) return; o = o || {};
+  const w = o.w || el.offsetWidth, h = o.h || el.offsetHeight, e = w + h * T20, p = { v: 0 };
+  tl.to(p, { v: e, duration: o.d || .35, ease: o.ease || OUT, onUpdate: () => { el.style.clipPath = slant(p.v, e, h); } }, at);
+}
+/* lettres qui montent le long de la pente du logo (masquées par leur ligne) */
+function riseChars(tl, box, at, o) {
+  const cs = $$(box, '.ch'); o = o || {};
+  if (!cs.length) { fadeUp(tl, box, at); return; }
+  const h = cs[0].offsetHeight || 100;
+  tl.fromTo(cs, { y: h, x: -h * T20 }, { y: 0, x: 0, duration: o.d || .7, ease: IN, stagger: o.s || .025 }, at);
+}
 function drawMap(r) {
   const cv = $(r, '.bx-map'), m = mapInfo(S.map.name), url = m && m.splash;
   if (!cv || !url) return Promise.resolve();
@@ -289,36 +320,61 @@ function chromeHTML(right) {
     ${S.brand.tagline ? `<div class="chr-bl">${esc(S.brand.tagline)}</div>` : ''}
   </div>`;
 }
-function bgIn(tl, r) {
-  tl.fromTo($(r, '.bgx'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .4, ease: 'power1.out' }, 0)
-    .fromTo($(r, '.bx-map'), { scale: 1.04 }, { scale: 1, duration: 1.4, ease: IN }, 0);
+/* entrée du fond. Après le stinger (cut) l'écran est déjà couvert : le fond est là tout de suite.
+   Sinon la fenêtre balaie de gauche à droite avec un filet de couleur sur son bord. Renvoie le décalage du contenu. */
+const BW = 2330;
+function bgIn(tl, r, o) {
+  const cv = $(r, '.bx-map');
+  tl.fromTo(cv, { scale: 1.05 }, { scale: 1, duration: 1.6, ease: IN }, 0);
+  if (o && o.cut) return 0;
+  const w = $(r, '.bx-win'), n = $(r, '.bx-in');
+  tl.set(w, { skewX: -20 }, 0).set(n, { skewX: 20 }, 0)
+    .fromTo(w, { x: -BW }, { x: 0, duration: .8, ease: 'power2.inOut' }, 0)
+    .fromTo(n, { x: BW }, { x: 0, duration: .8, ease: 'power2.inOut' }, 0)
+    .set([w, n], { clearProps: 'transform' }, .8);
+  return .32;
 }
 function chromeIn(tl, r, at) {
-  tl.fromTo($(r, '.chr-rule'), { scaleX: 0 }, { scaleX: 1, duration: .8, ease: IN }, at);
-  fadeUp(tl, $$(r, '.chr-tl,.chr-tr,.chr-bl'), at + .1, { y: 8, s: .05 });
+  tl.fromTo($(r, '.chr-rule'), { scaleX: 0 }, { scaleX: 1, duration: .9, ease: IN }, at);
+  // de gauche à droite, au rythme du fond qui arrive
+  fadeUp(tl, $$(r, '.chr-tl,.chr-bl'), at + .05, { y: 8, s: .05 });
+  fadeUp(tl, $(r, '.chr-tr'), at + .35, { y: 8 });
 }
-function bgOut(tl, r, at) { tl.to($$(r, '.chr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0).to($(r, '.bgx'), { autoAlpha: 0, duration: .3, ease: OUT }, at); }
+/* sortie : le contenu part d'abord, puis la fenêtre continue vers la droite, filet de couleur à l'arrière */
+function bgOut(tl, r, at) {
+  const w = $(r, '.bx-win'), n = $(r, '.bx-in');
+  tl.to($$(r, '.chr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0)
+    .set(w, { skewX: -20 }, at).set(n, { skewX: 20 }, at)
+    .set($(r, '.bx-e1'), { autoAlpha: 0 }, at).set($(r, '.bx-e2'), { autoAlpha: 1 }, at)
+    .fromTo(w, { x: 0 }, { x: BW, duration: .6, ease: 'power3.in', immediateRender: false }, at)
+    .fromTo(n, { x: 0 }, { x: -BW, duration: .6, ease: 'power3.in', immediateRender: false }, at);
+}
 
 /* ================= STINGER ================= */
 const STG = {
   el: document.getElementById('stg'), tl: null,
-  COVER: .45, REVEAL: 1.1,
+  COVER: .62, REVEAL: 1.34,
   build(onCover, onReveal) {
-    const el = this.el, p = $$(el, '.s-pan'), lts = $$(el, '#stgMain .lt'), lg = $(el, '.s-logo'), sub = $(el, '.s-sub');
-    document.getElementById('stgSub').textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
+    const el = this.el, bk = $(el, '.s-bk'), ins = $$(el, '.s-in').reverse(), lts = $$(el, '#stgMain .lt'), rule = $(el, '.s-rule'), sub = $(el, '#stgSub');
+    sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
     const C = this.COVER, R = this.REVEAL;
+    // les lettres montent le long de la pente du logo (unités du viewBox : 600 vers le bas = 218 vers la gauche)
     const tl = gsap.timeline();
-    tl.set(el, { visibility: 'visible' })
-      .set(lg, { x: 0, autoAlpha: 1 }).set(sub, { x: 0, autoAlpha: 0 })
-      .set(lts, { autoAlpha: 0 })
-      .fromTo(p, { x: 3200 }, { x: 0, duration: .6, ease: 'power3.inOut', stagger: .05 }, 0)
-      .fromTo(lts, { x: 48, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .5, ease: IN, stagger: .04, immediateRender: false }, C - .03)
-      .fromTo(sub, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .5, ease: IN, immediateRender: false }, C + .17)
-      .to([lg, sub], { x: -40, autoAlpha: 0, duration: .2, ease: OUT }, R)
-      .to([...p].reverse(), { x: -3400, duration: .5, ease: 'power3.inOut', stagger: .05 }, R + .02)
+    tl.set(el, { visibility: 'visible' }).set(bk, { autoAlpha: 0 })
+      .set(bk, { autoAlpha: 1 }, C)
+      .fromTo(ins, { x: 338 }, { x: -8, duration: .44, ease: 'power3.inOut', stagger: .03 }, 0)
+      .fromTo(lts, { y: 600, x: -218 }, { y: 0, x: 0, duration: .55, ease: IN, stagger: .04 }, C - .08)
+      .fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: IN }, C + .2)
+      .fromTo(sub, { yPercent: 110 }, { yPercent: 0, duration: .5, ease: IN }, C + .26)
+      .to([...lts].reverse(), { y: -600, x: 218, duration: .3, ease: OUT, stagger: .025 }, R)
+      .to(rule, { scaleX: 0, transformOrigin: '100% 50%', duration: .25, ease: OUT }, R + .04)
+      .to(sub, { yPercent: -110, duration: .25, ease: OUT }, R + .04)
+      .set(bk, { autoAlpha: 0 }, R + .2)
+      .to(ins, { x: -352, duration: .44, ease: 'power3.inOut', stagger: .03 }, R + .2)
+      .set(rule, { transformOrigin: '50% 50%' })
       .set(el, { visibility: 'hidden' });
     if (onCover) tl.call(onCover, null, C);
-    if (onReveal) tl.call(onReveal, null, R + .12);
+    if (onReveal) tl.call(onReveal, null, R + .2);
     return tl;
   }
 };
@@ -356,26 +412,27 @@ function winnerScreen(series) {
       fit($(r, '.wn-name'), 944, 184, 90);
       r._ready = drawMap(r);
     },
-    in(r) {
-      const tl = gsap.timeline();
-      bgIn(tl, r);
-      tl.addLabel('bgDone', .4)
-        .fromTo($(r, '.wn-slab'), { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: IN }, .1)
-        .fromTo($(r, '.wn-logo'), { autoAlpha: 0, scale: .94 }, { autoAlpha: 1, scale: 1, duration: .7, ease: IN }, .25);
-      fadeUp(tl, $(r, '.kick'), .4);
-      tl.fromTo($$(r, '.wn-name .ch'), { yPercent: 100 }, { yPercent: 0, duration: .6, ease: IN, stagger: .02 }, .5);
-      fadeUp(tl, $(r, '.wn-wins'), .85);
-      fadeUp(tl, $$(r, '.wn-strip,.wn-meta'), 1.0, { s: .08 });
-      countUp(tl, $(r, '.wn-strip .sa'), 1.05, .6); countUp(tl, $(r, '.wn-strip .sbb'), 1.05, .6);
-      chromeIn(tl, r, .3);
-      return tl;
+    in(r, o) {
+      const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+      // la dalle s'ouvre le long de sa coupe (clip dans le repère incliné), puis le logo, puis le texte
+      c.fromTo($(r, '.wn-slab'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, 0)
+        .fromTo($(r, '.wn-logo'), { autoAlpha: 0, scale: .92, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: .8, ease: IN }, .18);
+      fadeUp(c, $(r, '.kick'), .22, { y: 12 });
+      riseChars(c, $(r, '.wn-name'), .28);
+      fadeUp(c, $(r, '.wn-wins'), .62);
+      slantIn(c, $(r, '.wn-strip'), .76, { d: .7 });
+      c.fromTo($$(r, '.wn-strip .lg,.wn-strip .tg'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .4, ease: IN, stagger: .04 }, .92);
+      countUp(c, $(r, '.wn-strip .sa'), .9, .6); countUp(c, $(r, '.wn-strip .sbb'), .9, .6);
+      fadeUp(c, $(r, '.wn-meta'), 1.0, { y: 8 });
+      chromeIn(c, r, .1);
+      return tl.add(c, D);
     },
     out(r) {
       const tl = gsap.timeline({ defaults: { ease: OUT } })
-        .to($(r, '.wn-txt'), { autoAlpha: 0, x: 40, duration: .25 }, 0)
-        .to($(r, '.wn-logo'), { autoAlpha: 0, duration: .25 }, 0)
-        .to($(r, '.wn-slab'), { clipPath: 'inset(0% 0% 100% 0%)', duration: .3 }, .05);
-      bgOut(tl, r, .2); return tl;
+        .to($$(r, '.wn-txt > *'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
+        .to($(r, '.wn-logo'), { autoAlpha: 0, scale: .96, duration: .25 }, .02)
+        .to($(r, '.wn-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .35 }, .06);
+      bgOut(tl, r, .28); return tl;
     }
   };
 }
@@ -422,33 +479,37 @@ SCREENS.scoreboard = {
     fit($(r, '.sb-map .mn'), 420, 64, 30, true);
     r._ready = drawMap(r);
   },
-  in(r) {
-    const tl = gsap.timeline();
-    bgIn(tl, r);
-    tl.addLabel('bgDone', .4)
-      .fromTo($(r, '.sb-rule'), { scaleX: 0 }, { scaleX: 1, duration: .8, ease: IN }, .15);
-    fadeUp(tl, $$(r, '.sb-team,.sb-score'), .15, { s: .05 });
-    countUp(tl, $(r, '.sb-score .sa'), .2, .7); countUp(tl, $(r, '.sb-score .sbb'), .2, .7);
-    // cartes : la coupe à 20° monte, du centre vers les bords, les deux équipes en miroir
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    c.fromTo($(r, '.sb-rule'), { scaleX: 0 }, { scaleX: 1, duration: .9, ease: IN }, 0)
+      .fromTo($(r, '.sb-team.a'), { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: .7, ease: IN }, .05)
+      .fromTo($(r, '.sb-team.b'), { autoAlpha: 0, x: 40 }, { autoAlpha: 1, x: 0, duration: .7, ease: IN }, .26);
+    fadeUp(c, $(r, '.sb-score'), .1, { y: 16 });
+    countUp(c, $(r, '.sb-score .sa'), .15, .7); countUp(c, $(r, '.sb-score .sbb'), .15, .7);
+    // cartes : la coupe à 20° monte, du centre vers les bords, les deux équipes en miroir ; l'agent remonte un peu dans sa carte
     const A = $$(r, '.card[data-side="A"]').reverse(), B = $$(r, '.card[data-side="B"]');
-    tl.fromTo($(r, '.sb-map'), { clipPath: 'polygon(0px 644px,124px 644px,124px 644px,0px 644px)' }, { clipPath: 'polygon(0px 28px,124px 0px,124px 644px,0px 644px)', duration: .7, ease: IN }, .25);
-    [A, B].forEach(list => list.forEach((c, i) => {
-      const at = .3 + i * .04;
-      tl.fromTo(c, { clipPath: CARD_CLIP0 }, { clipPath: CARD_CLIP, duration: .7, ease: IN }, at);
-      fadeUp(tl, $(c, '.inf'), at + .2, { y: 12, d: .5 });
-      countUp(tl, $(c, '.rw b.big'), at + .2, .6);
+    c.fromTo($(r, '.sb-map'), { clipPath: 'polygon(0px 644px,124px 644px,124px 644px,0px 644px)' }, { clipPath: 'polygon(0px 28px,124px 0px,124px 644px,0px 644px)', duration: .7, ease: IN }, .1);
+    const mi = $(r, '.sb-map .mi'); if (mi) c.fromTo(mi, { y: 40 }, { y: 0, duration: 1, ease: IN }, .1);
+    [A, B].forEach(list => list.forEach((cd, i) => {
+      const at = .16 + i * .045, ag = $(cd, '.ag');
+      c.fromTo(cd, { clipPath: CARD_CLIP0 }, { clipPath: CARD_CLIP, duration: .7, ease: IN }, at);
+      if (ag) c.fromTo(ag, { y: 56 }, { y: 0, duration: 1, ease: IN }, at);
+      fadeUp(c, $(cd, '.inf'), at + .22, { y: 12, d: .5 });
+      countUp(c, $(cd, '.rw b.big'), at + .22, .6);
     }));
-    fadeUp(tl, $$(r, '.sb-map .mk,.sb-map .mn,.sb-map .mw'), .5, { s: .05 });
+    fadeUp(c, $$(r, '.sb-map .mk,.sb-map .mn,.sb-map .mw'), .35, { s: .05 });
     const mt = $(r, '.card .mvt');
-    if (mt) fadeUp(tl, mt, .8, { y: 8, d: .4 });
-    chromeIn(tl, r, .3);
-    return tl;
+    if (mt) c.fromTo(mt, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .4, ease: IN }, .7);
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
   },
   out(r) {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
-      .to([...$$(r, '.card'), $(r, '.sb-map')], { autoAlpha: 0, y: 24, duration: .25, stagger: { each: .015, from: 'edges' } }, 0)
-      .to($$(r, '.sb-head,.sb-rule'), { autoAlpha: 0, duration: .2 }, .05);
-    bgOut(tl, r, .2); return tl;
+      .to($$(r, '.card .inf,.sb-map .mk,.sb-map .mn,.sb-map .mw'), { autoAlpha: 0, duration: .15 }, 0)
+      .to($$(r, '.card'), { clipPath: 'polygon(0px 28px,146px 0px,146px 0px,0px 28px)', duration: .35, stagger: { each: .02, from: 'center' } }, .04)
+      .to($(r, '.sb-map'), { clipPath: 'polygon(0px 28px,124px 0px,124px 0px,0px 28px)', duration: .35 }, .04)
+      .to($$(r, '.sb-head,.sb-rule'), { autoAlpha: 0, duration: .2 }, .06);
+    bgOut(tl, r, .32); return tl;
   }
 };
 
@@ -475,28 +536,31 @@ SCREENS.mvp = {
     fit($(r, '.mv-team span'), 380, 28, 18);
     r._ready = drawMap(r);
   },
-  in(r) {
-    const tl = gsap.timeline();
-    bgIn(tl, r);
-    tl.addLabel('bgDone', .4)
-      .fromTo($(r, '.mv-art'), { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: .9, ease: IN }, .1);
-    fadeUp(tl, $(r, '.mv-r .kick'), .3);
-    tl.fromTo($$(r, '.mv-name .ch'), { yPercent: 100 }, { yPercent: 0, duration: .6, ease: IN, stagger: .025 }, .4);
-    fadeUp(tl, $(r, '.mv-team'), .55);
-    $$(r, '.mv-st').forEach((s, i) => {
-      const at = .65 + i * .05;
-      fadeUp(tl, s, at, { y: 12, d: .5 });
-      if ($(s, '.vl').dataset.v !== undefined) countUp(tl, $(s, '.vl'), at + .05, .6);
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    // le portrait s'ouvre en biais de gauche à droite, l'agent glisse légèrement dans le cadre
+    slantIn(c, $(r, '.mv-art'), 0, { w: 1180, h: 1080, d: 1 });
+    const ag = $(r, '.mv-art .ag'); if (ag) c.fromTo(ag, { x: -64 }, { x: 0, duration: 1.4, ease: IN }, 0);
+    c.fromTo($(r, '.mv-fade'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .5, ease: IN }, 0);
+    fadeUp(c, $(r, '.mv-r .kick'), .2, { y: 12 });
+    riseChars(c, $(r, '.mv-name'), .26);
+    fadeUp(c, $(r, '.mv-team'), .5);
+    $$(r, '.mv-st').forEach((st, i) => {
+      const at = .6 + i * .05;
+      slantIn(c, st, at, { d: .55 });
+      fadeUp(c, $$(st, '.lb,.vl'), at + .08, { y: 10, d: .45 });
+      if ($(st, '.vl').dataset.v !== undefined) countUp(c, $(st, '.vl'), at + .1, .6);
     });
-    fadeUp(tl, $(r, '.mv-foot'), 1.0);
-    chromeIn(tl, r, .3);
-    return tl;
+    fadeUp(c, $(r, '.mv-foot'), 1.0, { y: 8 });
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
   },
   out(r) {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
-      .to($(r, '.mv-r'), { autoAlpha: 0, x: 40, duration: .25 }, 0)
-      .to($(r, '.mv-art'), { autoAlpha: 0, x: -40, duration: .3 }, .03);
-    bgOut(tl, r, .2); return tl;
+      .to($$(r, '.mv-r > *'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
+      .to($(r, '.mv-fade'), { autoAlpha: 0, duration: .3 }, .1);
+    slantOut(tl, $(r, '.mv-art'), .06, { w: 1180, h: 1080, d: .45 });
+    bgOut(tl, r, .3); return tl;
   }
 };
 
@@ -519,6 +583,8 @@ const ENGINE = {
   show(name, opts) {
     opts = opts || {};
     if (!SCREENS[name]) name = 'none';
+    // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
+    if (name !== 'none' && !opts.fresh && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children];
     this.kill(); this.cur = name; this.dirty = false;
     if (name === 'none') {
@@ -534,8 +600,9 @@ const ENGINE = {
       return this.tl;
     }
     let next = null, nextTl = null;
+    this.stgNext = name;
     this.stgTl = STG.build(
-      () => { old.forEach(x => x.remove()); next = this.mount(name); nextTl = SCREENS[name].in(next).pause(); nextTl.seek('bgDone', false); this.tl = nextTl; nextTl.eventCallback('onComplete', () => this.startLoop(next)); },
+      () => { old.forEach(x => x.remove()); next = this.mount(this.stgNext); nextTl = SCREENS[this.stgNext].in(next, { cut: true }).pause(); this.tl = nextTl; nextTl.eventCallback('onComplete', () => this.startLoop(next)); },
       () => { if (nextTl) nextTl.play(); }
     );
     return this.stgTl;
@@ -547,7 +614,7 @@ const ENGINE = {
     const old = [...SCREEN.children];
     if (this.loopTl) { this.loopTl.kill(); this.loopTl = null; }
     const r = this.mount(this.cur);
-    const t = SCREENS[this.cur].in(r); t.progress(1).kill();
+    const t = SCREENS[this.cur].in(r, { cut: true }); t.progress(1).kill();
     old.forEach(x => x.remove());
     this.startLoop(r);
   }
@@ -641,7 +708,7 @@ addEventListener('resize', fitStage);
     else if (SCREENS[DEBUG]) {
       ENGINE.cur = DEBUG; const r = ENGINE.mount(DEBUG);
       await Promise.all([...$$(r, 'img').map(i => i.decode().catch(() => {})), r._ready]);
-      window.tl = (qp.get('t') === 'out' ? SCREENS[DEBUG].out(r) : SCREENS[DEBUG].in(r)).pause();
+      window.tl = (qp.get('t') === 'out' ? SCREENS[DEBUG].out(r) : SCREENS[DEBUG].in(r, { cut: qp.has('cut') })).pause();
     }
     window.ready = true; return;
   }
