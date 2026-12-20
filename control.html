@@ -59,7 +59,7 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .btn.game{font:700 20px var(--disp)}
 .btn.game.on{background:var(--p3);border-color:var(--t3)}
-@media (pointer:coarse){.sbtn kbd{display:none}}
+@media (pointer:coarse){.sbtn kbd,.card>h2 small.kb{display:none}}
 
 /* aperçu */
 .pv{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border:1px solid var(--line)}
@@ -192,13 +192,59 @@ details.set>div{padding:4px 0 16px}
 /* barre du bas sur téléphone : ce qui est à l'écran + retour au jeu, toujours à portée */
 .dock{display:none}
 @media(max-width:999px){
-  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(10,12,16,.97);border-top:1px solid var(--line)}
+  body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:block;padding:0 0 env(safe-area-inset-bottom);background:rgba(10,12,16,.98);border-top:1px solid var(--line)}
+  .dock-r{display:flex;align-items:center;gap:10px;padding:8px 16px}
   .dock .now{flex:1;min-width:0}
   .dock .now span{display:block;font-size:13px;color:var(--t3)}
   .dock .now b{font:700 22px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
   .dock .btn{min-height:48px}
 }
+/* téléphone et tablette : une section à la fois, choisie dans la barre du bas */
+.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+.nav button{position:relative;min-height:52px;padding:0 4px;background:none;border:0;font:700 18px var(--disp);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav button.on{color:var(--t1)}
+.nav button.on::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:3px;background:var(--acc)}
+@media(max-width:999px){
+  body[data-tab="ecrans"] main [data-tab]:not([data-tab="ecrans"]),
+  body[data-tab="avant"] main [data-tab]:not([data-tab="avant"]),
+  body[data-tab="match"] main [data-tab]:not([data-tab="match"]),
+  body[data-tab="joueurs"] main [data-tab]:not([data-tab="joueurs"]),
+  body[data-tab="plus"] main [data-tab]:not([data-tab="plus"]){display:none}
+  .toast{bottom:calc(148px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){.nav button{font-size:16px}}
+
+/* lecture d'une photo du tableau */
+.scan-go{width:100%;margin-bottom:12px;gap:10px}
+.scan-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;flex:none}
+.scan{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}
+[hidden]{display:none!important}
+.scan-p{display:flex;flex-direction:column;width:min(760px,100%);max-height:min(92vh,100%);background:var(--p1);border:1px solid var(--line)}
+.scan-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.scan-h h2{font:700 24px/1 var(--disp);flex:1}
+.scan-b{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;gap:12px;align-content:start}
+.scan-b .hint{margin:0}
+.scan-st{display:grid;gap:6px;font-size:15px;color:var(--t2)}
+.scan-st i{display:block;height:4px;background:var(--p3)}
+.scan-st b{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#scanImg{max-width:100%;max-height:180px;object-fit:contain;justify-self:start;border:1px solid var(--line)}
+.sr{background:var(--p2);border:1px solid var(--line);border-left:3px solid var(--line);padding:10px;display:grid;gap:8px}
+.sr.A{border-left-color:var(--ta)}
+.sr.B{border-left-color:var(--tb)}
+.sr.off{opacity:.55}
+.sr-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center}
+.sr-h .raw{font:700 20px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-h .raw small{font:500 13px var(--lab);color:var(--t3);margin-left:6px}
+.sr-n{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sr-n label{display:grid;gap:2px;font-size:12px;color:var(--t3);text-align:center}
+.sr-n input{height:40px;padding:0 2px;text-align:center;font-size:16px}
+.sr-n input.miss{border-color:var(--warn)}
+.scan-f{display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.scan-f .btn{flex:none;min-width:150px}
+.ck{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--t2)}
+.ck input{width:20px;height:20px;accent-color:var(--acc)}
+@media(max-width:560px){.scan{align-items:stretch}.scan-p{max-height:100%;border:0}}
 .bgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 @media (max-width:560px){.bgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bgs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--p2);border:1px solid var(--line);text-align:left;min-height:56px}
@@ -210,7 +256,7 @@ details.set>div{padding:4px 0 16px}
 .pre-l button kbd{grid-row:span 2;font:700 18px var(--disp);color:var(--acc-hi);background:none;border:0;padding:0}
 .pre-l button b{font:600 16px var(--lab)}
 .pre-l button span{font-size:13px;color:var(--t3)}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);opacity:0;background:var(--t1);color:#000;padding:10px 16px;font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50}
+.toast{position:fixed;left:50%;bottom:96px;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(12px);opacity:0;background:var(--t1);color:#000;padding:10px 16px;font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
@@ -222,8 +268,8 @@ details.set>div{padding:4px 0 16px}
 
 <main>
   <div class="col col-l">
-    <section class="card">
-      <h2>À l'écran <small>raccourcis clavier sur chaque bouton</small></h2>
+    <section class="card" data-tab="ecrans">
+      <h2>À l'écran <small class="kb">raccourcis clavier sur chaque bouton</small></h2>
       <p class="grp">Avant le match</p>
       <div class="screens">
         <button class="sbtn" data-s="soon"><kbd>A</kbd><b>Attente</b><span>Compte à rebours</span></button>
@@ -253,7 +299,7 @@ details.set>div{padding:4px 0 16px}
       </div>
     </section>
 
-    <section class="card" id="pvCard">
+    <section class="card" id="pvCard" data-tab="ecrans">
       <h2>Aperçu</h2>
       <div class="pv" id="pv"><iframe id="pvf" title="Aperçu de l'overlay"></iframe></div>
       <div class="pvbar"><button class="btn" id="pvToggle">Afficher</button><button class="btn" id="pvBg">Fond de jeu : oui</button></div>
@@ -261,7 +307,7 @@ details.set>div{padding:4px 0 16px}
   </div>
 
   <div class="col">
-    <details class="card fold" id="preFold" open>
+    <details class="card fold" id="preFold" data-tab="avant" open>
       <summary><h2>Avant le match <small id="preSum"></small></h2></summary>
       <p class="sub" style="margin-top:0">Début du match</p>
       <label class="f"><span>Heure de début, ou commence dans :</span><input type="time" id="preTime"></label>
@@ -288,7 +334,7 @@ details.set>div{padding:4px 0 16px}
       </div>
     </details>
 
-    <section class="card">
+    <section class="card" data-tab="match">
       <h2>Map en cours</h2>
       <div class="seg" id="mapSeg"></div>
       <label class="f" style="margin-top:12px"><span>Map</span><input type="text" list="maps" id="curName" placeholder="Ascent"></label>
@@ -298,7 +344,7 @@ details.set>div{padding:4px 0 16px}
       <button class="btn" id="nextMap" style="width:100%;margin-top:10px">Passer à la map suivante</button>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="match">
       <h2>Série <small id="serTop"></small></h2>
       <div class="seg" id="fmtSeg"><button data-f="1">BO1</button><button data-f="3">BO3</button><button data-f="5">BO5</button></div>
       <div class="sheet" id="sheet" style="margin-top:12px"></div>
@@ -306,14 +352,15 @@ details.set>div{padding:4px 0 16px}
       <p class="hint">Une map compte dès qu'une équipe a 13 rounds ou plus. Le score de la série se calcule tout seul</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="joueurs">
       <h2>Joueurs <small>map en cours</small></h2>
+      <button class="btn scan-go" id="scanGo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>Remplir depuis une photo du tableau</button>
       <div class="tabs"><button class="tab on" data-t="A" id="tabA">Équipe A</button><button class="tab" data-t="B" id="tabB">Équipe B</button></div>
       <div class="plist" id="plist"></div>
       <label class="f" style="margin-top:12px"><span>MVP</span><select id="mvpSel"></select></label>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="plus">
       <h2>Match suivant</h2>
       <div class="grid g2">
         <label class="f"><span>Équipe 1</span><input type="text" data-k="next.a" maxlength="30"></label>
@@ -324,7 +371,7 @@ details.set>div{padding:4px 0 16px}
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="plus">
       <h2>Réglages</h2>
       <details class="set"><summary>Équipes <small id="sumTeams"></small></summary><div>
         <div id="teams"></div>
@@ -373,9 +420,38 @@ details.set>div{padding:4px 0 16px}
 </main>
 
 <div class="dock" id="dock">
-  <div class="now"><span>À l'écran</span><b id="dockNow">Jeu</b></div>
-  <button class="btn" id="dockReplay">Rejouer</button>
-  <button class="btn pri" id="dockHide">Retour au jeu</button>
+  <div class="dock-r">
+    <div class="now"><span>À l'écran</span><b id="dockNow">Jeu</b></div>
+    <button class="btn" id="dockReplay">Rejouer</button>
+    <button class="btn pri" id="dockHide">Retour au jeu</button>
+  </div>
+  <nav class="nav" id="nav" aria-label="Sections de la régie">
+    <button type="button" data-go="ecrans">Écrans</button>
+    <button type="button" data-go="avant">Avant</button>
+    <button type="button" data-go="match">Match</button>
+    <button type="button" data-go="joueurs">Joueurs</button>
+    <button type="button" data-go="plus">Réglages</button>
+  </nav>
+</div>
+
+<div class="scan" id="scan" hidden>
+  <div class="scan-p" role="dialog" aria-modal="true" aria-labelledby="scanT">
+    <div class="scan-h"><h2 id="scanT">Stats depuis une photo</h2><button class="btn" id="scanX" type="button">Fermer</button></div>
+    <div class="scan-b" id="scanB">
+      <div class="grid g2">
+        <label class="btn pri">Prendre une photo<input type="file" accept="image/*" capture="environment" id="scanCam" hidden></label>
+        <label class="btn">Choisir une image<input type="file" accept="image/*" id="scanFile" hidden></label>
+      </div>
+      <p class="hint">Le tableau de fin de partie, onglet Scoreboard. Une capture d'écran se lit bien mieux qu'une photo de l'écran : si tu prends une photo, cadre juste le tableau, bien droit. Sur ordinateur, tu peux aussi coller une capture avec Ctrl+V</p>
+      <div class="scan-st" id="scanSt" hidden><span id="scanStT"></span><i><b id="scanBar"></b></i></div>
+      <img id="scanImg" alt="" hidden>
+      <div id="scanRows"></div>
+    </div>
+    <div class="scan-f" id="scanF" hidden>
+      <label class="ck"><input type="checkbox" id="scanNames"> Reprendre les pseudos lus</label>
+      <button class="btn pri" id="scanApply" type="button">Appliquer</button>
+    </div>
+  </div>
 </div>
 <datalist id="maps"></datalist>
 <datalist id="agents"></datalist>
@@ -655,7 +731,7 @@ $('#nextMap').addEventListener('click', () => {
   S.mvp = 'auto'; commit(); render(); toast('Map ' + S.map.num + ' prête');
 });
 addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || !$('#scan').hidden) return;
   // chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère
   const d = (e.code.match(/^(?:Digit|Numpad)(\d)$/) || [])[1];
   const byDigit = { '1': 'winner', '2': 'scoreboard', '3': 'mvp', '4': 'teamstats', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
@@ -704,6 +780,213 @@ $('#pvToggle').addEventListener('click', () => { pvOn = !pvOn; localStorage.setI
 $('#pvBg').addEventListener('click', () => { pvBg = !pvBg; localStorage.setItem('prizm.pvbg', pvBg ? '1' : '0'); pvf.removeAttribute('src'); setPv(); });
 // sur téléphone, l'aperçu passe en bas de page
 if (PHONE) document.querySelector('main > .col:last-child').appendChild($('#pvCard'));
+
+/* ---------- onglets (téléphone et tablette) ---------- */
+const TABS = ['ecrans', 'avant', 'match', 'joueurs', 'plus'];
+function setTab(t, scroll) {
+  if (!TABS.includes(t)) t = 'ecrans';
+  document.body.dataset.tab = t;
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === t));
+  if (t === 'avant') preFold.open = true;
+  try { localStorage.setItem('prizm.tab', t); } catch (e) {}
+  if (scroll) scrollTo(0, 0);
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) setTab(b.dataset.go, true); });
+setTab(localStorage.getItem('prizm.tab') || 'ecrans');
+
+/* ---------- stats depuis une photo du tableau de fin de partie ----------
+   lecture dans le navigateur (Tesseract, chargé seulement à la première utilisation), puis relecture obligatoire avant d'appliquer */
+const SCAN_F = [['acs', 'ACS'], ['k', 'K'], ['d', 'D'], ['a', 'A'], ['fb', 'FB'], ['pl', 'Pl.'], ['df', 'Déf.']];
+let scanRows = [], tessW = null;
+const scanEl = $('#scan');
+function scanStatus(t, p) {
+  $('#scanSt').hidden = !t; $('#scanStT').textContent = t || '';
+  $('#scanBar').style.width = Math.round((p || 0) * 100) + '%'; $('#scanSt i').hidden = !p || p >= 1;
+}
+function openScan() { scanEl.hidden = false; document.body.style.overflow = 'hidden'; }
+function closeScan() { scanEl.hidden = true; document.body.style.overflow = ''; }
+$('#scanGo').addEventListener('click', openScan);
+$('#scanX').addEventListener('click', closeScan);
+scanEl.addEventListener('click', e => { if (e.target === scanEl) closeScan(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !scanEl.hidden) closeScan(); }, true);
+['#scanCam', '#scanFile'].forEach(id => $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanImage(f); }));
+document.addEventListener('paste', e => {
+  if (scanEl.hidden) return;
+  const it = [...(e.clipboardData || {}).items || []].find(x => x.type.startsWith('image/'));
+  if (it) { e.preventDefault(); scanImage(it.getAsFile()); }
+});
+scanEl.addEventListener('dragover', e => e.preventDefault());
+scanEl.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) scanImage(f); });
+
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('script')); document.head.appendChild(el); });
+}
+async function tess() {
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  if (!tessW) tessW = Tesseract.createWorker('eng', 1, { logger: m => {
+    if (m.status === 'recognizing text') scanStatus('Lecture du tableau', .25 + m.progress * .75);
+    else if (/load|initializ/.test(m.status)) scanStatus('Préparation de la lecture (une seule fois)', (m.progress || 0) * .25);
+  } }).catch(e => { tessW = null; throw e; });
+  return tessW;
+}
+/* image → noir et blanc, texte noir sur fond blanc, agrandie si petite.
+   Seuil local (moyenne d'une fenêtre autour de chaque pixel) : tient les lignes colorées du tableau et l'éclairage inégal d'une photo */
+function prep(img, mode) {
+  const k = Math.min(2, 2800 / img.naturalWidth), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), px = d.data, g = new Float32Array(w * h); let sum = 0;
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) { g[j] = .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2]; sum += g[j]; }
+  if (sum / g.length < 128) for (let j = 0; j < g.length; j++) g[j] = 255 - g[j];
+  if (mode === 'fixed') {
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) px[i] = px[i + 1] = px[i + 2] = g[j] < 120 ? 0 : 255;
+  } else {
+    const I = new Float64Array((w + 1) * (h + 1)), r = Math.max(8, Math.round(w / 48));
+    for (let yy = 0; yy < h; yy++) { let row = 0; for (let xx = 0; xx < w; xx++) { row += g[yy * w + xx]; I[(yy + 1) * (w + 1) + xx + 1] = I[yy * (w + 1) + xx + 1] + row; } }
+    for (let yy = 0; yy < h; yy++) {
+      const y0 = Math.max(0, yy - r), y1 = Math.min(h, yy + r + 1);
+      for (let xx = 0; xx < w; xx++) {
+        const x0 = Math.max(0, xx - r), x1 = Math.min(w, xx + r + 1), n = (x1 - x0) * (y1 - y0);
+        const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / n;
+        const j = yy * w + xx, v = g[j] < m * .82 ? 0 : 255;
+        px[j * 4] = px[j * 4 + 1] = px[j * 4 + 2] = v;
+      }
+    }
+  }
+  x.putImageData(d, 0, 0); return c;
+}
+async function scanImage(f) {
+  const url = URL.createObjectURL(f), img = $('#scanImg');
+  img.src = url; img.hidden = false; $('#scanRows').innerHTML = ''; $('#scanF').hidden = true;
+  scanStatus('Chargement de l\u2019image', 0);
+  try {
+    await img.decode();
+    const w = await tess();
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    const read = async mode => { const c = prep(img, mode); const { data } = await w.recognize(c); return readRows(data, c.width); };
+    let rows = await read('fixed');
+    // lecture incomplète (photo, éclairage inégal) : seconde lecture avec un seuil local, ligne par ligne on garde la plus remplie
+    if (rows.length < 10 || filled(rows) < rows.length * 7 * .9) {
+      scanStatus('Deuxième lecture, plus fine', .5);
+      let alt = await read('local');
+      if (filled(alt) > filled(rows) && alt.length >= rows.length) [rows, alt] = [alt, rows];
+      rows = rows.map(r => { const o = alt.find(x => ocrKey(x.raw) === ocrKey(r.raw)); return o && filled([o]) > filled([r]) ? o : r; });
+    }
+    scanRows = matchRows(rows);
+    if (!scanRows.length) { scanStatus('Aucune ligne de joueur reconnue. Essaie avec une capture d\u2019écran, ou une photo plus nette et bien droite', 0); return; }
+    scanStatus(`${scanRows.length} ligne${scanRows.length > 1 ? 's' : ''} lue${scanRows.length > 1 ? 's' : ''}. Vérifie les chiffres et à qui ils vont, puis applique`, 1);
+    renderScan();
+  } catch (e) {
+    scanStatus('La lecture n\u2019a pas pu démarrer (connexion ?). Réessaie dans un instant', 0);
+  }
+}
+
+/* ---------- lecture des lignes ---------- */
+const ocrKey = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function nameScore(raw, name) {
+  const a = ocrKey(raw), b = ocrKey(name); if (!a || !b) return 0;
+  if (b.length >= 3 && a.includes(b)) return .95;
+  return 1 - lev(a, b) / Math.max(a.length, b.length);
+}
+/* un jeton chiffré, en tolérant les confusions courantes de lecture (O→0, l→1, S→5…) */
+function numTok(t) {
+  t = t.replace(/[%,.:;'"`]+$/g, '').replace(/^[+\-–]/, '');
+  if (!/\d/.test(t) || !/^[0-9OoIl|SB]+$/.test(t)) return null;
+  return parseInt(t.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/B/g, '8'), 10);
+}
+/* les lignes lues → { raw, v } ; chaque nombre est rangé par sa position horizontale (colonnes trouvées sur l'ensemble du tableau),
+   donc un chiffre illisible vide sa case sans décaler les suivantes */
+function readRows(data, W) {
+  const rows = [];
+  for (const ln of data.lines || []) {
+    const ws = (ln.words || []).filter(w => w.text.trim()).sort((p, q) => p.bbox.x0 - q.bbox.x0);
+    const cells = ws.flatMap(w => { const parts = w.text.split('/').filter(Boolean), cw = (w.bbox.x1 - w.bbox.x0) / parts.length;
+      return parts.map((t, i) => ({ t, v: numTok(t), x: w.bbox.x0 + cw * (i + .5) })); });
+    const first = cells.findIndex(c => c.v !== null);
+    if (first < 1 || cells.slice(first).filter(c => c.v !== null).length < 3) continue;
+    // nom : on laisse tomber les bouts de 1-2 signes devant (icône d'agent lue comme du texte)
+    const nameT = cells.slice(0, first).map(c => c.t.replace(/[^\p{L}\p{N}._\-]/gu, '')).filter(Boolean);
+    while (nameT.length > 1 && nameT[0].length <= 2) nameT.shift();
+    const raw = nameT.join(' ');
+    if (ocrKey(raw).length < 2) continue;
+    rows.push({ raw, cells: cells.slice(first) });
+  }
+  if (!rows.length) return [];
+  // colonnes : regroupe les centres des cases proches en x
+  const xs = rows.flatMap(r => r.cells.map(c => c.x)).sort((p, q) => p - q), gap = W * .018, cl = [];
+  xs.forEach(x => { const c = cl[cl.length - 1]; if (c && x - c.last <= gap) { c.sum += x; c.n++; c.last = x; } else cl.push({ sum: x, n: 1, last: x }); });
+  const cols = cl.filter(c => c.n >= Math.max(2, rows.length * .3)).map(c => c.sum / c.n);
+  const F = cols.length >= 8 ? ['acs', 'k', 'd', 'a', '', 'fb', 'pl', 'df'] : cols.length >= 4 ? ['acs', 'k', 'd', 'a'] : ['k', 'd', 'a'];
+  return rows.map(r => {
+    const v = {};
+    r.cells.forEach(c => {
+      let bi = -1, bd = Infinity; cols.forEach((x, i) => { const d = Math.abs(x - c.x); if (d < bd) { bd = d; bi = i; } });
+      const f = bd <= gap * 1.6 ? F[bi] : ''; if (f && v[f] == null && c.v !== null) v[f] = c.v;
+    });
+    return { raw: r.raw, v, to: '' };
+  });
+}
+const filled = rows => rows.reduce((n, r) => n + Object.values(r.v).filter(x => x != null).length, 0);
+function matchRows(rows) {
+  // chaque ligne va au joueur dont le pseudo ressemble le plus, sans doublon
+  const cands = [];
+  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => rows.forEach((r, ri) => cands.push({ ri, id: k + i, s: nameScore(r.raw, p.name) }))));
+  cands.sort((x, y) => y.s - x.s);
+  const usedR = new Set(), usedP = new Set();
+  for (const c of cands) {
+    if (c.s < .6 || usedR.has(c.ri) || usedP.has(c.id)) continue;
+    rows[c.ri].to = c.id; rows[c.ri].score = c.s; usedR.add(c.ri); usedP.add(c.id);
+  }
+  return rows.slice(0, 12);
+}
+function renderScan() {
+  const opts = `<option value="">Ignorer cette ligne</option>` + ['A', 'B'].map(k => `<optgroup label="${esc(teamOf(S, k).name || 'Équipe ' + k)}">${S.players[k].map((p, i) => `<option value="${k}${i}">${esc(p.name || 'Joueur ' + (i + 1))}</option>`).join('')}</optgroup>`).join('');
+  $('#scanRows').innerHTML = scanRows.map((r, ri) => `<div class="sr${r.to ? ' ' + r.to[0] : ' off'}" data-sr="${ri}">
+    <div class="sr-h"><span class="raw">${esc(r.raw)}${r.to && r.score < .9 ? '<small>à vérifier</small>' : ''}</span><select data-sto="${ri}" aria-label="Joueur pour ${esc(r.raw)}">${opts}</select></div>
+    <div class="sr-n">${SCAN_F.map(([f, l]) => `<label>${l}<input type="number" inputmode="numeric" min="0" data-sv="${ri}.${f}" value="${r.v[f] ?? ''}"${r.v[f] == null ? ' class="miss"' : ''}></label>`).join('')}</div>
+  </div>`).join('');
+  $$('[data-sto]').forEach(sel => { sel.value = scanRows[+sel.dataset.sto].to; });
+  $('#scanF').hidden = false; scanApplyLabel();
+}
+function scanApplyLabel() {
+  const n = scanRows.filter(r => r.to).length;
+  $('#scanApply').textContent = n ? `Appliquer à ${n} joueur${n > 1 ? 's' : ''}` : 'Appliquer';
+  $('#scanApply').disabled = !n;
+}
+$('#scanRows').addEventListener('change', e => {
+  const sel = e.target.closest('[data-sto]'); if (!sel) return;
+  const ri = +sel.dataset.sto, to = sel.value;
+  // un joueur ne reçoit qu'une ligne : l'ancienne ligne qui pointait vers lui est ignorée
+  if (to) scanRows.forEach((r, j) => { if (j !== ri && r.to === to) r.to = ''; });
+  scanRows[ri].to = to; scanRows[ri].score = 1; renderScan();
+});
+$('#scanRows').addEventListener('input', e => {
+  const el = e.target.closest('[data-sv]'); if (!el) return;
+  const [ri, f] = el.dataset.sv.split('.');
+  scanRows[+ri].v[f] = el.value === '' ? null : Math.max(0, num(el.value));
+  el.classList.toggle('miss', el.value === '');
+});
+$('#scanApply').addEventListener('click', () => {
+  const names = $('#scanNames').checked; let n = 0;
+  scanRows.forEach(r => {
+    if (!r.to) return;
+    const p = S.players[r.to[0]][+r.to.slice(1)];
+    SCAN_F.forEach(([f]) => { if (r.v[f] != null) p[f] = r.v[f]; });
+    if (names && r.raw) p.name = r.raw.slice(0, 24);
+    n++;
+  });
+  commit(); render(); closeScan(); toast(`Stats appliquées à ${n} joueur${n > 1 ? 's' : ''}`);
+});
 
 /* ---------- démarrage ---------- */
 $('#maps').innerHTML = MAP_NAMES.map(m => `<option value="${m}">`).join('');

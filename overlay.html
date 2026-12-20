@@ -154,9 +154,22 @@ svg{display:block}
 
 /* ================= VAINQUEUR DE LA SÉRIE ================= */
 .sw{position:absolute;inset:0;overflow:hidden}
-.sw-bar{position:absolute;top:-60px;height:1200px;transform:skewX(-20deg);background:var(--acc)}
+.sw-stage{position:absolute;inset:0}
+.sw-rays{position:absolute;left:-340px;top:-984px;width:2600px;height:2600px;border-radius:50%;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(242,244,247,.075) 0deg 3deg,rgba(242,244,247,0) 3deg 15deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 22%,transparent 55%);mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 22%,transparent 55%)}
+.sw-door{position:absolute;top:-60px;height:1200px;width:1500px;background:#07090c;transform:skewX(-20deg)}
+.sw-door.l{left:-540px;border-right:4px solid var(--win)}
+.sw-door.r{left:960px;border-left:4px solid var(--win)}
+.sw-beam{position:absolute;left:954px;top:0;width:12px;height:1080px;background:#eafff2;box-shadow:0 0 28px 8px rgba(52,216,120,.85);transform:skewX(-20deg) scaleY(0)}
+.sw-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 29%,rgba(255,255,255,.95) 0%,rgba(52,216,120,.4) 35%,rgba(10,12,16,0) 70%)}
+.sw-wave{visibility:hidden;position:absolute;left:810px;top:166px;width:300px;height:300px;border:4px solid var(--win);transform:skewX(-20deg)}
+.sw-wave.w2{border-color:rgba(242,244,247,.8);border-width:2px}
+.sw-sh i{position:absolute;left:955px;top:294px;width:10px;height:44px;visibility:hidden}
+.sw-cf{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sw-cf i{position:absolute;top:-60px;width:12px;height:22px;visibility:hidden}
+.sw-gl{position:absolute;left:96px;right:96px;top:572px;text-align:center;font:700 176px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:4px 0 8px;color:#b8ffd6;clip-path:polygon(0 0,0 0,0 100%,0 100%)}
 .sw-slab{position:absolute;left:640px;top:136px;width:640px;height:360px;transform:skewX(-20deg);background:rgba(17,20,26,.86);border:1px solid var(--line);border-top:4px solid var(--win)}
-.sw-ring{visibility:hidden;position:absolute;left:640px;top:136px;width:640px;height:360px;transform:skewX(-20deg);border:2px solid var(--win)}
 .sw-logo{position:absolute;left:810px;top:166px;width:300px;height:300px;display:grid;place-items:center}
 .sw-logo img{width:100%;height:100%;object-fit:contain}
 .sw-logo .mono{font-size:120px;background:none;border:0}
@@ -216,6 +229,7 @@ svg{display:block}
 .card[data-side="B"] .side,.ld-card[data-side="B"] .side{background:var(--tb)}
 .card .edge{position:absolute;inset:0;border:1px solid var(--line);border-top:0}
 .card.mvp .edge{border:2px solid var(--acc);border-top:0}
+.zm-fl{position:absolute;inset:0;background:#fff;opacity:0;visibility:hidden;pointer-events:none}
 .card .mvt{position:absolute;left:12px;top:40px;padding:6px 8px 4px;background:var(--acc);color:var(--on-acc);font:700 20px/1 var(--display);letter-spacing:.04em}
 .card .inf{position:absolute;left:12px;right:12px;bottom:16px}
 .card .pn{font:700 32px/1 var(--display);text-transform:uppercase;white-space:nowrap}
@@ -723,6 +737,39 @@ const STG = {
   }
 };
 
+/* ================= TRANSITION SCOREBOARD → MVP =================
+   La caméra plonge dans la carte du MVP, à l'endroit où l'écran MVP pose son agent ; la carte s'ouvre ensuite sur l'écran MVP.
+   0 les autres cartes s'écartent et s'effacent · 0.05 zoom sur la carte · 0.5 éclair sur la carte · 0.62 l'écran MVP s'ouvre depuis la carte */
+const ZOOM = {
+  MOUNT: .7, X: 600, S: 3.3,
+  can(o) { return !!(o && o.dataset.s === 'scoreboard' && $(o, '.card.mvp')); },
+  build(o, onMount, onDone) {
+    // poussée caméra sur le visage de la carte MVP : le reste du tableau sort du cadre par le zoom lui-même
+    const card = $(o, '.card.mvp'), sb = $(o, '.sb'), cx = parseFloat(card.style.left) + CARD_W / 2, cy = 300 + 190, M = this.MOUNT;
+    const half = Math.round(CARD_W * this.S / 2), L = this.X - half, R = 1920 - this.X - half;
+    card.insertAdjacentHTML('beforeend', '<i class="zm-fl"></i>');
+    const tl = gsap.timeline();
+    tl.to($$(o, '.sb-head,.sb-rule,.sb-map,.chr'), { autoAlpha: 0, duration: .25, ease: OUT }, 0)
+      .to($$(card, '.inf,.mvt'), { autoAlpha: 0, duration: .2, ease: OUT }, 0)
+      .to($$(o, '.card:not(.mvp)'), { autoAlpha: .15, duration: .5, ease: 'power1.in' }, .05)
+      .to($$(o, '.bgx'), { autoAlpha: .3, duration: .5, ease: 'power1.in' }, .05)
+      .to(card, { clipPath: 'polygon(0px 0px,146px 0px,146px 644px,0px 644px)', duration: .4, ease: 'power2.inOut' }, 0)
+      .fromTo(sb, { transformOrigin: `${cx}px ${cy}px`, scale: 1, x: 0, y: 0 }, { scale: this.S, x: this.X - cx, y: 540 - cy, duration: M, ease: 'power3.in' }, 0)
+      .fromTo($(card, '.zm-fl'), { autoAlpha: 0 }, { autoAlpha: .6, duration: .1, ease: 'none' }, M - .1)
+      .to(sb, { scale: this.S * 1.3, duration: .8, ease: 'power2.out' }, M)
+      .to($(card, '.zm-fl'), { autoAlpha: 0, duration: .5, ease: OUT }, M)
+      .call(() => {
+        const n = onMount(); if (!n) return;
+        const st = { l: L, r: R };
+        n.style.clipPath = `inset(0px ${R}px 0px ${L}px)`;
+        this.iris = gsap.to(st, { l: 0, r: 0, duration: .75, ease: 'expo.inOut', onUpdate: () => { n.style.clipPath = `inset(0px ${st.r}px 0px ${st.l}px)`; }, onComplete: () => { n.style.clipPath = ''; } });
+      }, null, M)
+      .to(o, { autoAlpha: 0, duration: .45, ease: 'power1.out' }, M + .3)
+      .call(() => { if (onDone) onDone(); }, null, M + .8);
+    return tl;
+  }
+};
+
 /* ================= ÉCRANS ================= */
 const SCREENS = {};
 
@@ -792,44 +839,90 @@ SCREENS.series = {
       return `<div class="tm ${kk.toLowerCase()}">${kk === 'A' ? lg + tg : tg + lg}</div>`; };
     const chips = S.maps.slice(0, ss.format).filter(mapDone).map(m => { const w = num(m.a) > num(m.b) ? 'A' : 'B';
       return `<div class="sw-chip"><span class="mn">${esc(m.name || 'Map')}</span><b class="num">${num(m.a)}–${num(m.b)}</b><div class="lg">${logo(teamOf(S, w))}</div></div>`; }).join('');
+    // éclats et confettis : couleurs de l'équipe gagnante, vert victoire, blanc ; positions fixes (pas de hasard)
+    const tc = k === 'A' ? 'var(--ta)' : 'var(--tb)', cols = [tc, 'var(--win)', '#f2f4f7', tc, 'var(--win)'];
+    const shards = Array.from({ length: 34 }, (_, i) => `<i style="background:${cols[i % 5]}"></i>`).join('');
+    const conf = Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 467) % 1880 + 20}px;background:${cols[(i * 3) % 5]};${i % 3 ? '' : 'width:8px;height:30px;'}"></i>`).join('');
+    const name = vName(t.name || t.tag || 'WINNER');
     r.innerHTML = `<div class="sw">
       ${bgHTML(null)}
-      <i class="sw-bar" style="left:0;width:90px"></i><i class="sw-bar" style="left:0;width:36px"></i><i class="sw-bar" style="left:0;width:12px"></i>
-      <div class="sw-slab"></div><div class="sw-ring"></div>
-      <div class="sw-logo">${logo(t)}</div>
-      <div class="sw-kick">${esc(S.brand.stage || S.brand.event)} · Series winner</div>
-      <div class="sw-name">${chars(vName(t.name || t.tag || 'WINNER'))}</div>
-      <div class="sw-rule"></div>
-      <div class="sw-score">${side('A')}
-        <div class="sc num ${k === 'A' ? 'w' : 'l'}" data-v="${ss.a}">${ss.a}</div><div class="dash">–</div><div class="sc num ${k === 'B' ? 'w' : 'l'}" data-v="${ss.b}">${ss.b}</div>
-        ${side('B')}</div>
-      <div class="sw-maps">${chips}</div>
+      <div class="sw-stage">
+        <div class="sw-rays"></div>
+        <div class="sw-slab"></div>
+        <div class="sw-wave"></div><div class="sw-wave w2"></div><div class="sw-wave"></div>
+        <div class="sw-sh">${shards}</div>
+        <div class="sw-logo">${logo(t)}</div>
+        <div class="sw-kick">${esc(S.brand.stage || S.brand.event)} · Series winner</div>
+        <div class="sw-name">${chars(name)}</div><div class="sw-gl">${esc(name)}</div>
+        <div class="sw-rule"></div>
+        <div class="sw-score">${side('A')}
+          <div class="sc num ${k === 'A' ? 'w' : 'l'}" data-v="${ss.a}">${ss.a}</div><div class="dash">–</div><div class="sc num ${k === 'B' ? 'w' : 'l'}" data-v="${ss.b}">${ss.b}</div>
+          ${side('B')}</div>
+        <div class="sw-maps">${chips}</div>
+      </div>
+      <div class="sw-cf">${conf}</div>
+      <div class="sw-door l"></div><div class="sw-door r"></div><i class="sw-beam"></i><div class="sw-flash"></div>
       ${chromeHTML(`Best of ${ss.format}`)}
     </div>`;
-    fit($(r, '.sw-name'), 1700, 176, 80);
+    const gl = $(r, '.sw-gl'); gl.style.fontSize = fit($(r, '.sw-name'), 1700, 176, 80) + 'px'; gl.textContent = $(r, '.sw-name').textContent;
     r._ready = paint(r);
   },
+  /* 0.05 un trait vert se charge au centre · 0.38 éclair, les deux portes s'ouvrent · 0.42 le logo tombe
+     0.66 impact : l'écran tremble, ondes de choc, éclats, rayons · 0.95 nom lettre par lettre · 1.5 reflet vert sur le nom
+     1.45 score et maps · ensuite des confettis tombent tant que l'écran reste affiché */
   in(r, o) {
-    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
-    c.fromTo($$(r, '.sw-bar'), { x: -500 }, { x: 2600, duration: .9, ease: 'power2.inOut', stagger: .07 }, 0)
-      .set($$(r, '.sw-bar'), { autoAlpha: 0 }, 1.1)
-      .fromTo($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, .15)
-      .fromTo($(r, '.sw-logo'), { autoAlpha: 0, scale: 1.25 }, { autoAlpha: 1, scale: 1, duration: .9, ease: 'expo.out' }, .3)
-      .set($(r, '.sw-ring'), { autoAlpha: 0 }, 0)
-      .fromTo($(r, '.sw-ring'), { autoAlpha: .9, scale: 1 }, { autoAlpha: 0, scale: 1.18, duration: 1, ease: 'power2.out', immediateRender: false }, .42);
-    fadeUp(c, $(r, '.sw-kick'), .5, { y: 12 });
-    riseChars(c, $(r, '.sw-name'), .55, { s: .03, d: .8 });
-    c.fromTo($(r, '.sw-rule'), { scaleX: 0 }, { scaleX: 1, duration: .8, ease: IN }, .9);
-    fadeUp(c, $$(r, '.sw-score .tm'), 1.0, { y: 12, s: .06 });
-    fadeUp(c, $$(r, '.sw-score .sc,.sw-score .dash'), 1.0, { y: 12 });
-    countUp(c, $(r, '.sw-score .sc'), 1.05, .6); countUp(c, $$(r, '.sw-score .sc')[1], 1.05, .6);
-    $$(r, '.sw-chip').forEach((ch, i) => { slantIn(c, ch, 1.2 + i * .08, { d: .5 }); });
-    chromeIn(c, r, .1);
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline(), HIT = .66;
+    const doors = $$(r, '.sw-door'), beam = $(r, '.sw-beam'), stage = $(r, '.sw-stage');
+    c.set(doors, { x: 0 }, 0)
+      .fromTo(beam, { skewX: -20, scaleY: 0, scaleX: 1, autoAlpha: 1 }, { scaleY: 1, duration: .33, ease: 'power4.in' }, .05)
+      .to(beam, { scaleX: 24, autoAlpha: 0, duration: .22, ease: 'power2.out' }, .38)
+      .fromTo($(r, '.sw-flash'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .06, ease: 'none' }, .38)
+      .to($(r, '.sw-flash'), { autoAlpha: 0, duration: .9, ease: 'power2.out' }, .44)
+      .to(doors[0], { x: -1760, duration: .8, ease: 'expo.out' }, .38)
+      .to(doors[1], { x: 1760, duration: .8, ease: 'expo.out' }, .38)
+      .fromTo($(r, '.sw-logo'), { autoAlpha: 0, scale: 3.2 }, { autoAlpha: 1, scale: 1, duration: HIT - .42, ease: 'power4.in' }, .42)
+      .set(stage, { x: 0, y: 0 }, 0).to(stage, { keyframes: [{ x: -16, y: 9, duration: .05 }, { x: 13, y: -7, duration: .06 }, { x: -9, y: 5, duration: .07 }, { x: 6, y: -3, duration: .08 }, { x: -3, y: 1, duration: .09 }, { x: 0, y: 0, duration: .1 }], ease: 'none' }, HIT)
+      .fromTo($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: 'expo.out' }, HIT)
+      .fromTo($(r, '.sw-rays'), { autoAlpha: 0, rotation: -20 }, { autoAlpha: 1, rotation: 0, duration: 1.6, ease: 'power2.out' }, HIT);
+    $$(r, '.sw-wave').forEach((w, i) => c.fromTo(w, { autoAlpha: 1, scale: 1, skewX: -20 }, { autoAlpha: 0, scale: 2.1 + i * .5, duration: .9 + i * .15, ease: 'power2.out', immediateRender: false }, HIT + i * .09));
+    $$(r, '.sw-sh i').forEach((sh, i) => {
+      const a = (i / 34) * Math.PI * 2 + (i % 3) * .21, d = 380 + ((i * 137) % 9) * 70;
+      c.fromTo(sh, { autoAlpha: 1, x: 0, y: 0, rotation: a * 57.3 + 90, scale: 1 },
+        { x: Math.cos(a) * d * 1.5, y: Math.sin(a) * d, rotation: a * 57.3 + 90 + (i % 2 ? 1 : -1) * 220, scale: .3, autoAlpha: 0, duration: 1.1 + (i % 4) * .15, ease: 'power3.out', immediateRender: false }, HIT);
+    });
+    fadeUp(c, $(r, '.sw-kick'), .95, { y: 14 });
+    c.fromTo($$(r, '.sw-name .ch'), { autoAlpha: 0, scale: 1.7, y: -30 }, { autoAlpha: 1, scale: 1, y: 0, duration: .45, ease: 'expo.out', stagger: .035 }, 1.0);
+    const gl = $(r, '.sw-gl'), g = { v: -300 };
+    c.to(g, { v: 2100, duration: .95, ease: 'power2.inOut', onUpdate: () => { gl.style.clipPath = slant(g.v, g.v + 140, 260); } }, 1.5);
+    c.fromTo($(r, '.sw-rule'), { scaleX: 0 }, { scaleX: 1, duration: .8, ease: IN }, 1.45);
+    fadeUp(c, $$(r, '.sw-score .tm'), 1.55, { y: 12, s: .06 });
+    fadeUp(c, $$(r, '.sw-score .sc,.sw-score .dash'), 1.55, { y: 12 });
+    countUp(c, $(r, '.sw-score .sc'), 1.6, .6); countUp(c, $$(r, '.sw-score .sc')[1], 1.6, .6);
+    $$(r, '.sw-chip').forEach((ch, i) => { slantIn(c, ch, 1.75 + i * .08, { d: .5 }); });
+    chromeIn(c, r, 1.1);
     return tl.add(c, D);
+  },
+  /* tant que l'écran reste : confettis qui tombent, rayons qui tournent lentement, reflet sur le nom de temps en temps */
+  loop(r) {
+    const tl = gsap.timeline();
+    tl.fromTo($(r, '.sw-cf'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .8 }, 0);
+    $$(r, '.sw-cf i').forEach((p, i) => {
+      const d = 4.2 + (i % 7) * .55, sway = 30 + (i % 5) * 18;
+      const t = gsap.timeline({ repeat: -1, delay: (i * .37) % 5 });
+      t.set(p, { autoAlpha: 1, y: 0, x: 0, rotation: (i * 47) % 360 })
+        .to(p, { y: 1180, rotation: `+=${(i % 2 ? 1 : -1) * (300 + (i % 4) * 120)}`, duration: d, ease: 'none' }, 0)
+        .to(p, { x: sway, duration: d / 4, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 0)
+        .to(p, { scaleX: .2, duration: .35, ease: 'sine.inOut', yoyo: true, repeat: Math.floor(d / .7) }, 0);
+      tl.add(t, 0);
+    });
+    tl.to($(r, '.sw-rays'), { rotation: 360, duration: 90, ease: 'none', repeat: -1 }, 0);
+    const gl = $(r, '.sw-gl'), g = { v: -300 };
+    tl.add(gsap.timeline({ repeat: -1, repeatDelay: 5 }).fromTo(g, { v: -300 }, { v: 2100, duration: 1.1, ease: 'power2.inOut', onUpdate: () => { gl.style.clipPath = slant(g.v, g.v + 140, 260); } }), 3);
+    return tl;
   },
   out(r) {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
-      .to($$(r, '.sw-maps,.sw-score,.sw-rule,.sw-name,.sw-kick'), { autoAlpha: 0, y: 16, duration: .25, stagger: .03 }, 0)
+      .to($$(r, '.sw-maps,.sw-score,.sw-rule,.sw-name,.sw-gl,.sw-kick,.sw-cf,.sw-rays'), { autoAlpha: 0, y: 16, duration: .25, stagger: .03 }, 0)
       .to($(r, '.sw-logo'), { autoAlpha: 0, scale: .96, duration: .25 }, .06)
       .to($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)', duration: .35 }, .1);
     bgOut(tl, r, .32); return tl;
@@ -1458,7 +1551,7 @@ function ambient(r) {
 const ENGINE = {
   cur: 'none', replay: 0, tl: null, loopTl: null, stgTl: null, dirty: false,
   kill() {
-    [this.tl, this.loopTl, this.stgTl].forEach(t => t && t.kill());
+    [this.tl, this.loopTl, this.stgTl, ZOOM.iris].forEach(t => t && t.kill()); ZOOM.iris = null;
     this.tl = this.loopTl = this.stgTl = null;
     gsap.set(STG.el, { visibility: 'hidden' });
   },
@@ -1473,7 +1566,16 @@ const ENGINE = {
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
     if (name !== 'none' && !opts.fresh && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children];
+    const zoom = name === 'mvp' && !opts.fresh && old.length === 1 && ZOOM.can(old[0]) && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1);
     this.kill(); this.cur = name; this.dirty = false;
+    if (zoom) {
+      const o = old[0]; this.stgNext = name;
+      this.stgTl = ZOOM.build(o, () => {
+        const n = this.mount(this.stgNext), t = SCREENS[this.stgNext].in(n, { cut: true });
+        this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return n;
+      }, () => drop(o));
+      return this.stgTl;
+    }
     if (name === 'none') {
       if (!old.length) return;
       const o = old.pop(); old.forEach(drop);
@@ -1596,6 +1698,11 @@ addEventListener('resize', fitStage);
   try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
     if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
+    else if (DEBUG === 'zoom') {
+      ENGINE.cur = 'scoreboard'; const r = ENGINE.mount('scoreboard'); await r._ready;
+      SCREENS.scoreboard.in(r, { cut: true }).progress(1).kill();
+      window.tl = ENGINE.show('mvp');
+    }
     else if (SCREENS[DEBUG]) {
       ENGINE.cur = DEBUG; const r = ENGINE.mount(DEBUG);
       await Promise.all([...$$(r, 'img').map(i => i.decode().catch(() => {})), r._ready]); await new Promise(f => setTimeout(f, 50));

@@ -25,11 +25,11 @@ Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipe
 | **Après la map** | | |
 | `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
 | `2` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
-| `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, plants, defuses) |
+| `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, puis ADR et headshots si on les a, sinon plants et defuses). Lancé depuis le scoreboard, il a sa propre transition : la caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
 | `4` | Stats d'équipes | Manches gagnées en attaque et en défense, pistols, first bloods, ratio K/D, ACS moyen, puis le meilleur joueur de chaque équipe. Les trois premières lignes n'apparaissent que si la mi-temps, le côté de départ et les pistols sont saisis dans la régie |
 | `5` | Meilleurs joueurs | 4 cartes : le plus de kills, le meilleur ACS, le plus de first bloods, le plus d'assists |
 | `6` | Résumé série | Une carte par map de la série : image, score, qui l'a choisie, map à venir |
-| `7` | Vainqueur série | Le logo et le nom du vainqueur en grand, le score de la série en dessous, puis le résultat de chaque map. Animation propre : traits d'accent qui balaient l'écran, dalle qui s'ouvre du centre, cadre vert qui s'élargit |
+| `7` | Vainqueur série | Une vraie célébration : un faisceau se charge sur la diagonale, flash, deux portes s'ouvrent, le logo du vainqueur s'écrase au centre (onde de choc, éclats, l'écran tremble), puis son nom, le score de la série et le résultat de chaque map. Tant qu'il reste à l'antenne : confettis aux couleurs du vainqueur, rayons qui tournent lentement, reflet sur le nom |
 | `8` | Match suivant | « Up next », phase, les deux équipes, la date et l'heure |
 | **Toujours** | | |
 | `0` | Retour au jeu | Overlay transparent |
@@ -54,11 +54,13 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 ## La régie
 
-- **À l'écran** : les écrans dans l'ordre de la soirée : avant le match, après la map, série. Sur téléphone, une barre en bas rappelle l'écran affiché et garde « Retour au jeu » à portée de pouce.
+Sur téléphone et tablette, la régie n'est plus une longue liste : une barre en bas donne cinq onglets (Écrans, Avant, Match, Joueurs, Réglages) et n'affiche qu'une section à la fois. Au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. Sur ordinateur, tout reste sur une page en deux colonnes.
+
+- **À l'écran** (onglet Écrans) : les écrans dans l'ordre de la soirée : avant le match, après la map, série, et l'aperçu.
 - **Avant le match** (repliable une fois la partie lancée) : l'heure de début ou un raccourci « dans 5, 10, 15 min » pour le compte à rebours ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; les deux casters ; le message de pause.
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
-- **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier.
+- **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier. **« Remplir depuis une photo du tableau »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
 - **Match suivant** : les deux équipes, la phase, la date et l'heure, pour l'écran « Up next ».
 - **Réglages** (repliés) : équipes et logos, événement et couleur, liaison téléphone, sauvegarde.
