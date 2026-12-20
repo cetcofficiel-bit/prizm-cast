@@ -310,6 +310,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mu-p .n{font-size:18px;letter-spacing:.04em}
 .mu-p .pn{font-size:44px}
 /* transition signature */
+.th-next{max-width:500px}.th-next .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tx{position:absolute;inset:0;z-index:40;pointer-events:none;visibility:hidden}
 .mv-st{display:none}
 </style>
@@ -832,7 +833,7 @@ ending:{full:true,
     return `<section class="scr full th">${halves()}${optic()}${side('A')}${side('B')}
       <div class="slab-sh"></div><div class="slab th-slab"><i class="edge"></i><div class="in">
         <div class="th-line it">Thanks</div><div class="th-line it">for</div><div class="th-line it">watching<i class="ul"></i></div>
-        ${S.event.nextMatch?`<span class="tagk th-next it">${ic('next')}<b>Next up</b>${esc(S.event.nextMatch)}</span>`:''}
+        ${S.event.nextMatch?`<span class="tagk th-next it">${ic('next')}<b>Next up</b><span class="tx">${esc(S.event.nextMatch)}</span></span>`:''}
       </div></div>
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
@@ -1046,7 +1047,7 @@ const FONTS=['900 italic 100px "Barlow Condensed"','900 100px "Barlow Condensed"
     if(dbg==='in'){window.tl=def.in(ENGINE.root).pause(0)}
     if(dbg==='out'){def.in(ENGINE.root).progress(1);window.tl=def.out(ENGINE.root).pause(0)}
     if(dbg==='tx'){const to=qp.get('to')||'ending';const d0=SCREENS[S.screen];d0.in(ENGINE.root).progress(1);
-      const nr=ENGINE.build(to);window.tl=txTimeline(ENGINE.root,nr,SCREENS[to].in(nr)).pause(0)}
+      const nr=ENGINE.build(to);clock();window.tl=txTimeline(ENGINE.root,nr,SCREENS[to].in(nr)).pause(0)}
     if(dbg==='loop'){def.in(ENGINE.root).progress(1);const l=def.loop(ENGINE.root);(l._extra||[]).forEach(t=>t.pause(0));window.tl=l.pause(0)}
     window.ready=true;return;
   }
