@@ -15,7 +15,7 @@ function M(name, a, b, pick) { return { name, a, b, pick }; }
 
 const DEFAULT_STATE = {
   ts: 0,
-  screen: 'none',          // none | winner | scoreboard | mvp | teamstats | leaders | maps | series | next
+  screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
   brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: 'BREAK THE LIGHT', accent: '#3a6cff' },
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
@@ -25,6 +25,11 @@ const DEFAULT_STATE = {
   maps: [M('Summit', 13, 9, 'A'), M('Lotus', 11, 13, 'B'), M('Bind', 13, 7, 'D'), M('', 0, 0, ''), M('', 0, 0, '')],
   map: { num: 3 },
   next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', time: '21:00' },
+  /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
+  pre: { at: 0, pause: 'We will be right back', bg: '' },
+  /* veto : une map par étape, dans l'ordre de vetoSteps() ; first = l'équipe qui commence */
+  veto: { first: 'A', maps: ['Abyss', 'Corrode', 'Summit', 'Lotus', 'Sunset', 'Haven', 'Bind'] },
+  casters: [{ name: 'Kaelis', handle: '@kaelis' }, { name: 'Draven', handle: '@dravencast' }],
   mvp: 'auto',             // auto | A0..A4 | B0..B4
   players: {
     A: [P('Vexo','Chamber',27,14,4,339,6,1,0), P('Lumen','Sage',17,15,9,206,2,3,1), P('Kaze','Omen',13,17,8,173,1,2,0), P('Ishi','Neon',12,12,5,154,3,0,1), P('Rook','Cypher',13,12,6,150,1,4,0)],
@@ -75,12 +80,15 @@ function prizmLoad() {
 function prizmMerge(s) {
   const d = structuredClone(DEFAULT_STATE);
   const out = Object.assign(d, s);
-  ['brand', 'teamA', 'teamB', 'series', 'map', 'next'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
   // anciennes sauvegardes : une seule map (map.name/a/b) et un score de série saisi à la main
   let maps = Array.isArray(s.maps) ? s.maps : null;
   if (!maps) { maps = []; if (s.map && 'name' in s.map) maps[(num(s.map.num) || 1) - 1] = M(s.map.name, s.map.a, s.map.b, ''); }
   out.maps = Array.from({ length: 5 }, (_, i) => Object.assign(M('', 0, 0, ''), maps[i] || (Array.isArray(s.maps) ? {} : (DEFAULT_STATE.maps[i] && !s.map ? DEFAULT_STATE.maps[i] : {}))));
   out.map = { num: Math.min(5, Math.max(1, num(out.map.num) || 1)) };
+  const v = s.veto || {};
+  out.veto = { first: v.first === 'B' ? 'B' : 'A', maps: Array.from({ length: 7 }, (_, i) => String((Array.isArray(v.maps) ? v.maps[i] : DEFAULT_STATE.veto.maps[i]) || '')) };
+  out.casters = [0, 1].map(i => Object.assign({ name: '', handle: '' }, (Array.isArray(s.casters) ? s.casters[i] : DEFAULT_STATE.casters[i]) || {}));
   out.series = { format: [1, 3, 5].includes(num(out.series.format)) ? num(out.series.format) : 3 };
   out.players = { A: fixRoster(s.players && s.players.A, 'A'), B: fixRoster(s.players && s.players.B, 'B') };
   return out;
@@ -104,6 +112,23 @@ function seriesScore(S) {
 }
 function mapWinner(S) { const m = curMap(S); return num(m.a) >= num(m.b) ? 'A' : 'B'; }
 function seriesWinner(S) { const r = seriesScore(S); return r.a >= r.b ? 'A' : 'B'; }
+/* veto de map (format Valorant) : 7 étapes ; t = équipe (A/B, selon qui commence) ou D pour la decider */
+function vetoSteps(S) {
+  const f = num(S.series.format) || 3, o = S.veto.first === 'B' ? ['B', 'A'] : ['A', 'B'];
+  const acts = f === 1 ? ['ban', 'ban', 'ban', 'ban', 'ban', 'ban'] : f === 5 ? ['ban', 'ban', 'pick', 'pick', 'pick', 'pick'] : ['ban', 'ban', 'pick', 'pick', 'ban', 'ban'];
+  return acts.map((act, i) => ({ t: o[i % 2], act, map: S.veto.maps[i] })).concat([{ t: 'D', act: 'decider', map: S.veto.maps[6] }]);
+}
+/* maps jouées d'après le veto : les picks dans l'ordre, puis la decider */
+function vetoToSeries(S) {
+  const st = vetoSteps(S), picks = st.filter(x => x.act === 'pick' || x.act === 'decider');
+  return picks.map(x => ({ name: x.map, pick: x.act === 'decider' ? 'D' : x.t }));
+}
+/* compte à rebours « mm:ss » (ou « h:mm:ss ») ; '' quand l'heure est passée */
+function countdown(at, now) {
+  const ms = num(at) - (now || Date.now()); if (!at || ms <= 0) return '';
+  const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
 /* stats d'équipe et meilleurs joueurs, calculés depuis les joueurs */
 function teamTotals(S, k) {
   const ps = S.players[k], sum = f => ps.reduce((t, p) => t + num(p[f]), 0);

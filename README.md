@@ -1,4 +1,4 @@
-# PRIZM Cast : overlays post-match
+# PRIZM Cast : overlays avant et après match
 
 Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie web pour les piloter.
 
@@ -15,6 +15,14 @@ Chaque écran pose l'image de la map jouée en fond, assombrie pour laisser la p
 
 | Touche | Écran | Contenu |
 | --- | --- | --- |
+| **Avant le match** | | |
+| `A` | Attente | « STARTING SOON », compte à rebours jusqu'à l'heure de début, les deux équipes |
+| `P` | Présentation | Les deux logos sur des dalles inclinées face à face, les noms, la phase et le format |
+| `V` | Veto des maps | Les 7 étapes du veto dans l'ordre : bans en gris, picks et decider en couleur, avec l'équipe et le numéro de map |
+| `L` | Compositions | Les 5 joueurs de chaque équipe avec l'icône de leur agent |
+| `C` | Casters | Deux cadres 16:9 transparents pour les webcams, nom et réseau sous chacun |
+| `T` | Pause technique | « TECHNICAL PAUSE », ton message, la map et le score en cours |
+| **Après la map** | | |
 | `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
 | `2` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
 | `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, plants, defuses) |
@@ -23,16 +31,31 @@ Chaque écran pose l'image de la map jouée en fond, assombrie pour laisser la p
 | `6` | Résumé série | Une carte par map de la série : image, score, qui l'a choisie, map à venir |
 | `7` | Vainqueur série | Même écran que le vainqueur de map, avec « WINS THE SERIES » et le score de la série |
 | `8` | Match suivant | « Up next », phase, les deux équipes et l'heure |
+| **Toujours** | | |
 | `0` | Retour au jeu | Overlay transparent |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
 Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (environ 2 s) couvre le changement toute seule. Si tu changes encore d'écran pendant qu'elle se ferme, elle continue et atterrit directement sur le dernier choisi.
 
+Les chiffres marchent aussi en AZERTY sans Maj.
+
+### Les webcams des casters
+
+L'écran Casters perce deux trous dans son fond. Dans OBS, place les caméras **sous** la source navigateur de l'overlay :
+
+| Caméra | Taille | Position |
+| --- | --- | --- |
+| Caster 1 | 800×450 | x 120, y 332 |
+| Caster 2 | 800×450 | x 1000, y 332 |
+
+Les autres écrans ont un fond plein et cachent les caméras. Pendant le jeu, l'overlay est transparent : elles se verraient par-dessus la partie. Masque-les dans OBS en revenant au jeu, ou mets-les dans une scène à part avec l'overlay.
+
 Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ». Les stats d'équipes et les meilleurs joueurs se calculent à partir des stats des joueurs.
 
 ## La régie
 
-- **À l'écran** : les écrans dans l'ordre d'un après-match. Sur téléphone, une barre en bas rappelle l'écran affiché et garde « Retour au jeu » à portée de pouce.
+- **À l'écran** : les écrans dans l'ordre de la soirée : avant le match, après la map, série. Sur téléphone, une barre en bas rappelle l'écran affiché et garde « Retour au jeu » à portée de pouce.
+- **Avant le match** (repliable une fois la partie lancée) : l'heure de début ou un raccourci « dans 5, 10, 15 min » pour le compte à rebours ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; les deux casters ; le message de pause ; l'image de fond des écrans d'avant-match (par défaut la première map de la série).
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
 - **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier.
@@ -71,7 +94,7 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 | `?room=CODE` | Force la salle de liaison |
 | `?preview=1` | Faux fond de jeu, sans liaison (pour tester) |
 | `?clear=1` | Avec `preview`, enlève le faux fond |
-| `?screen=scoreboard` | Écran affiché au chargement (`winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`) |
+| `?screen=scoreboard` | Écran affiché au chargement (`soon`, `intro`, `veto`, `rosters`, `casters`, `pause`, `winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`) |
 | `?debug=mvp&t=in` | Animation en pause, pour capturer des images (`t=out` pour la sortie) |
 
 ## Sauvegarde

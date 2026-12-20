@@ -12,7 +12,7 @@
 <script src="core.js"></script>
 <style>
 /* Direction
-   - Produit : l'habillage post-match du tournoi PRIZM, vu en stream
+   - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
    - Caractère : tranchant, net, nocturne
    - Monde : un plateau de diffusion la nuit ; la map jouée et les agents portent la couleur
    - Moments : l'image de la map en fond, les portraits des agents
@@ -233,6 +233,81 @@ svg{display:block}
 .nx-time span{display:block;font:500 26px/1 var(--label);color:var(--t3)}
 .nx-time b{display:block;font:700 96px/1 var(--display);margin-top:12px}
 
+/* ================= ATTENTE / PAUSE TECHNIQUE ================= */
+.hd{position:absolute;inset:0;overflow:hidden}
+.hd-txt{position:absolute;left:96px;right:96px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.hd-title{font:700 208px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;margin-top:20px;padding:4px 0 8px}
+.hd-title .ch{display:inline-block}
+.hd-cd{display:flex;align-items:baseline;gap:28px;margin-top:16px}
+.hd-cd span{font:600 32px/1 var(--label);color:var(--t2)}
+.hd-cd b{font:700 136px/1 var(--display);color:var(--acc-hi)}
+.hd-msg{margin-top:16px;max-width:1300px;font:600 44px/1.15 var(--label);color:var(--t2)}
+.hd .wn-strip{margin-top:56px}
+.wn-strip .vs{width:96px;text-align:center;font:600 44px/1 var(--display);color:var(--t3)}
+
+/* ================= PRÉSENTATION DU MATCH ================= */
+.in-slab{position:absolute;top:372px;width:700px;height:380px;transform:skewX(-20deg);background:rgba(17,20,26,.8);border:1px solid var(--line);border-top:4px solid var(--acc)}
+.in-slab.a{left:170px}
+.in-slab.b{left:1050px}
+.in-logo{position:absolute;top:422px;width:280px;height:280px;display:grid;place-items:center}
+.in-logo.a{left:380px}
+.in-logo.b{left:1260px}
+.in-logo img{width:100%;height:100%;object-fit:contain}
+.in-logo .mono{font-size:112px;background:none;border:0}
+.in-vs{position:absolute;left:0;right:0;top:526px;text-align:center;font:600 72px/1 var(--display);color:var(--t3)}
+.in-name{position:absolute;top:784px;width:700px;text-align:center;font:700 96px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:4px 0 6px}
+.in-name.a{left:170px}
+.in-name.b{left:1050px}
+.in-name .ch{display:inline-block}
+
+/* ================= VETO DES MAPS ================= */
+.vt-tile{position:absolute;top:352px;width:236px;height:600px;overflow:hidden;background:var(--s1)}
+.vt-tile .im{position:absolute;left:0;top:-40px}
+.vt-tile .sh{position:absolute;inset:0;background:linear-gradient(0deg,rgba(17,20,26,.96) 0%,rgba(17,20,26,.82) 34%,rgba(17,20,26,.1) 72%,rgba(17,20,26,.35) 100%)}
+.vt-tile .edge{position:absolute;inset:0;border:1px solid var(--line);border-top:0}
+.vt-tile.pk .edge,.vt-tile.dc .edge{border:2px solid var(--acc);border-top:0}
+.vt-tile .n{position:absolute;left:20px;top:52px;font:700 36px/1 var(--display);color:var(--t3)}
+.vt-tile .inf{position:absolute;left:20px;right:20px;bottom:28px}
+.vt-tile .ac{font:600 24px/1 var(--label);color:var(--t3)}
+.vt-tile.pk .ac,.vt-tile.dc .ac{color:var(--acc-hi)}
+.vt-tile .nm{font:700 60px/.95 var(--display);text-transform:uppercase;white-space:nowrap;margin-top:12px}
+.vt-tile.ban .nm{color:var(--t2)}
+.vt-tile .tm{margin-top:12px;font:600 28px/1 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-tile.ban .tm{color:var(--t3)}
+.vt-tile .mp{margin-top:8px;font:500 20px/1 var(--label);color:var(--t3)}
+
+/* ================= COMPOSITIONS ================= */
+.ro-team{position:absolute;top:156px;width:840px;height:104px;display:flex;align-items:center;gap:24px}
+.ro-team.a{left:96px}
+.ro-team.b{right:96px;flex-direction:row-reverse;text-align:right}
+.ro-team .lg{width:96px;height:96px;flex:none;display:grid;place-items:center}
+.ro-team .lg img{width:100%;height:100%;object-fit:contain}
+.ro-team .lg .mono{font-size:36px}
+.ro-team .nm{font:700 72px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.ro-team .rs{font:500 22px/1 var(--label);color:var(--t3);margin-top:8px}
+.ro-rule{position:absolute;left:96px;right:96px;top:292px;height:1px;background:var(--line);transform-origin:50% 50%}
+.ro-row{position:absolute;width:840px;height:100px;background:rgba(17,20,26,.82);border:1px solid var(--line)}
+.ro-row.a{left:96px}
+.ro-row.b{left:984px}
+.ro-row .ic{position:absolute;top:13px;width:72px;height:72px}
+.ro-row .ic0{display:grid;place-items:center;background:var(--s2);font:700 32px/1 var(--display);color:var(--t3)}
+.ro-row.a .ic{left:16px}
+.ro-row.b .ic{right:16px}
+.ro-row .pn{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:700 56px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.ro-row.a .pn{left:112px}
+.ro-row.b .pn{right:112px}
+.ro-row .pa{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:500 24px/1 var(--label);color:var(--t3)}
+.ro-row.a .pa{right:28px}
+.ro-row.b .pa{left:28px}
+
+/* ================= CASTERS : cadres webcam (le fond est percé, les caméras passent dessous dans OBS) ================= */
+.cs-title{font-size:96px}
+.cs-frame{position:absolute;width:802px;height:455px;border:1px solid var(--line);border-top:4px solid var(--acc)}
+.cs-ph{position:absolute;inset:0;display:grid;place-items:center;font:500 24px/1 var(--label);color:rgba(255,255,255,.45)}
+.cs-plate{position:absolute;width:800px;height:104px;display:flex;align-items:center;gap:24px;padding:0 28px;background:rgba(17,20,26,.88);border:1px solid var(--line)}
+.cs-plate .nm{font:700 64px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.cs-plate .hn{font:500 26px/1 var(--label);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* ================= LIAISON (QR) ================= */
 #pair{position:absolute;inset:0;z-index:60;overflow:hidden;display:none;background:var(--bg)}
 #pair.on{display:block}
@@ -372,7 +447,7 @@ function paint(r) {
   }));
 }
 /* vide les canvas d'un écran avant de le retirer : la mémoire est rendue tout de suite */
-function drop(r) { if (!r) return; $$(r, 'canvas').forEach(c => { c.width = c.height = 0; }); r.remove(); }
+function drop(r) { if (!r) return; clearInterval(r._iv); $$(r, 'canvas').forEach(c => { c.width = c.height = 0; }); r.remove(); }
 
 const BG_SPEC = { w: 1920, h: 1080, z: 1.02, fill: '#0a0c10', filter: 'grayscale(.4) blur(2px)', alpha: .58 };
 const CARD_SPEC = { w: 146, h: 708, W: 1190, L: -522, T: -26 };
@@ -397,7 +472,7 @@ const mapLine = () => { const m = CM(); return `Map ${m.num} · ${esc(m.name || 
 const fadeUp = (tl, els, at, o) => tl.fromTo(els, { autoAlpha: 0, y: (o && o.y) || 16 }, { autoAlpha: 1, y: 0, duration: (o && o.d) || .6, ease: IN, stagger: (o && o.s) || 0 }, at);
 
 /* ---------- fond : l'image de la map, étalonnée une seule fois dans un canvas (rien à recalculer pendant les animations) ---------- */
-function bgHTML() { return `<div class="bgx"><div class="bx-win"><div class="bx-in">${cropTag(splashOf(CM().name), BG_SPEC, 'bx-map')}<div class="bx-shade"></div></div><i class="bx-e bx-e1"></i><i class="bx-e bx-e2"></i></div></div>`; }
+function bgHTML(name) { return `<div class="bgx"><div class="bx-win"><div class="bx-in">${cropTag(splashOf(name === undefined ? CM().name : name), BG_SPEC, 'bx-map')}<div class="bx-shade"></div></div><i class="bx-e bx-e1"></i><i class="bx-e bx-e2"></i></div></div>`; }
 /* coupe à 20° : la partie visible va de a à b en haut, décalée de h·tan20 en bas */
 const T20 = Math.tan(20 * Math.PI / 180);
 const slant = (a, b, h) => `polygon(${a}px 0px,${b}px 0px,${(b - h * T20).toFixed(1)}px ${h}px,${(a - h * T20).toFixed(1)}px ${h}px)`;
@@ -872,6 +947,233 @@ SCREENS.next = {
   }
 };
 
+/* ================= AVANT LE MATCH ================= */
+/* fond des écrans d'avant-match : la map choisie dans la régie, sinon la première map de la série */
+const preBg = () => S.pre.bg || S.maps[0].name || CM().name;
+const bgA = n => [splashOf(n), BG_SPEC];
+const matchKick = () => esc([S.brand.stage, 'Best of ' + seriesScore(S).format].filter(Boolean).join(' · '));
+
+/* ---------- Attente (compte à rebours) et pause technique : même mise en page ---------- */
+function holdScreen(pause) {
+  const bgName = () => pause ? CM().name : preBg();
+  return {
+    assets: () => [bgA(bgName())],
+    build(r) {
+      const cm = CM();
+      const side = k => { const t = teamOf(S, k), lg = `<div class="lg">${logo(t)}</div>`, tg = `<div class="tg">${esc(vName(t.tag || t.name))}</div>`;
+        return `<div class="tm ${k.toLowerCase()}">${k === 'A' ? lg + tg : tg + lg}</div>`; };
+      const mid = pause ? `<div class="sc num sa">${num(cm.a)}</div><div class="dash">–</div><div class="sc num sbb">${num(cm.b)}</div>` : '<div class="vs">vs</div>';
+      const sub = pause ? (S.pre.pause ? `<div class="hd-msg">${esc(S.pre.pause)}</div>` : '')
+        : (S.pre.at ? `<div class="hd-cd"><span>Starts in</span><b class="num">${countdown(S.pre.at) || '00:00'}</b></div>` : '');
+      r.innerHTML = `<div class="hd">
+        ${bgHTML(bgName())}
+        <div class="hd-txt">
+          <div class="kick">${pause ? mapLine() : matchKick()}</div>
+          <div class="hd-title">${chars(pause ? 'TECHNICAL PAUSE' : 'STARTING SOON')}</div>
+          ${sub}
+          <div class="wn-strip">${side('A')}${mid}${side('B')}</div>
+        </div>
+        ${chromeHTML(pause ? 'Technical pause' : 'Starting soon')}
+      </div>`;
+      fit($(r, '.hd-title'), 1500, 208, 120);
+      // le compte à rebours : seul le texte change, une fois par seconde
+      const b = $(r, '.hd-cd b'); if (b) r._iv = setInterval(() => { b.textContent = countdown(S.pre.at) || '00:00'; }, 1000);
+      r._ready = paint(r);
+    },
+    in(r, o) {
+      const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+      fadeUp(c, $(r, '.hd-txt .kick'), .1, { y: 12 });
+      riseChars(c, $(r, '.hd-title'), .16);
+      fadeUp(c, $$(r, '.hd-cd span,.hd-cd b,.hd-msg'), .5, { s: .06 });
+      slantIn(c, $(r, '.wn-strip'), .66, { d: .7 });
+      c.fromTo($$(r, '.wn-strip > *'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .4, ease: IN, stagger: .04 }, .82);
+      chromeIn(c, r, .1);
+      return tl.add(c, D);
+    },
+    out(r) {
+      const tl = gsap.timeline({ defaults: { ease: OUT } })
+        .to($$(r, '.hd-txt > *'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0);
+      bgOut(tl, r, .28); return tl;
+    }
+  };
+}
+SCREENS.soon = holdScreen(false);
+SCREENS.pause = holdScreen(true);
+
+/* ---------- Présentation du match : les deux équipes face à face ---------- */
+SCREENS.intro = {
+  assets: () => [bgA(preBg())],
+  build(r) {
+    r.innerHTML = `<div class="nx">
+      ${bgHTML(preBg())}
+      <div class="nx-top"><div class="kick">Best of ${seriesScore(S).format}</div><div class="nx-stage">${chars(vName(S.brand.stage || S.brand.event || 'Match'))}</div></div>
+      <div class="in-slab a"></div><div class="in-slab b"></div>
+      <div class="in-logo a">${logo(S.teamA)}</div><div class="in-logo b">${logo(S.teamB)}</div>
+      <div class="in-vs">vs</div>
+      <div class="in-name a">${chars(vName(S.teamA.name))}</div><div class="in-name b">${chars(vName(S.teamB.name))}</div>
+      ${chromeHTML('Pre-match')}
+    </div>`;
+    fit($(r, '.nx-stage'), 1500, 96, 56);
+    $$(r, '.in-name').forEach(e => fit(e, 660, 96, 48));
+    r._ready = paint(r);
+  },
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    fadeUp(c, $(r, '.nx-top .kick'), 0, { y: 12 });
+    riseChars(c, $(r, '.nx-stage'), .06);
+    // les deux dalles en miroir, puis les logos, puis les noms
+    c.fromTo($(r, '.in-slab.a'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, .2)
+      .fromTo($(r, '.in-slab.b'), { clipPath: 'inset(0% 0% 0% 100%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, .2)
+      .fromTo($$(r, '.in-logo'), { autoAlpha: 0, scale: .92, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: .8, ease: IN, stagger: .08 }, .38);
+    fadeUp(c, $(r, '.in-vs'), .5, { y: 12 });
+    riseChars(c, $(r, '.in-name.a'), .52);
+    riseChars(c, $(r, '.in-name.b'), .6);
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
+  },
+  out(r) {
+    const tl = gsap.timeline({ defaults: { ease: OUT } })
+      .to($$(r, '.nx-top,.in-name,.in-vs,.in-logo'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
+      .to($$(r, '.in-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .35, stagger: .05 }, .06);
+    bgOut(tl, r, .3); return tl;
+  }
+};
+
+/* ---------- Veto des maps : une carte par étape, bans en gris, picks et decider en couleur ---------- */
+const VT_W = 236, VT_H = 600, vtX = i => 98 + i * (VT_W + 12);
+const vtSpec = ban => ban ? { w: VT_W, h: 640, fx: .5, fill: '#11141a', filter: 'grayscale(1)', alpha: .45 } : { w: VT_W, h: 640, fx: .5 };
+SCREENS.veto = {
+  assets: () => [bgA(preBg())].concat(vetoSteps(S).map(st => [splashOf(st.map), vtSpec(st.act === 'ban')])),
+  build(r) {
+    let pn = 0;
+    const tiles = vetoSteps(S).map((st, i) => {
+      const t = st.t === 'D' ? null : teamOf(S, st.t), ban = st.act === 'ban', sp = splashOf(st.map);
+      return `<div class="vt-tile ${ban ? 'ban' : st.act === 'pick' ? 'pk' : 'dc'}" style="left:${vtX(i)}px;clip-path:${cutClip(VT_W, VT_H)}">
+        ${sp ? cropTag(sp, vtSpec(ban), 'im') : ''}<div class="sh"></div>
+        <div class="n num">${i + 1}</div>
+        <div class="inf"><div class="ac">${ban ? 'Ban' : st.act === 'pick' ? 'Pick' : 'Decider'}</div>
+          <div class="nm">${esc(vName(st.map || 'TBD'))}</div>
+          <div class="tm">${t ? esc(vName(t.tag || t.name)) : 'Last map'}</div>
+          <div class="mp">${ban ? '&nbsp;' : `Map ${++pn}`}</div></div>
+        <div class="edge"></div></div>`;
+    }).join('');
+    r.innerHTML = `<div class="ld">
+      ${bgHTML(preBg())}
+      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title">${chars('MAP VETO')}</div></div>
+      ${tiles}
+      ${chromeHTML('Map veto')}
+    </div>`;
+    $$(r, '.vt-tile .nm').forEach(n => fit(n, VT_W - 40, 60, 32));
+    r._ready = paint(r);
+  },
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    fadeUp(c, $(r, '.ld-head .kick'), 0, { y: 12 });
+    riseChars(c, $(r, '.ld-title'), .06);
+    // les étapes s'ouvrent dans l'ordre du veto
+    $$(r, '.vt-tile').forEach((t, i) => {
+      const at = .2 + i * .07, im = $(t, '.im');
+      c.fromTo(t, { clipPath: cutClip0(VT_W, VT_H) }, { clipPath: cutClip(VT_W, VT_H), duration: .75, ease: IN }, at);
+      if (im) c.fromTo(im, { y: 40 }, { y: 0, duration: 1.1, ease: IN }, at);
+      fadeUp(c, $$(t, '.n,.ac,.nm,.tm,.mp'), at + .24, { y: 12, d: .5, s: .04 });
+    });
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
+  },
+  out(r) {
+    const tl = gsap.timeline({ defaults: { ease: OUT } })
+      .to($$(r, '.vt-tile .inf,.vt-tile .n,.ld-head'), { autoAlpha: 0, duration: .18 }, 0)
+      .to($$(r, '.vt-tile'), { clipPath: cutClipUp(VT_W), duration: .35, stagger: .03 }, .04);
+    bgOut(tl, r, .34); return tl;
+  }
+};
+
+/* ---------- Compositions : les cinq joueurs de chaque équipe ---------- */
+const RO_ICON = { w: 72, h: 72 };
+const iconOf = name => { const a = agentInfo(name); return a && a.icon; };
+SCREENS.rosters = {
+  assets: () => [bgA(preBg())].concat(['A', 'B'].flatMap(k => S.players[k].map(p => [iconOf(p.agent), RO_ICON]))),
+  build(r) {
+    const head = k => { const t = teamOf(S, k);
+      return `<div class="ro-team ${k.toLowerCase()}"><div class="lg">${logo(t)}</div><div><div class="nm">${esc(vName(t.name))}</div><div class="rs">Starting lineup</div></div></div>`; };
+    const rows = k => S.players[k].map((p, i) => { const u = iconOf(p.agent);
+      return `<div class="ro-row ${k.toLowerCase()}" style="top:${324 + i * 112}px">${u ? cropTag(u, RO_ICON, 'ic') : `<div class="ic ic0">${i + 1}</div>`}
+        <div class="pn">${esc(vName(p.name))}</div><div class="pa">${esc(p.agent || '')}</div></div>`; }).join('');
+    r.innerHTML = `<div class="sb">
+      ${bgHTML(preBg())}
+      ${head('A')}${head('B')}<div class="ro-rule"></div>
+      ${rows('A')}${rows('B')}
+      ${chromeHTML('Lineups')}
+    </div>`;
+    $$(r, '.ro-team .nm').forEach(n => fit(n, 700, 72, 40));
+    $$(r, '.ro-row .pn').forEach(n => fit(n, 520, 56, 32));
+    r._ready = paint(r);
+  },
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    c.fromTo($(r, '.ro-rule'), { scaleX: 0 }, { scaleX: 1, duration: .9, ease: IN }, 0)
+      .fromTo($(r, '.ro-team.a'), { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: .7, ease: IN }, .05)
+      .fromTo($(r, '.ro-team.b'), { autoAlpha: 0, x: 40 }, { autoAlpha: 1, x: 0, duration: .7, ease: IN }, .26);
+    ['a', 'b'].forEach((k, j) => $$(r, `.ro-row.${k}`).forEach((row, i) => {
+      const at = .22 + i * .06 + j * .2;
+      slantIn(c, row, at, { d: .6 });
+      fadeUp(c, $$(row, '.ic,.pn,.pa'), at + .12, { y: 10, d: .5, s: .04 });
+    }));
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
+  },
+  out(r) {
+    const tl = gsap.timeline({ defaults: { ease: OUT } })
+      .to($$(r, '.ro-row'), { autoAlpha: 0, y: 16, duration: .25, stagger: .02 }, 0)
+      .to($$(r, '.ro-team,.ro-rule'), { autoAlpha: 0, duration: .2 }, .06);
+    bgOut(tl, r, .3); return tl;
+  }
+};
+
+/* ---------- Casters : deux cadres 16:9 transparents pour les webcams, noms dessous ----------
+   Dans OBS, placer chaque caméra SOUS la source navigateur : 800×450 en x 120, y 332 et en x 1000, y 332 */
+const CAMS = [[120, 332], [1000, 332]], CAM_W = 800, CAM_H = 450;
+const camHoles = () => `path(evenodd,"M0 0H1920V1080H0Z${CAMS.map(([x, y]) => `M${x} ${y}h${CAM_W}v${CAM_H}h-${CAM_W}Z`).join('')}")`;
+SCREENS.casters = {
+  assets: () => [bgA(preBg())],
+  build(r) {
+    r.innerHTML = `<div class="ld">
+      ${bgHTML(preBg())}
+      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title cs-title">${chars('YOUR CASTERS')}</div></div>
+      ${S.casters.map((c, i) => { const [x, y] = CAMS[i];
+        return `<div class="cs-frame" style="left:${x - 1}px;top:${y - 4}px">${PREVIEW ? `<div class="cs-ph">Caméra ${i + 1} · ${CAM_W}×${CAM_H} · x ${x}, y ${y}</div>` : ''}</div>
+        <div class="cs-plate" style="left:${x}px;top:${y + CAM_H + 16}px"><div class="nm">${esc(vName(c.name || 'Caster'))}</div>${c.handle ? `<div class="hn">${esc(c.handle)}</div>` : ''}</div>`; }).join('')}
+      ${chromeHTML('Casters')}
+    </div>`;
+    $(r, '.bgx').style.clipPath = camHoles();
+    $$(r, '.cs-plate .nm').forEach(n => fit(n, 460, 64, 36));
+    r._ready = paint(r);
+  },
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    fadeUp(c, $(r, '.ld-head .kick'), 0, { y: 12 });
+    riseChars(c, $(r, '.ld-title'), .06);
+    $$(r, '.cs-frame').forEach((f, i) => slantIn(c, f, .2 + i * .1, { w: 802, h: 455, d: .8 }));
+    $$(r, '.cs-plate').forEach((p, i) => { slantIn(c, p, .42 + i * .1, { d: .6 }); fadeUp(c, $$(p, '.nm,.hn'), .54 + i * .1, { y: 10, d: .5, s: .05 }); });
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
+  },
+  out(r) {
+    const tl = gsap.timeline({ defaults: { ease: OUT } })
+      .to($$(r, '.ld-head,.cs-plate > *'), { autoAlpha: 0, duration: .18 }, 0);
+    $$(r, '.cs-plate').forEach((p, i) => slantOut(tl, p, .04 + i * .04, { d: .35 }));
+    $$(r, '.cs-frame').forEach((f, i) => slantOut(tl, f, .08 + i * .04, { w: 802, h: 455, d: .4 }));
+    bgOut(tl, r, .34); return tl;
+  }
+};
+
+/* ---------- images à préparer pour chaque écran d'après-match ---------- */
+SCREENS.winner.assets = SCREENS.series.assets = SCREENS.teamstats.assets = SCREENS.next.assets = () => [bgA(CM().name)];
+SCREENS.scoreboard.assets = () => [bgA(CM().name), [splashOf(CM().name), { w: 124, h: 684, fx: .5 }]].concat(S.players.A.concat(S.players.B).map(p => [portraitOf(p.agent), CARD_SPEC]));
+SCREENS.mvp.assets = () => { const mv = mvpRef(S); return [bgA(CM().name), [portraitOf(S.players[mv.k][mv.i].agent), MVP_SPEC]]; };
+SCREENS.leaders.assets = () => [bgA(CM().name)].concat(LD_CATS.map(([, f]) => [portraitOf(leader(S, f).p.agent), LEAD_SPEC]));
+SCREENS.maps.assets = () => { const L = mpLayout(); return [bgA(CM().name)].concat(S.maps.slice(0, L.f).map(m => [splashOf(m.name), mpSpec(L.w)])); };
+
 /* ================= MOTEUR =================
    none → écran : entrée propre de l'écran
    écran → écran : stinger, l'écran suivant est monté sous la couverture
@@ -931,14 +1233,11 @@ const ENGINE = {
 };
 
 /* ================= ÉTAT / SYNCHRO ================= */
-/* précharge les images de la map et des agents, pour qu'elles soient prêtes avant l'affichage */
+/* prépare les images de l'écran demandé (et les deux fonds les plus utilisés), pour qu'elles soient prêtes avant l'affichage.
+   Seulement l'écran en cours : tout précharger ferait tourner le cache et redécoder les grosses images à chaque modification */
 function preload() {
-  const cm = CM(), sp = splashOf(cm.name), mv = mvpRef(S);
-  if (sp) { getCrop(sp, BG_SPEC); getCrop(sp, { w: 124, h: 684, fx: .5 }); }
-  ['A', 'B'].forEach(k => S.players[k].forEach(p => { const u = portraitOf(p.agent); if (u) getCrop(u, CARD_SPEC); }));
-  const mu = portraitOf(S.players[mv.k][mv.i].agent); if (mu) getCrop(mu, MVP_SPEC);
-  LD_CATS.forEach(([, f]) => { const u = portraitOf(leader(S, f).p.agent); if (u) getCrop(u, LEAD_SPEC); });
-  const L = mpLayout(); S.maps.slice(0, L.f).forEach(m => { const u = splashOf(m.name); if (u) getCrop(u, mpSpec(L.w)); });
+  const d = SCREENS[S.screen], list = [bgA(CM().name), bgA(preBg())].concat(d && d.assets ? d.assets() : []);
+  list.forEach(([u, sp]) => { if (u) getCrop(u, sp); });
 }
 function apply(ns, force) {
   // le même état arrive souvent deux fois (BroadcastChannel et stockage local) : on l'ignore
@@ -1010,7 +1309,7 @@ function fitStage() {
 addEventListener('resize', fitStage);
 
 /* ---------- démarrage ----------
-   ?debug=winner|scoreboard|mvp|teamstats|leaders|maps|series|next|stinger : monte l'écran, window.tl en pause (vérification image par image)
+   ?debug=soon|intro|veto|rosters|casters|pause|winner|scoreboard|mvp|teamstats|leaders|maps|series|next|stinger : monte l'écran, window.tl en pause (vérification image par image)
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
   fitStage();

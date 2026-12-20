@@ -111,6 +111,30 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .mhead{font-size:13px;color:var(--t3)}
 .mhead span:nth-child(3),.mhead span:nth-child(4){text-align:center}
 
+/* avant le match */
+.cd{display:flex;align-items:baseline;gap:10px;margin-top:10px;padding:10px 12px;background:var(--bg);border-left:3px solid var(--acc)}
+.cd b{font:700 28px/1 var(--disp);font-variant-numeric:tabular-nums}
+.cd.idle{border-left-color:var(--line);color:var(--t2)}
+.cd.idle b{display:none}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.quick .btn{min-height:40px;font-size:14px;padding:6px 8px}
+input[type=time]{width:100%;height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:0;outline:none;font-size:16px;color-scheme:dark}
+.vrow{display:grid;grid-template-columns:24px minmax(0,96px) minmax(0,1fr);gap:8px;align-items:center}
+.vrow .n{font:700 20px var(--disp);color:var(--t3);text-align:center}
+.vrow .who{font-size:14px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .who b{display:block;font:700 18px/1.1 var(--disp);color:var(--t1)}
+.vrow.pick .who b,.vrow.dec .who b{color:var(--acc-hi)}
+.vlist{display:grid;gap:6px;margin-top:10px}
+
+/* carte repliable (avant le match : inutile une fois la partie lancée) */
+details.fold>summary{list-style:none;cursor:pointer}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{font:700 24px/1 var(--disp);display:flex;align-items:baseline;gap:12px;margin:0}
+details.fold>summary h2 small{margin-left:auto;font:500 14px var(--lab);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.fold>summary h2::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--t3);border-bottom:2px solid var(--t3);transform:rotate(45deg);margin:0 4px 0 6px;align-self:center}
+details.fold[open]>summary h2::after{transform:rotate(-135deg);margin-top:6px}
+details.fold[open]>summary{margin-bottom:14px}
+
 /* joueurs */
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tab{flex:1;min-height:44px;background:var(--p2);border:1px solid var(--line);font:700 18px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
@@ -179,7 +203,16 @@ details.set>div{padding:4px 0 16px}
 <main>
   <div class="col col-l">
     <section class="card">
-      <h2>À l'écran <small>touches 1 à 8 · 0 · R</small></h2>
+      <h2>À l'écran <small>raccourcis clavier sur chaque bouton</small></h2>
+      <p class="grp">Avant le match</p>
+      <div class="screens">
+        <button class="sbtn" data-s="soon"><kbd>A</kbd><b>Attente</b><span>Compte à rebours</span></button>
+        <button class="sbtn" data-s="intro"><kbd>P</kbd><b>Présentation</b><span>Les deux équipes</span></button>
+        <button class="sbtn" data-s="veto"><kbd>V</kbd><b>Veto des maps</b><span>Bans et picks</span></button>
+        <button class="sbtn" data-s="rosters"><kbd>L</kbd><b>Compositions</b><span>Les 10 joueurs</span></button>
+        <button class="sbtn" data-s="casters"><kbd>C</kbd><b>Casters</b><span>Cadres webcam</span></button>
+        <button class="sbtn" data-s="pause"><kbd>T</kbd><b>Pause technique</b><span>Pendant la map</span></button>
+      </div>
       <p class="grp">Après la map</p>
       <div class="screens">
         <button class="sbtn" data-s="winner"><kbd>1</kbd><b>Vainqueur map</b><span>Équipe et score</span></button>
@@ -208,6 +241,34 @@ details.set>div{padding:4px 0 16px}
   </div>
 
   <div class="col">
+    <details class="card fold" id="preFold" open>
+      <summary><h2>Avant le match <small id="preSum"></small></h2></summary>
+      <p class="sub" style="margin-top:0">Début du match</p>
+      <label class="f"><span>Heure de début, ou commence dans :</span><input type="time" id="preTime"></label>
+      <div class="quick"><button class="btn" data-in="5">5 min</button><button class="btn" data-in="10">10 min</button><button class="btn" data-in="15">15 min</button><button class="btn" data-in="0">Aucun</button></div>
+      <div class="cd" id="preCd"><span id="preCdT"></span><b id="preCdV"></b></div>
+
+      <p class="sub">Veto des maps <span class="mute" id="vetoFmt" style="font-weight:500"></span></p>
+      <div class="seg" id="firstSeg"><button data-first="A"></button><button data-first="B"></button></div>
+      <div class="vlist" id="vlist"></div>
+      <button class="btn" id="vetoCopy" style="width:100%;margin-top:10px">Copier les maps jouées dans la série</button>
+
+      <p class="sub">Casters</p>
+      <div class="grid g2">
+        <label class="f"><span>Caster 1</span><input type="text" data-k="casters.0.name" maxlength="24"></label>
+        <label class="f"><span>Réseau</span><input type="text" data-k="casters.0.handle" maxlength="32" placeholder="@pseudo"></label>
+        <label class="f"><span>Caster 2</span><input type="text" data-k="casters.1.name" maxlength="24"></label>
+        <label class="f"><span>Réseau</span><input type="text" data-k="casters.1.handle" maxlength="32" placeholder="@pseudo"></label>
+      </div>
+      <p class="hint">Dans OBS, place les deux caméras sous l'overlay : 800×450 en x 120, y 332 et en x 1000, y 332</p>
+
+      <p class="sub">Autres</p>
+      <div class="grid g2">
+        <label class="f" style="grid-column:1/-1"><span>Message de pause technique</span><input type="text" data-k="pre.pause" maxlength="80"></label>
+        <label class="f" style="grid-column:1/-1"><span>Image de fond avant le match</span><input type="text" list="maps" data-k="pre.bg" id="preBg"></label>
+      </div>
+    </details>
+
     <section class="card">
       <h2>Map en cours</h2>
       <div class="seg" id="mapSeg"></div>
@@ -293,7 +354,7 @@ let S = prizmLoad();
 document.getElementById('hdLogo').innerHTML = prizmLogo('', false);
 setAccent(document.documentElement, S.brand.accent);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const SCREEN_NAMES = { none: 'Jeu', winner: 'Vainqueur map', scoreboard: 'Scoreboard', mvp: 'MVP', teamstats: 'Stats d\u2019équipes', leaders: 'Meilleurs joueurs', maps: 'Résumé série', series: 'Vainqueur série', next: 'Match suivant' };
+const SCREEN_NAMES = { none: 'Jeu', soon: 'Attente', intro: 'Présentation', veto: 'Veto des maps', rosters: 'Compositions', casters: 'Casters', pause: 'Pause technique', winner: 'Vainqueur map', scoreboard: 'Scoreboard', mvp: 'MVP', teamstats: 'Stats d\u2019équipes', leaders: 'Meilleurs joueurs', maps: 'Résumé série', series: 'Vainqueur série', next: 'Match suivant' };
 let tab = 'A', openPl = -1;
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
@@ -369,6 +430,29 @@ function renderSheet() {
       <select data-k="maps.${i}.pick">${opt('', '—', m.pick)}${opt('A', tagOf('A'), m.pick)}${opt('B', tagOf('B'), m.pick)}${opt('D', 'Decider', m.pick)}</select></div>`).join('');
   fillBound();
 }
+/* avant le match : étapes du veto (dépendent du format et de l'équipe qui commence) */
+function renderVeto() {
+  const f = seriesScore(S).format;
+  $('#vetoFmt').textContent = '· BO' + f;
+  $('#vlist').innerHTML = vetoSteps(S).map((st, i) => `<div class="vrow ${st.act === 'pick' ? 'pick' : st.act === 'decider' ? 'dec' : ''}"><span class="n">${i + 1}</span>
+    <span class="who"><b>${st.act === 'ban' ? 'Ban' : st.act === 'pick' ? 'Pick' : 'Decider'}</b>${st.t === 'D' ? 'map restante' : `<span data-tag="${st.t}"></span>`}</span>
+    <input type="text" list="maps" data-k="veto.maps.${i}" placeholder="—"></div>`).join('');
+  fillBound(); renderLive();
+}
+const two = n => String(n).padStart(2, '0');
+function renderPre() {
+  const at = num(S.pre.at), cd = countdown(at), el = $('#preCd');
+  el.classList.toggle('idle', !cd);
+  $('#preCdT').textContent = cd ? 'L’écran Attente affiche' : at ? 'Heure passée : l’écran Attente affiche 00:00' : 'Pas de compte à rebours sur l’écran Attente';
+  $('#preCdV').textContent = cd;
+  $('#preSum').textContent = (cd ? 'début dans ' + cd : at ? 'heure passée' : 'pas d\u2019heure') + ' \u00b7 veto ' + (S.veto.maps.filter(Boolean).length) + '/7';
+  const ti = $('#preTime');
+  if (document.activeElement !== ti) { if (at) { const d = new Date(at); ti.value = two(d.getHours()) + ':' + two(d.getMinutes()); } else ti.value = ''; }
+}
+setInterval(renderPre, 1000);
+const preFold = $('#preFold');
+if (localStorage.getItem('prizm.preopen') === '0') preFold.open = false;
+preFold.addEventListener('toggle', () => localStorage.setItem('prizm.preopen', preFold.open ? '1' : '0'));
 function renderPlayers() {
   $('#plist').innerHTML = S.players[tab].map((p, i) => `<div class="pl${openPl === i ? ' open' : ''}" data-pl="${i}">
     <button type="button" data-open="${i}"><span class="who"><b data-pn="${i}"></b><span data-pa="${i}"></span><em>MVP</em></span><span class="sum" data-ps="${i}"></span></button>
@@ -447,10 +531,13 @@ function renderLive() {
   $('#dockNow').textContent = SCREEN_NAMES[S.screen] || S.screen;
   $('#sumTeams').textContent = `${A} contre ${B}`;
   $('#sumEvent').textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
+  $$('#firstSeg button').forEach(b => { b.textContent = 'Commence : ' + tagOf(b.dataset.first); b.classList.toggle('on', b.dataset.first === S.veto.first); });
+  $('#preBg').placeholder = 'Automatique : ' + (S.maps[0].name || curMap(S).name || '—');
+  renderPre();
   setAccent(document.documentElement, S.brand.accent);
   $$('#sw [data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === String(S.brand.accent).toLowerCase()));
 }
-function render() { renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderSw(); fillBound(); renderLive(); }
+function render() { renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderSw(); fillBound(); renderLive(); }
 
 /* ---------- saisie ---------- */
 document.addEventListener('input', e => {
@@ -469,11 +556,26 @@ document.addEventListener('click', e => {
   if (t.dataset.s) return go(t.dataset.s);
   if (t.dataset.acc) { S.brand.accent = t.dataset.acc; commit(); renderSw(); return; }
   if (t.dataset.m) { S.map.num = +t.dataset.m; commit(); renderMap(); renderLive(); return; }
-  if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderLive(); return; }
+  if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderVeto(); return; }
+  if (t.dataset.first) { S.veto.first = t.dataset.first; commit(); renderVeto(); return; }
+  if (t.dataset.in !== undefined) { const m = num(t.dataset.in); S.pre.at = m ? Date.now() + m * 60000 : 0; commit(); return; }
   if (t.dataset.step) { const m = S.maps[num(S.map.num) - 1], f = t.dataset.step.toLowerCase(); m[f] = Math.max(0, num(m[f]) + num(t.dataset.d)); commit(); fillBound(); return; }
   if (t.dataset.open !== undefined) { const i = +t.dataset.open; openPl = openPl === i ? -1 : i; $$('.pl').forEach(p => p.classList.toggle('open', +p.dataset.pl === openPl)); return; }
 });
 $('#mvpSel').addEventListener('change', e => { S.mvp = e.target.value; commit(); });
+/* heure de début : aujourd'hui, ou demain si l'heure est déjà passée depuis plus d'une heure */
+$('#preTime').addEventListener('change', e => {
+  const v = e.target.value; if (!v) { S.pre.at = 0; commit(); return; }
+  const [h, m] = v.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now() - 3600000) d.setDate(d.getDate() + 1);
+  S.pre.at = d.getTime(); commit();
+});
+$('#vetoCopy').addEventListener('click', () => {
+  const list = vetoToSeries(S);
+  if (list.some(x => !x.name)) return toast('Il manque des maps dans le veto');
+  list.forEach((x, i) => { S.maps[i].name = x.name; S.maps[i].pick = x.pick; });
+  commit(); renderMap(); renderSheet(); renderLive(); toast('Maps de la série remplies');
+});
 $$('.tab').forEach(t => t.addEventListener('click', () => { tab = t.dataset.t; openPl = -1; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); renderPlayers(); }));
 function go(s) { S.screen = s; commit(); }
 const replay = () => { S.replay = (S.replay || 0) + 1; commit(); };
@@ -487,10 +589,14 @@ $('#nextMap').addEventListener('click', () => {
   S.mvp = 'auto'; commit(); render(); toast('Map ' + S.map.num + ' prête');
 });
 addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea')) return;
-  const m = { '1': 'winner', '2': 'scoreboard', '3': 'mvp', '4': 'teamstats', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
-  if (m[e.key]) { go(m[e.key]); e.preventDefault(); }
-  else if (e.key === 'r' || e.key === 'R') replay();
+  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  // chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère
+  const d = (e.code.match(/^(?:Digit|Numpad)(\d)$/) || [])[1];
+  const byDigit = { '1': 'winner', '2': 'scoreboard', '3': 'mvp', '4': 'teamstats', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
+  const byKey = { a: 'soon', p: 'intro', v: 'veto', l: 'rosters', c: 'casters', t: 'pause' };
+  const k = String(e.key).toLowerCase(), target = d !== undefined ? byDigit[d] : byKey[k];
+  if (target) { go(target); e.preventDefault(); }
+  else if (k === 'r') replay();
 });
 
 /* ---------- liaison : boutons ---------- */
