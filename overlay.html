@@ -36,6 +36,7 @@ svg{display:block}
 
 /* ================= FOND : l'image de la map, assombrie une seule fois dans un canvas ================= */
 .bgx{position:absolute;inset:0;overflow:hidden}
+.tz-hide{visibility:hidden!important}
 /* fenêtre inclinée à 20° qui balaie l'écran ; le contenu est contre-incliné, donc l'image ne bouge pas (que des transforms) */
 .bx-win{position:absolute;left:0;top:0;width:2330px;height:1080px;overflow:hidden;transform-origin:0 0}
 .bx-in{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:0 0}
@@ -682,6 +683,7 @@ function chromeHTML(right) {
    Sinon la fenêtre balaie de gauche à droite avec un filet de couleur sur son bord. Renvoie le décalage du contenu. */
 const BW = 2330;
 function bgIn(tl, r, o) {
+  if (o && o.still) return 0;
   const cv = $$(r, '.bx-map, .bx-lu, .bx-hero, .bx-brand svg');
   if (cv.length) tl.fromTo(cv, { scale: 1.05 }, { scale: 1, duration: 1.6, ease: IN }, 0);
   if (o && o.cut) return 0;
@@ -740,11 +742,52 @@ const STG = {
 /* ================= TRANSITION SCOREBOARD → MVP =================
    La caméra plonge dans la carte du MVP, à l'endroit où l'écran MVP pose son agent ; la carte s'ouvre ensuite sur l'écran MVP.
    0 les autres cartes s'écartent et s'effacent · 0.05 zoom sur la carte · 0.5 éclair sur la carte · 0.62 l'écran MVP s'ouvre depuis la carte */
+/* ================= TRANSITIONS SUR MESURE =================
+   Entre deux écrans qui partagent quelque chose, pas de volet : ce qui est commun reste en place ou voyage jusqu'à sa nouvelle place.
+   run(o, E) reçoit l'ancien écran et E = { mount() : construit le nouvel écran, start(n) : lance son entrée, drop() : retire l'ancien }
+   et renvoie la timeline de la transition. */
+const TX = {
+  extra: [],   // tweens lancés hors timeline (iris), tués avec elle
+  hide(els) { [].concat(els).forEach(e => e && e.classList.add('tz-hide')); },
+  show(els) { [].concat(els).forEach(e => e && e.classList.remove('tz-hide')); },
+  /* déplacement et échelle qui posent el sur target, dans le repère 1920×1080 (by : 'w' largeur, 'h' hauteur) */
+  // boîte de ce qui est dessiné (le texte ou l'image), pas du bloc qui le contient : un chiffre aligné à droite dans une case large
+  box(el) {
+    const g = document.createRange(); g.selectNodeContents(el);
+    const r = g.getBoundingClientRect(); return r.width && r.height ? r : el.getBoundingClientRect();
+  },
+  delta(el, target, by) {
+    const k = SCREEN.getBoundingClientRect().width / 1920 || 1, a = this.box(el), b = this.box(target);
+    return { x: (b.left + b.width / 2 - a.left - a.width / 2) / k, y: (b.top + b.height / 2 - a.top - a.height / 2) / k, s: by === 'w' ? b.width / a.width : b.height / a.height };
+  },
+  /* mesure tout de suite (les deux écrans à leur état final), anime plus tard */
+  fly(tl, el, target, at, d, by) {
+    if (!el || !target) return;
+    const m = this.delta(el, target, by || 'h');
+    tl.to(el, { x: `+=${m.x}`, y: `+=${m.y}`, scale: m.s, transformOrigin: '50% 50%', duration: d, ease: 'power3.inOut' }, at);
+  },
+  /* le nouvel écran passe sous l'ancien : l'ancien garde ce qui est commun, le nouveau le cache jusqu'à la fin */
+  under(o, n, keep) {
+    o.style.zIndex = 3; n.classList.add('tz-hide');
+    this.hide(keep.flatMap(sel => $$(n, sel)));
+  },
+  /* entrée du nouvel écran à « at », puis échange invisible des éléments communs quand elle est finie */
+  enter(tl, o, n, E, at, keep, swapBg) {
+    tl.call(() => {
+      n.classList.remove('tz-hide');
+      if (swapBg) { $$(o, '.bgx').forEach(e => e.classList.add('tz-hide')); }
+      const t = E.start(n);
+      tl.call(() => { this.show(keep.flatMap(sel => $$(n, sel))); E.drop(); }, null, tl.time() + t.duration());
+    }, null, at);
+  }
+};
+const KEEP_HEAD = ['.sb-head', '.sb-rule', '.chr-tl', '.chr-rule'];
+const KEEP_CHR = ['.chr-tl', '.chr-rule'];
+
+/* Scoreboard → MVP : poussée caméra sur le visage de la carte MVP, le reste du tableau sort du cadre par le zoom lui-même */
 const ZOOM = {
   MOUNT: .7, X: 600, S: 3.3,
-  can(o) { return !!(o && o.dataset.s === 'scoreboard' && $(o, '.card.mvp')); },
-  build(o, onMount, onDone) {
-    // poussée caméra sur le visage de la carte MVP : le reste du tableau sort du cadre par le zoom lui-même
+  run(o, E) {
     const card = $(o, '.card.mvp'), sb = $(o, '.sb'), cx = parseFloat(card.style.left) + CARD_W / 2, cy = 300 + 190, M = this.MOUNT;
     const half = Math.round(CARD_W * this.S / 2), L = this.X - half, R = 1920 - this.X - half;
     card.insertAdjacentHTML('beforeend', '<i class="zm-fl"></i>');
@@ -759,16 +802,98 @@ const ZOOM = {
       .to(sb, { scale: this.S * 1.3, duration: .8, ease: 'power2.out' }, M)
       .to($(card, '.zm-fl'), { autoAlpha: 0, duration: .5, ease: OUT }, M)
       .call(() => {
-        const n = onMount(); if (!n) return;
+        const n = E.mount(); E.start(n);
         const st = { l: L, r: R };
         n.style.clipPath = `inset(0px ${R}px 0px ${L}px)`;
-        this.iris = gsap.to(st, { l: 0, r: 0, duration: .75, ease: 'expo.inOut', onUpdate: () => { n.style.clipPath = `inset(0px ${st.r}px 0px ${st.l}px)`; }, onComplete: () => { n.style.clipPath = ''; } });
+        TX.extra.push(gsap.to(st, { l: 0, r: 0, duration: .75, ease: 'expo.inOut', onUpdate: () => { n.style.clipPath = `inset(0px ${st.r}px 0px ${st.l}px)`; }, onComplete: () => { n.style.clipPath = ''; } }));
       }, null, M)
       .to(o, { autoAlpha: 0, duration: .45, ease: 'power1.out' }, M + .3)
-      .call(() => { if (onDone) onDone(); }, null, M + .8);
+      .call(() => E.drop(), null, M + .8);
     return tl;
   }
 };
+
+/* sorties du « corps » des écrans à bandeau, quand le bandeau et le fond restent */
+const BODY_OUT = {
+  scoreboard(tl, o) {
+    tl.to($$(o, '.card .inf,.card .mvt,.sb-map .mk,.sb-map .mn,.sb-map .mw'), { autoAlpha: 0, duration: .15, ease: OUT }, 0)
+      .to($$(o, '.card'), { clipPath: CARD_CLIP0, duration: .4, ease: 'power3.in', stagger: { each: .025, from: 'edges' } }, .04)
+      .to($(o, '.sb-map'), { autoAlpha: 0, y: 24, duration: .3, ease: OUT }, .08);
+  },
+  teamstats(tl, o) {
+    tl.to($$(o, '.ts-row'), { autoAlpha: 0, x: -48, duration: .3, ease: 'power3.in', stagger: .03 }, 0)
+      .to($$(o, '.tp'), { autoAlpha: 0, y: 24, duration: .3, ease: 'power3.in', stagger: .05 }, .05);
+  }
+};
+/* Scoreboard ⇄ Stats d'équipes : le bandeau (logos, noms, score de la map) et le fond ne bougent pas, seul le contenu change */
+const keepRun = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline();
+  TX.under(o, n, KEEP_HEAD);
+  BODY_OUT[o.dataset.s](tl, o);
+  tl.to($(o, '.chr-tr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0);
+  TX.enter(tl, o, n, E, .32, KEEP_HEAD, true);
+  return tl;
+};
+
+/* Vainqueur de map → Scoreboard : le logo du vainqueur et le score montent à leur place dans le bandeau du scoreboard */
+const winToBoard = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline(), k = mapWinner(S), kk = k.toLowerCase(), strip = $(o, '.wn-strip');
+  const keep = KEEP_CHR.concat(['.sb-score', `.sb-team.${kk} .lg`]);
+  TX.under(o, n, keep);
+  const lg = $(o, '.wn-logo'), sa = $(o, '.wn-strip .sa'), sbb = $(o, '.wn-strip .sbb');
+  TX.fly(tl, lg, $(n, `.sb-team.${kk} .lg`), .05, .9, 'w');
+  TX.fly(tl, sa, $(n, '.sb-score .sa'), .1, .85, 'h');
+  TX.fly(tl, sbb, $(n, '.sb-score .sbb'), .1, .85, 'h');
+  tl.set(strip, { clipPath: 'none' }, 0)
+    .to($$(o, '.wn-txt > :not(.wn-strip), .wn-strip .tm, .wn-strip .dash, .chr-tr'), { autoAlpha: 0, x: 24, duration: .25, ease: OUT, stagger: .03 }, 0)
+    .to(strip, { backgroundColor: 'rgba(17,20,26,0)', borderColor: 'rgba(0,0,0,0)', duration: .3, ease: OUT }, .05)
+    .to($(o, '.wn-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .4, ease: 'power3.in' }, .02);
+  TX.enter(tl, o, n, E, .15, KEEP_CHR, true);
+  // à l'arrivée, le vrai score et le vrai logo prennent le relais (le compteur du scoreboard a fini)
+  tl.call(() => TX.show([$(n, '.sb-score'), $(n, `.sb-team.${kk} .lg`)]), null, 1.02)
+    .to([lg, sa, sbb], { autoAlpha: 0, duration: .12, ease: 'none' }, 1.02);
+  return tl;
+};
+
+/* Présentation → Compositions : les logos et les noms des équipes glissent jusqu'en tête de leur colonne */
+const introToRosters = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline();
+  const pairs = [['.in-logo.a', '.ro-team.a .lg', 'w'], ['.in-logo.b', '.ro-team.b .lg', 'w'], ['.in-name.a', '.ro-team.a .nm', 'h'], ['.in-name.b', '.ro-team.b .nm', 'h']];
+  const keep = KEEP_CHR.concat(pairs.map(x => x[1]));
+  TX.under(o, n, keep);
+  pairs.forEach(([f, t, by], i) => TX.fly(tl, $(o, f), $(n, t), .08 + (i % 2) * .06, 1, by));
+  tl.to($$(o, '.nx-top, .in-vs, .chr-tr'), { autoAlpha: 0, y: -16, duration: .25, ease: OUT, stagger: .03 }, 0)
+    .to($(o, '.in-slab.a'), { clipPath: 'inset(0% 100% 0% 0%)', duration: .45, ease: 'power3.in' }, 0)
+    .to($(o, '.in-slab.b'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .45, ease: 'power3.in' }, 0);
+  TX.enter(tl, o, n, E, .2, KEEP_CHR, true);
+  tl.call(() => TX.show(pairs.map(x => $(n, x[1]))), null, 1.2)
+    .to(pairs.map(x => $(o, x[0])), { autoAlpha: 0, duration: .12, ease: 'none' }, 1.2);
+  return tl;
+};
+
+/* Résumé série → Vainqueur série : les maps se replient sur la diagonale du centre, les portes du vainqueur se ferment dessus,
+   puis l'animation de victoire les rouvre */
+const mapsToSeries = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline(), L = mpLayout(), doors = $$(n, '.sw-door');
+  n.classList.add('tz-hide'); o.style.zIndex = 0;
+  $$(n, '.sw > :not(.sw-door)').forEach(e => e.classList.add('tz-hide'));
+  tl.to($$(o, '.mp-tile .inf,.mp-tile .pk,.sb-head,.sb-rule,.chr-tr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0)
+    .to($$(o, '.mp-tile'), { x: i => (960 - L.x(i) - L.w / 2) * .55, clipPath: cutClipUp(L.w), duration: .5, ease: 'power3.in', stagger: { each: .04, from: 'edges' } }, .05)
+    .call(() => { n.classList.remove('tz-hide'); gsap.set(doors[0], { x: -1760 }); gsap.set(doors[1], { x: 1760 }); }, null, .12)
+    .to(doors[0], { x: 0, duration: .42, ease: 'power4.in' }, .14)
+    .to(doors[1], { x: 0, duration: .42, ease: 'power4.in' }, .14)
+    .call(() => { $$(n, '.tz-hide').forEach(e => e.classList.remove('tz-hide')); E.drop(); E.start(n); }, null, .56);
+  return tl;
+};
+
+const TRANS = [
+  { from: 'scoreboard', to: 'mvp', can: o => !!$(o, '.card.mvp'), run: (o, E) => ZOOM.run(o, E) },
+  { from: 'scoreboard', to: 'teamstats', still: true, run: keepRun },
+  { from: 'teamstats', to: 'scoreboard', still: true, run: keepRun },
+  { from: 'winner', to: 'scoreboard', still: true, run: winToBoard },
+  { from: 'intro', to: 'rosters', still: true, run: introToRosters },
+  { from: 'maps', to: 'series', still: true, can: () => !!seriesWinner(S), run: mapsToSeries }
+];
 
 /* ================= ÉCRANS ================= */
 const SCREENS = {};
@@ -1551,8 +1676,8 @@ function ambient(r) {
 const ENGINE = {
   cur: 'none', replay: 0, tl: null, loopTl: null, stgTl: null, dirty: false,
   kill() {
-    [this.tl, this.loopTl, this.stgTl, ZOOM.iris].forEach(t => t && t.kill()); ZOOM.iris = null;
-    this.tl = this.loopTl = this.stgTl = null;
+    [this.tl, this.loopTl, this.stgTl].concat(TX.extra).forEach(t => t && t.kill()); TX.extra = [];
+    this.tl = this.loopTl = this.stgTl = null; this.custom = false;
     gsap.set(STG.el, { visibility: 'hidden' });
   },
   mount(name) {
@@ -1564,16 +1689,21 @@ const ENGINE = {
     opts = opts || {};
     if (!SCREENS[name]) name = 'none';
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
-    if (name !== 'none' && !opts.fresh && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
+    if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children];
-    const zoom = name === 'mvp' && !opts.fresh && old.length === 1 && ZOOM.can(old[0]) && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1);
+    // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
+    const tr = !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
+      && TRANS.find(t => t.from === old[0].dataset.s && t.to === name && (!t.can || t.can(old[0])));
     this.kill(); this.cur = name; this.dirty = false;
-    if (zoom) {
-      const o = old[0]; this.stgNext = name;
-      this.stgTl = ZOOM.build(o, () => {
-        const n = this.mount(this.stgNext), t = SCREENS[this.stgNext].in(n, { cut: true });
-        this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return n;
-      }, () => drop(o));
+    if (tr) {
+      const o = old[0];
+      this.custom = true;
+      this.stgTl = tr.run(o, {
+        mount: () => this.mount(name),
+        start: n => { const t = SCREENS[name].in(n, { cut: true, still: !!tr.still }); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return t; },
+        drop: () => drop(o)
+      });
+      this.stgTl.eventCallback('onComplete', () => { this.custom = false; if (this.dirty) { this.dirty = false; this.refresh(); } });
       return this.stgTl;
     }
     if (name === 'none') {
@@ -1690,6 +1820,7 @@ addEventListener('resize', fitStage);
 
 /* ---------- démarrage ----------
    ?debug=soon|intro|veto|rosters|casters|pause|winner|scoreboard|mvp|teamstats|leaders|maps|series|next|stinger : monte l'écran, window.tl en pause (vérification image par image)
+   ?debug=tr&from=scoreboard&to=teamstats : lance la transition sur mesure entre deux écrans (window.tl)
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
   fitStage();
@@ -1698,10 +1829,11 @@ addEventListener('resize', fitStage);
   try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
     if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
-    else if (DEBUG === 'zoom') {
-      ENGINE.cur = 'scoreboard'; const r = ENGINE.mount('scoreboard'); await r._ready;
-      SCREENS.scoreboard.in(r, { cut: true }).progress(1).kill();
-      window.tl = ENGINE.show('mvp');
+    else if (DEBUG === 'zoom' || DEBUG === 'tr') {
+      const f = qp.get('from') || 'scoreboard', t = qp.get('to') || 'mvp';
+      ENGINE.cur = f; const r = ENGINE.mount(f); await r._ready;
+      SCREENS[f].in(r, { cut: true }).progress(1).kill();
+      window.tl = ENGINE.show(t);
     }
     else if (SCREENS[DEBUG]) {
       ENGINE.cur = DEBUG; const r = ENGINE.mount(DEBUG);

@@ -4,6 +4,18 @@ Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie we
 
 Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipes, meilleurs joueurs, pause technique) posent l'image de cette map en fond, assombrie. Les autres (avant le match, résumé et vainqueur de série, match suivant) ont un fond au choix dans la régie (Réglages › Événement) : Prisme (faisceaux de lumière inclinés, par défaut), Tactique (grille et radar qui balaie), Typo (le nom de l'événement en très grand, qui défile), Agent (un agent au choix en grand), Line-up (sept agents en silhouette) ou Sobre. Tous gardent le logo PRIZM en filigrane et les trois traits d'accent du coin bas droit. Tant qu'un écran reste à l'antenne, le fond vit doucement : il dérive très lentement, un reflet le traverse toutes les dix secondes environ, de petites poussières montent le long de la pente, les traits du coin respirent et un trait court sur le filet du haut. Ces animations ne repartent pas de zéro quand on modifie une donnée dans la régie. L'équipe A est toujours en bleu, l'équipe B en rouge, et le vainqueur en vert. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, un volet de lamelles inclinées couvre l'écran, le logo PRIZM s'y écrit, puis le volet se rouvre sur l'écran suivant.
 
+Certains enchaînements ont leur propre transition, sans volet, parce que les deux écrans partagent quelque chose :
+
+| De → vers | Ce qui se passe |
+|---|---|
+| Vainqueur map → Scoreboard | Le logo du vainqueur et le score montent à leur place dans le bandeau du scoreboard, le fond ne bouge pas, les cartes arrivent dessous |
+| Scoreboard → MVP | La caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
+| Scoreboard ⇄ Stats d'équipes | Le bandeau (logos, noms, score) et le fond restent immobiles, seul le contenu entre les deux change |
+| Présentation → Compositions | Les logos et les noms des équipes glissent jusqu'en tête de leur colonne de joueurs |
+| Résumé série → Vainqueur série | Les maps se replient sur la diagonale du centre, les portes du vainqueur se ferment dessus, puis l'animation de victoire les rouvre |
+
+Si on change d'écran pendant une de ces transitions, elle s'arrête proprement et le volet habituel prend le relais.
+
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | Page d'accueil avec les liens |
