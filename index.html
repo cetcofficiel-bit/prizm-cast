@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PRIZM Cast</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@800&family=Saira+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700&family=Saira+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet">
 <script src="core.js"></script>
 <style>
   :root{--acc:#3a6cff;--acc-rgb:58,108,255;--on-acc:#fff;--ink:#08090c;--white:#f3f5f9}
@@ -14,11 +14,11 @@
     background-image:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(var(--acc-rgb),.22),transparent 70%)}
   main{width:min(720px,100%)}
   #lg svg{display:block;width:min(460px,80vw);height:auto;color:var(--white)}
-  .sub{font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--acc);margin:10px 0 40px;font-size:18px}
+  .sub{font-weight:500;color:rgba(243,245,249,.6);margin:16px 0 40px;font-size:20px}
   a.card{display:block;position:relative;background:#10131a;border:1px solid #262b36;padding:22px 26px;margin-bottom:14px;text-decoration:none;color:inherit;
     clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);transition:border-color .15s,background .15s}
   a.card:hover{background:#161a22;border-color:var(--acc)}
-  a.card b{display:block;font:800 38px/1 'Saira Extra Condensed',sans-serif;text-transform:uppercase}
+  a.card b{display:block;font:700 38px/1 'Saira Extra Condensed',sans-serif;text-transform:uppercase}
   a.card span{display:block;margin-top:8px;font-size:18px;color:#a9a7a3;letter-spacing:.04em}
   a.card.hot{background:var(--acc);border-color:var(--acc)} a.card.hot{color:var(--on-acc)} a.card.hot span{color:inherit;opacity:.85}
   p.note{margin-top:28px;color:#8d8b87;font-size:17px;line-height:1.4}
@@ -27,7 +27,7 @@
 <body>
 <main>
   <div id="lg"></div>
-  <div class="sub">Cast · Post-match</div>
+  <div class="sub">Cast · post-match</div>
   <a class="card hot" href="control.html"><b>Régie</b><span>Le panneau de contrôle : scores, joueurs, MVP, choix de l'écran. Marche aussi sur téléphone.</span></a>
   <a class="card" href="overlay.html"><b>Overlay</b><span>La page à mettre dans OBS (source navigateur 1920×1080). Fond transparent.</span></a>
   <a class="card" href="overlay.html?preview=1&amp;screen=scoreboard"><b>Aperçu</b><span>L'overlay sur un faux fond de jeu, pour voir le rendu sans OBS.</span></a>

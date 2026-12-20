@@ -49,6 +49,8 @@ L'overlay marche aussi en local (double-clic sur le fichier), mais la liaison av
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
+Sur téléphone, l'aperçu de l'overlay est coupé par défaut : il charge les images en grand format, ce qui fait planter le navigateur du téléphone. Le bouton « Afficher l'aperçu » le remet si besoin.
+
 ## Options d'URL de l'overlay
 
 | Option | Effet |
