@@ -18,19 +18,32 @@ Chaque écran pose l'image de la map jouée en fond, assombrie pour laisser la p
 | `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
 | `2` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
 | `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, plants, defuses) |
-| `4` | Vainqueur série | Même écran que le vainqueur de map, avec « WINS THE SERIES » et le score de la série |
-| `0` | Masquer | Retour au jeu (overlay transparent) |
+| `4` | Stats d'équipes | Les deux équipes face à face : ACS moyen, kills, assists, first bloods, plants, defuses, avec des barres |
+| `5` | Meilleurs joueurs | 4 cartes : le plus de kills, le meilleur ACS, le plus de first bloods, le plus d'assists |
+| `6` | Résumé série | Une carte par map de la série : image, score, qui l'a choisie, map à venir |
+| `7` | Vainqueur série | Même écran que le vainqueur de map, avec « WINS THE SERIES » et le score de la série |
+| `8` | Match suivant | « Up next », phase, les deux équipes et l'heure |
+| `0` | Retour au jeu | Overlay transparent |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
 Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (environ 2 s) couvre le changement toute seule. Si tu changes encore d'écran pendant qu'elle se ferme, elle continue et atterrit directement sur le dernier choisi.
 
-Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ».
+Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ». Les stats d'équipes et les meilleurs joueurs se calculent à partir des stats des joueurs.
+
+## La régie
+
+- **À l'écran** : les écrans dans l'ordre d'un après-match. Sur téléphone, une barre en bas rappelle l'écran affiché et garde « Retour au jeu » à portée de pouce.
+- **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +.
+- **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
+- **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier.
+- **Match suivant** : pour l'écran « Up next ».
+- **Réglages** (repliés) : équipes et logos, événement et couleur, liaison téléphone, sauvegarde.
 
 Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
 
 ## Couleur
 
-La couleur d'accent se choisit dans la carte « Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation.
+La couleur d'accent se choisit dans « Réglages → Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation.
 
 ## Mise en ligne (GitHub Pages)
 
@@ -45,11 +58,11 @@ L'overlay marche aussi en local (double-clic sur le fichier), mais la liaison av
 2. Le QR code de liaison s'affiche sur l'overlay. Scanne-le avec ton téléphone : la régie s'ouvre déjà liée.
 3. Une fois le téléphone connecté, le QR disparaît. Touche `P` (clic droit sur la source → Interagir) pour le réafficher.
 
-**Ne montre jamais le code de salle à l'écran pendant le live.** Toute personne qui le connaît peut piloter ton overlay. En cas de doute, change de salle dans la carte « Liaison » de la régie.
+**Ne montre jamais le code de salle à l'écran pendant le live.** Toute personne qui le connaît peut piloter ton overlay. En cas de doute, change de salle dans « Réglages → Liaison téléphone » de la régie.
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
-Sur téléphone, l'aperçu de l'overlay est coupé par défaut : il charge les images en grand format, ce qui fait planter le navigateur du téléphone. Le bouton « Afficher l'aperçu » le remet si besoin.
+Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution ; sur téléphone il reste coupé par défaut (bouton « Afficher »).
 
 ## Options d'URL de l'overlay
 
@@ -58,9 +71,9 @@ Sur téléphone, l'aperçu de l'overlay est coupé par défaut : il charge les i
 | `?room=CODE` | Force la salle de liaison |
 | `?preview=1` | Faux fond de jeu, sans liaison (pour tester) |
 | `?clear=1` | Avec `preview`, enlève le faux fond |
-| `?screen=scoreboard` | Écran affiché au chargement (`winner`, `series`, `scoreboard`, `mvp`) |
+| `?screen=scoreboard` | Écran affiché au chargement (`winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`) |
 | `?debug=mvp&t=in` | Animation en pause, pour capturer des images (`t=out` pour la sortie) |
 
 ## Sauvegarde
 
-La régie garde tout dans le navigateur. La carte « Sauvegarde » exporte ou importe un fichier JSON (pratique pour préparer les équipes à l'avance), et charge des données d'exemple.
+La régie garde tout dans le navigateur. « Réglages → Sauvegarde » exporte ou importe un fichier JSON (pratique pour préparer les équipes à l'avance), et charge des données d'exemple.

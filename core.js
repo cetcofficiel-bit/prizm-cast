@@ -11,20 +11,24 @@ const AGENT_NAMES = ['Astra','Breach','Brimstone','Chamber','Clove','Cypher','De
 const MAP_NAMES = ['Abyss','Ascent','Bind','Breeze','Corrode','Fracture','Haven','Icebox','Lotus','Pearl','Split','Summit','Sunset'];
 
 function P(name, agent, k, d, a, acs, fb, pl, df) { return { name, agent, k, d, a, acs, fb, pl, df }; }
+function M(name, a, b, pick) { return { name, a, b, pick }; }
 
 const DEFAULT_STATE = {
   ts: 0,
-  screen: 'none',          // none | winner | series | scoreboard | mvp
+  screen: 'none',          // none | winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
   brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: 'BREAK THE LIGHT', accent: '#3a6cff' },
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
   teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '' },
-  series: { format: 3, a: 1, b: 0 },
-  map: { num: 1, name: 'Summit', a: 13, b: 9 },
+  series: { format: 3 },
+  /* feuille de la série : une ligne par map (pick : A, B, D pour decider, ou vide). map.num = la map en cours */
+  maps: [M('Summit', 13, 9, 'A'), M('Lotus', 11, 13, 'B'), M('Bind', 13, 7, 'D'), M('', 0, 0, ''), M('', 0, 0, '')],
+  map: { num: 3 },
+  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', time: '21:00' },
   mvp: 'auto',             // auto | A0..A4 | B0..B4
   players: {
     A: [P('Vexo','Chamber',27,14,4,339,6,1,0), P('Lumen','Sage',17,15,9,206,2,3,1), P('Kaze','Omen',13,17,8,173,1,2,0), P('Ishi','Neon',12,12,5,154,3,0,1), P('Rook','Cypher',13,12,6,150,1,4,0)],
-    B: [P('Drift','Jett',16,15,3,225,4,0,1), P('Holt','Cypher',19,15,4,220,2,1,2), P('Mara','Fade',16,17,7,202,1,0,0), P('Sable','Yoru',10,18,2,143,2,2,0), P('Quill','Omen',9,17,6,120,0,1,0)]
+    B: [P('Drift','Jett',16,15,3,225,7,0,1), P('Holt','Cypher',19,15,4,220,2,1,2), P('Mara','Fade',16,17,7,202,1,0,0), P('Sable','Yoru',10,18,2,143,2,2,0), P('Quill','Omen',9,17,6,120,0,1,0)]
   }
 };
 
@@ -71,7 +75,13 @@ function prizmLoad() {
 function prizmMerge(s) {
   const d = structuredClone(DEFAULT_STATE);
   const out = Object.assign(d, s);
-  ['brand', 'teamA', 'teamB', 'series', 'map'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  ['brand', 'teamA', 'teamB', 'series', 'map', 'next'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  // anciennes sauvegardes : une seule map (map.name/a/b) et un score de série saisi à la main
+  let maps = Array.isArray(s.maps) ? s.maps : null;
+  if (!maps) { maps = []; if (s.map && 'name' in s.map) maps[(num(s.map.num) || 1) - 1] = M(s.map.name, s.map.a, s.map.b, ''); }
+  out.maps = Array.from({ length: 5 }, (_, i) => Object.assign(M('', 0, 0, ''), maps[i] || (Array.isArray(s.maps) ? {} : (DEFAULT_STATE.maps[i] && !s.map ? DEFAULT_STATE.maps[i] : {}))));
+  out.map = { num: Math.min(5, Math.max(1, num(out.map.num) || 1)) };
+  out.series = { format: [1, 3, 5].includes(num(out.series.format)) ? num(out.series.format) : 3 };
   out.players = { A: fixRoster(s.players && s.players.A, 'A'), B: fixRoster(s.players && s.players.B, 'B') };
   return out;
 }
@@ -83,8 +93,27 @@ function prizmSave(S) { try { localStorage.setItem(PRIZM_KEY, JSON.stringify(S))
 
 /* ---------- calculs ---------- */
 const num = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
-function mapWinner(S) { return num(S.map.a) >= num(S.map.b) ? 'A' : 'B'; }
-function seriesWinner(S) { return num(S.series.a) >= num(S.series.b) ? 'A' : 'B'; }
+/* map en cours : { num, name, a, b, pick } */
+function curMap(S) { const n = num(S.map.num) || 1; return Object.assign({ num: n }, S.maps[n - 1] || M('', 0, 0, '')); }
+/* une map compte dans la série quand elle est finie : 13 rounds (ou plus en prolongation) et pas d'égalité */
+const mapDone = m => num(m.a) !== num(m.b) && Math.max(num(m.a), num(m.b)) >= 13;
+function seriesScore(S) {
+  const f = num(S.series.format) || 3, need = Math.ceil(f / 2); let a = 0, b = 0;
+  S.maps.slice(0, f).forEach(m => { if (mapDone(m)) { if (num(m.a) > num(m.b)) a++; else b++; } });
+  return { a, b, need, format: f, done: a >= need || b >= need };
+}
+function mapWinner(S) { const m = curMap(S); return num(m.a) >= num(m.b) ? 'A' : 'B'; }
+function seriesWinner(S) { const r = seriesScore(S); return r.a >= r.b ? 'A' : 'B'; }
+/* stats d'équipe et meilleurs joueurs, calculés depuis les joueurs */
+function teamTotals(S, k) {
+  const ps = S.players[k], sum = f => ps.reduce((t, p) => t + num(p[f]), 0);
+  return { acs: Math.round(sum('acs') / ps.length), k: sum('k'), d: sum('d'), a: sum('a'), fb: sum('fb'), pl: sum('pl'), df: sum('df') };
+}
+function leader(S, f) {
+  let best = null;
+  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => { if (!best || num(p[f]) > num(best.p[f])) best = { k, i, p }; }));
+  return best;
+}
 function teamOf(S, k) { return k === 'A' ? S.teamA : S.teamB; }
 function mvpRef(S) {
   if (S.mvp && S.mvp !== 'auto' && /^[AB][0-4]$/.test(S.mvp)) return { k: S.mvp[0], i: +S.mvp[1] };
