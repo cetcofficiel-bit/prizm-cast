@@ -309,6 +309,23 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 .mu-p{height:72px;width:420px;gap:18px;padding:0 24px;background:var(--s0)}
 .mu-p .n{font-size:18px;letter-spacing:.04em}
 .mu-p .pn{font-size:44px}
+
+/* ===== v6 ===== */
+.wn-center{top:276px}
+.wn-center .mark{width:150px;height:150px}
+.wn-center .mark .tg{font-size:62px}
+.wn-plate{position:relative;isolation:isolate;margin-top:18px;max-width:1640px;display:flex;flex-direction:column;align-items:center;padding:22px 56px 30px}
+.wn-plate:before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(8,7,13,.86);clip-path:polygon(28px 0,100% 0,calc(100% - 28px) 100%,0 100%)}
+.wn-name{margin-top:0;max-width:1500px;width:max-content;text-align:center;line-height:.9}
+.wn-name[data-lines="2"]{width:1500px}
+.wn-tag{margin-top:16px}
+.wn-score{margin-top:20px}
+.mu-name{white-space:nowrap;line-height:.9}
+.mr-team .nm{line-height:.92}
+.th-team .nm{line-height:.92}
+#pair .pr-slab:before{display:none}
+#pair h2{font-size:72px;line-height:.95}
+#pair h2 span{display:block;white-space:nowrap;padding-right:.08em}
 /* transition signature */
 .th-next{max-width:500px}.th-next .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tx{position:absolute;inset:0;z-index:40;pointer-events:none;visibility:hidden}
@@ -331,7 +348,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 <div id="stage">
 <div id="pair"><div class="pr-st a"></div><div class="pr-st b"></div><div class="pr-dots"></div>
   <div class="pr-slab"><div class="pr-in"><div class="pr-qr" id="prQr"></div>
-    <div class="pr-tx"><div class="pr-k"><i></i>PRIZM CAST</div><h2>Scanne avec<br>ton téléphone</h2>
+    <div class="pr-tx"><div class="pr-k"><i></i>PRIZM CAST</div><h2><span>Scanne avec</span><span>ton téléphone</span></h2>
       <p>La régie s'ouvre sur ton téléphone et se lie à cet écran.</p>
       <div class="pr-code"><span>Code</span><b id="prCode">——</b></div></div></div></div>
   <div class="pr-hint" id="prHint"><b>P</b> affiche ou masque cet écran · <span id="prState">Connexion…</span></div></div><div id="screen"></div><div id="tx"></div></div>
@@ -408,6 +425,20 @@ function mark(k){
 }
 function fmtLabel(){return `Best of ${+S.series.format||1}`}
 function fitLine(el,max,min){let f=max;el.style.fontSize=f+'px';while(el.scrollWidth>el.clientWidth+1&&f>min){f-=2;el.style.fontSize=f+'px'}}
+/* noms longs : 1) réduire la taille sur une ligne, 2) passer sur 2 lignes, 3) tronquer en dernier recours */
+function fitName(el,max,min1,min2){
+  const s=el.style;s.display='block';s.whiteSpace='nowrap';s.overflow='hidden';s.textOverflow='clip';s.webkitLineClamp='';s.webkitBoxOrient='';s.overflowWrap='normal';
+  let f=max;s.fontSize=f+'px';
+  while(el.scrollWidth>el.clientWidth+1&&f>min1){f-=2;s.fontSize=f+'px'}
+  if(el.scrollWidth<=el.clientWidth+1){el.dataset.lines='1';return f}
+  s.whiteSpace='normal';f=min1;s.fontSize=f+'px';
+  const two=()=>el.scrollHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight)*2)+2&&el.scrollWidth<=el.clientWidth+1;
+  while(!two()&&f>min2){f-=2;s.fontSize=f+'px'}
+  el.dataset.lines='2';if(two())return f;
+  s.display='-webkit-box';s.webkitBoxOrient='vertical';s.webkitLineClamp='2';s.overflowWrap='anywhere';return f;
+}
+/* deux noms face à face : même taille, chacun sur 1 ou 2 lignes selon son besoin */
+function fitPair(els,max,min1,min2){const fs=els.map(e=>fitName(e,max,min1,min2));const m=Math.min(...fs);els.forEach(e=>fitName(e,m,Math.min(m,min1),min2))}
 /* nom sur 2 lignes max : réduit jusqu'à ce que ça tienne, sinon coupe proprement */
 function fitBlock(el,max,min,lines){
   const d=el.style.display;el.style.display='block';
@@ -531,13 +562,13 @@ function inHalves(tl,q){
     .fromTo(q('.half.b .rep'),{x:60,opacity:0},{x:0,opacity:1,duration:.8,ease:'power3.out'},.35);
 }
 function opO(q){const o=q('.optic')[0];return o?o.dataset.ox+' '+o.dataset.oy:'0 0'}
-function inOptic(tl,q,t0=.45){
-  const ox=opO(q);const g=q('.optic .prism polygon')[2];
-  tl.fromTo(q('.optic-beam .ray'),{scaleY:0,svgOrigin:'0 0'},{scaleY:1,duration:.32,ease:'power2.in'},t0)
-    .fromTo(q('.optic .prism'),{scale:.7,opacity:0,transformOrigin:'50% 60%'},{scale:1,opacity:1,duration:.45,ease:'expo.out'},t0+.22)
-    .fromTo(q('.optic .flash, .optic .hit'),{opacity:1},{opacity:.35,duration:.7,ease:'power2.out'},t0+.3)
-    .fromTo(q('.optic .inner'),{opacity:0},{opacity:1,duration:.2,ease:'none'},t0+.3)
-    .fromTo(q('.optic .fan'),{scale:0,svgOrigin:ox},{scale:1,duration:.7,ease:'expo.out'},t0+.36);
+function inOptic(tl,q,t0=.45,k=1){
+  const ox=opO(q);
+  tl.fromTo(q('.optic-beam .ray'),{scaleY:0,svgOrigin:'0 0'},{scaleY:1,duration:.32*k,ease:k<1?'power3.out':'power2.in'},t0)
+    .fromTo(q('.optic .prism'),{scale:.7,opacity:0,transformOrigin:'50% 60%'},{scale:1,opacity:1,duration:.45,ease:'expo.out'},t0+.22*k)
+    .fromTo(q('.optic .flash, .optic .hit'),{opacity:1},{opacity:.35,duration:.7,ease:'power2.out'},t0+.3*k)
+    .fromTo(q('.optic .inner'),{opacity:0},{opacity:1,duration:.2,ease:'none'},t0+.3*k)
+    .fromTo(q('.optic .fan'),{scale:0,svgOrigin:ox},{scale:1,duration:.7,ease:'expo.out'},t0+.36*k);
 }
 function outOptic(tl,q,t0){
   const ox=opO(q);
@@ -580,8 +611,7 @@ starting:{full:true,
     </section>`;
   },
   after(root){
-    const nms=Q(root,'.ss-team .nm');nms.forEach(n=>fitBlock(n,120,64,2));
-    const f=Math.min(...nms.map(n=>parseFloat(n.style.fontSize)));nms.forEach(n=>n.style.fontSize=f+'px');
+    fitPair(Q(root,'.ss-team .nm'),120,84,40);
     Q(root,'.brand .nm').forEach(n=>fitLine(n,44,30));
     this.update(root,true);
   },
@@ -657,8 +687,7 @@ matchup:{full:true,
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
   after(root){
-    const nms=Q(root,'.mu-name');nms.forEach(n=>fitLine(n,110,56));
-    const f=Math.min(...nms.map(n=>parseFloat(n.style.fontSize)));nms.forEach(n=>n.style.fontSize=f+'px');
+    fitPair(Q(root,'.mu-name'),110,72,32);
     Q(root,'.mu-p .pn').forEach(n=>fitLine(n,52,30));
   },
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
@@ -752,8 +781,7 @@ result:{full:true,
       <div class="mr-bot"><div class="mr-strip"><div class="in">${pips(sr.a,sr.need,'var(--a)')}<div><div class="lbl">Series</div><div class="ser it">${sr.a} – ${sr.b}</div></div>${pips(sr.b,sr.need,'var(--b)')}${nx}</div></div></div>
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${botBar()}</section>`;
   },
-  after(root){const nms=Q(root,'.mr-team .nm');nms.forEach(n=>fitLine(n,80,40));
-    if(nms.length){const f=Math.min(...nms.map(n=>parseFloat(n.style.fontSize)));nms.forEach(n=>n.style.fontSize=f+'px')}
+  after(root){fitPair(Q(root,'.mr-team .nm'),80,56,38);
     Q(root,'.mr-map').forEach(n=>fitLine(n,200,100))},
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
     inFrame(tl,q);
@@ -793,31 +821,28 @@ winner:{full:true,
     const maps=playMaps().filter(played).map(m=>{const w=+m.a>+m.b?'A':'B';return `<div class="wn-map" style="--c:${col(w)}"><div class="in"><div class="n">${esc(m.map)}</div><div class="s it">${esc(m.a)} – ${esc(m.b)}</div></div></div>`}).join('');
     
     return `<section class="scr full wn" style="--wc:${col(k)};--wcd:var(--${k.toLowerCase()}-d)"><div class="wn-flood"></div><div class="dots-all"></div>${opticBig()}
-      <div class="wn-center">${mark(k)}<div class="wn-name it">${esc(t.name)}</div><span class="tagk wn-tag it">${sr.winner?ic('trophy'):''}${sub}<i class="ul"></i></span>
-        <div class="wn-score slab-w"><div class="in"><span class="t it">${esc(tagOf(t).slice(0,5))}</span><span class="s it" data-val="${k==='A'?sr.a:sr.b}" style="color:${col(k)}">${k==='A'?sr.a:sr.b}</span><span class="d it">–</span><span class="s it" data-val="${k==='A'?sr.b:sr.a}">${k==='A'?sr.b:sr.a}</span><span class="t it">${esc(tagOf(T(lk)).slice(0,5))}</span></div></div></div>
+      <div class="wn-center">${mark(k)}<div class="wn-plate"><div class="wn-name it">${esc(t.name)}</div><span class="tagk wn-tag it">${sr.winner?ic('trophy'):''}${sub}<i class="ul"></i></span>
+        <div class="wn-score slab-w"><div class="in"><span class="t it">${esc(tagOf(t).slice(0,5))}</span><span class="s it" data-val="${k==='A'?sr.a:sr.b}" style="color:${col(k)}">${k==='A'?sr.a:sr.b}</span><span class="d it">–</span><span class="s it" data-val="${k==='A'?sr.b:sr.a}">${k==='A'?sr.b:sr.a}</span><span class="t it">${esc(tagOf(T(lk)).slice(0,5))}</span></div></div></div></div>
       <div class="wn-maps">${maps}</div>
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beamBig()}${botBar()}</section>`;
   },
-  after(root){Q(root,'.wn-name').forEach(n=>fitLine(n,130,64))},
+  after(root){Q(root,'.wn-name').forEach(n=>fitName(n,130,84,60))},
+  /* entrée 1,6 s : le prisme démarre tout de suite, pas de temps mort */
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
-    inFrame(tl,q);
-    tl.fromTo(q('.wn-flood'),{clipPath:'inset(0% 50% 0% 50%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.8},.10)
-      
-      ;inOptic(tl,q,.45);tl
-      .fromTo(q('.wn-center .mark'),{scale:1.4,opacity:0},{scale:1,opacity:1,duration:.55},.90)
-      .fromTo(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)'},{clipPath:'inset(0% 0% -20% 0%)',duration:.6},1.10)
-      .fromTo(q('.wn-tag'),{clipPath:'inset(0% 100% -30% 0%)'},{clipPath:'inset(0% 0% -30% 0%)',duration:.5},1.30)
-      .fromTo(q('.wn-tag .ul'),{scaleX:0},{scaleX:1,duration:.5},1.45)
-      .fromTo(q('.wn-score'),{y:-80},{y:0,duration:.55},1.45)
-      .fromTo(q('.wn-score'),{opacity:0},{opacity:1,duration:.1,ease:'none'},1.45);
-    countUp(tl,q('.wn-score [data-val]'),1.55,.6);
-    tl.fromTo(q('.wn-map'),{y:80,opacity:0},{y:0,opacity:1,duration:.5,stagger:.08},1.65);
-    inBarText(tl,q,1.6);tl.set({},{},2.6);return tl;},
+    inFrame(tl,q);inOptic(tl,q,0,.5);
+    tl.fromTo(q('.wn-center .mark'),{scale:1.3,opacity:0},{scale:1,opacity:1,duration:.45},.18)
+      .fromTo(q('.wn-plate'),{clipPath:'inset(0% 50% 0% 50%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.5},.30)
+      .fromTo(q('.wn-name'),{y:24,opacity:0},{y:0,opacity:1,duration:.45},.38)
+      .fromTo(q('.wn-tag'),{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.4},.66)
+      .fromTo(q('.wn-score'),{y:-30,opacity:0},{y:0,opacity:1,duration:.4},.76);
+    countUp(tl,q('.wn-score [data-val]'),.82,.5);
+    tl.fromTo(q('.wn-map'),{y:50,opacity:0},{y:0,opacity:1,duration:.4,stagger:.06},.92);
+    inBarText(tl,q,.86);tl.set({},{},1.6);return tl;},
   out(root,keep){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'power3.in'}});
     tl.to(q('.brand, .meta, .bar-bot > *:not(.line)'),{opacity:0,duration:.2},0)
       .to(q('.wn-map').reverse(),{y:80,opacity:0,duration:.3,stagger:.04},0)
       .to(q('.wn-score, .wn-tag'),{opacity:0,y:-30,duration:.3},.1)
-      .to(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)',duration:.35},.15)
+      .to(q('.wn-plate'),{clipPath:'inset(0% 50% 0% 50%)',duration:.35},.15)
       .to(q('.wn-center .mark'),{scale:.6,opacity:0,duration:.3},.2)
       ;outOptic(tl,q,.25);tl
       .to(q('.wn-flood'),{opacity:0,duration:.3},.5);
@@ -837,8 +862,7 @@ ending:{full:true,
       </div></div>
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
-  after(root){const nms=Q(root,'.th-team .nm');nms.forEach(n=>fitLine(n,56,30));
-    const f=Math.min(...nms.map(n=>parseFloat(n.style.fontSize)));nms.forEach(n=>n.style.fontSize=f+'px')},
+  after(root){fitPair(Q(root,'.th-team .nm'),56,40,30)},
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
     inFrame(tl,q);inHalves(tl,q);inOptic(tl,q);
     tl.fromTo(q('.slab, .slab-sh'),{y:-120},{y:0,duration:.6,stagger:.05},.60)
@@ -869,55 +893,52 @@ ending:{full:true,
 /* ================= TRANSITION SIGNATURE : lumière → prisme → spectre qui balaie l'écran =================
    0.00 faisceau qui tombe · 0.16 prisme · 0.24 impact · 0.26 le spectre balaie vers la droite, voile sombre derrière
    0.72 écran couvert : échange · 0.78 les bandes filent hors champ, le voile se retire · 0.80 entrée du nouvel écran */
-const TXG=(()=>{const g=prismGeo(470,430,210,[318,-10],.30,.72,[0,0],[0,0],'right');return g})();
+/* géométrie : prisme fixe au centre, train de 7 bandes penchées comme la coupure (≈17°) */
+const TXG=prismGeo(960,446,210,[1016,-10],.3,.7,[0,0],[0,0],'right');
+const TX_S=336,TX_BW=150,TX_W=TX_BW*7,TX_FROM=-(TX_W+TX_S)-40,TX_TO=1960;
 function txMarkup(){
-  const {A,L,R,lerp}=TXG;
-  const E=lerp(A,L,.36), P1=lerp(A,R,.30), P2=lerp(A,R,.70);
-  const TOP=[2300,-900], BOT=[2300,1980];
-  let bands='';
-  for(let k=0;k<7;k++){const t0=k/7,t1=(k+1)/7;   // k=0 rouge en haut … violet en bas
-    bands+=`<polygon class="tb" points="${pt(lerp(P1,P2,t0))} ${pt(lerp(P1,P2,t1))} ${pt(lerp(TOP,BOT,t1))} ${pt(lerp(TOP,BOT,t0))}" fill="${SPEC7[6-k]}"/>`}
-  const mid=lerp(P1,P2,.5);
-  return `<svg width="1920" height="1080" viewBox="0 0 1920 1080" data-ox="${mid[0].toFixed(1)}" data-oy="${mid[1].toFixed(1)}">
+  const {A,L,R,E,lerp}=TXG;const C=[(A[0]+L[0]+R[0])/3,(A[1]+L[1]+R[1])/3];
+  let bands='';for(let k=0;k<7;k++){const x0=k*TX_BW,x1=(k+1)*TX_BW;
+    bands+=`<polygon points="${x0+TX_S},0 ${x1+TX_S},0 ${x1},1080 ${x0},1080" fill="${SPEC7[k]}"/>`}
+  return `<svg width="1920" height="1080" viewBox="0 0 1920 1080">
   <defs><filter id="txb" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="14"/></filter>
     <linearGradient id="txg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".55" stop-color="#e4dcff" stop-opacity=".45"/><stop offset="1" stop-color="#c4fff2" stop-opacity=".55"/></linearGradient></defs>
-  <rect class="veil" x="0" y="0" width="1920" height="1080" fill="#08070d"/>
-  <g class="fan">${bands}</g>
-  <g class="tbeam"><line x1="318" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="18" opacity=".5" filter="url(#txb)"/>
-    <line x1="318" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="6"/></g>
-  <g class="tprism"><polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="#08070d" opacity=".5"/>
+  <g class="train"><polygon points="${TX_S},0 ${TX_W+TX_S},0 ${TX_W},1080 0,1080" fill="#08070d"/><g opacity=".58">${bands}</g>
+    <polygon points="${TX_W+TX_S-3},0 ${TX_W+TX_S},0 ${TX_W},1080 ${TX_W-3},1080" fill="#f6f4ee" opacity=".7"/></g>
+  <g class="tbeam"><line x1="1016" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="18" opacity=".5" filter="url(#txb)"/>
+    <line x1="1016" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="6"/></g>
+  <g class="tprism"><polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="#08070d" opacity=".55"/>
     <polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="url(#txg)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
-    <polygon points="${pt([E[0],E[1]-4])} ${pt([E[0],E[1]+5])} ${pt(P2)} ${pt(P1)}" fill="#fff" opacity=".7"/>
+    <polyline points="${pt(lerp(lerp(A,R,.16),C,.1))} ${pt(lerp(lerp(A,R,.84),C,.1))}" stroke="#fff" stroke-width="4" opacity=".85" fill="none"/>
     <circle class="thit" cx="${E[0].toFixed(1)}" cy="${E[1].toFixed(1)}" r="18" fill="#fff" filter="url(#txb)"/></g>
 </svg>`}
 const txEl=document.getElementById('tx');txEl.innerHTML=txMarkup();
-/* construit la transition ; oldRoot / newRoot peuvent être absents (écran masqué) */
+/* 0.00 faisceau · 0.04 prisme (fondu, sans saut) · 0.16 impact
+   0.10→0.92 le spectre balaie l'écran de gauche à droite sans pause : l'ancien écran disparaît sous son bord avant,
+   le nouveau apparaît derrière son bord arrière · 0.40 entrée du nouvel écran · 0.80→1.00 prisme et faisceau s'éteignent */
 function txTimeline(oldRoot,newRoot,newIn){
-  const q=s=>[...txEl.querySelectorAll(s)];const svg=txEl.firstElementChild;const ox=svg.dataset.ox+' '+svg.dataset.oy;
+  const q=s=>[...txEl.querySelectorAll(s)];const train=q('.train')[0];
+  const st={L:TX_FROM};
+  const clip=()=>{const L=st.L,R=L+TX_W;gsap.set(train,{x:L});
+    if(oldRoot)oldRoot.style.clipPath=`polygon(${R+TX_S}px 0px, 5000px 0px, 5000px 1080px, ${R}px 1080px)`;
+    if(newRoot)newRoot.style.clipPath=`polygon(-3000px 0px, ${L+TX_S}px 0px, ${L}px 1080px, -3000px 1080px)`;};
+  if(newRoot)gsap.set(newRoot,{autoAlpha:1});clip();
   const tl=gsap.timeline();
-  tl.set(txEl,{visibility:'visible'},0)
-    .set(q('.veil'),{clipPath:'polygon(-20% 0%, -3% 0%, -20% 100%, -37% 100%)'},0)
-    .set(q('.tb'),{x:0},0)
-    .set(q('.tprism, .tbeam'),{opacity:1},0)
-    .fromTo(q('.tbeam'),{scaleY:0,svgOrigin:'318 -10'},{scaleY:1,duration:.22,ease:'power2.in'},0)
-    .fromTo(q('.tprism'),{scale:.6,opacity:0,transformOrigin:'50% 60%'},{scale:1,opacity:1,duration:.30,ease:'expo.out'},.16)
-    .fromTo(q('.thit'),{opacity:0,scale:.4,transformOrigin:'50% 50%'},{opacity:1,scale:2.2,duration:.16,ease:'power2.out'},.24)
-    .to(q('.thit'),{opacity:.5,scale:1,duration:.4,ease:'power2.out'},.40)
-    .fromTo(q('.fan'),{scale:0,svgOrigin:ox},{scale:1,duration:.46,ease:'expo.out'},.26)
-    .to(q('.veil'),{clipPath:'polygon(-20% 0%, 137% 0%, 120% 100%, -37% 100%)',duration:.44,ease:'power3.inOut'},.28)
-    .addLabel('cover',.72);
-  if(oldRoot){const o=[...oldRoot.querySelectorAll('.optic, .optic-beam')];if(o.length)tl.to(o,{opacity:0,duration:.2,ease:'power2.out'},0);tl.set(oldRoot,{autoAlpha:0},'cover')}
-  if(newRoot)tl.set(newRoot,{autoAlpha:1},'cover');
-  tl.to(q('.tb'),{x:2300,duration:.44,ease:'power3.in',stagger:{each:.012,from:'end'}},.78)
-    .to(q('.veil'),{clipPath:'polygon(137% 0%, 137% 0%, 120% 100%, 120% 100%)',duration:.44,ease:'power3.in'},.78)
-    .to(q('.tprism'),{scale:.7,opacity:0,transformOrigin:'50% 60%',duration:.22,ease:'power3.in'},.80)
-    .to(q('.tbeam'),{opacity:0,duration:.18,ease:'power3.in'},.80)
-    .addLabel('reveal',.80)
-    .set(txEl,{visibility:'hidden'},1.26);
+  tl.set(txEl,{visibility:'visible'},0);
+  if(oldRoot){const o=[...oldRoot.querySelectorAll('.optic, .optic-beam')];if(o.length)tl.to(o,{opacity:0,duration:.16,ease:'power2.out'},0)}
+  tl.fromTo(q('.tbeam'),{scaleY:0,opacity:1,svgOrigin:'1016 -10'},{scaleY:1,duration:.16,ease:'power2.in'},0)
+    .fromTo(q('.tprism'),{opacity:0},{opacity:1,duration:.14,ease:'power1.out'},.04)
+    .fromTo(q('.thit'),{opacity:0},{opacity:1,duration:.06,ease:'none'},.16)
+    .to(q('.thit'),{opacity:.4,duration:.3,ease:'power2.out'},.22)
+    .fromTo(st,{L:TX_FROM},{L:TX_TO,duration:.82,ease:'sine.inOut',onUpdate:clip},.10)
+    .to(q('.tprism, .tbeam'),{opacity:0,duration:.2,ease:'power2.in'},.64)
+    .addLabel('reveal',.40)
+    .set(txEl,{visibility:'hidden'},1.0);
+  if(newRoot)tl.set(newRoot,{clearProps:'clipPath'},.93);
+  if(oldRoot)tl.set(oldRoot,{autoAlpha:0},.93);
   if(newIn)tl.add(newIn,'reveal');
   return tl;
 }
-
 /* ================= MOTEUR ================= */
 const screenEl=document.getElementById('screen');
 const ENGINE={current:null,root:null,loop:null,busy:false,pending:false,replay:null,
