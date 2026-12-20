@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="core.js"></script>
+<script src="presets.js"></script>
 <style>
 :root{--acc:#3a6cff;--acc-rgb:58,108,255;--acc-hi:#93adff;--on-acc:#fff;
   --bg:#0a0c10;--p1:#11141a;--p2:#171b23;--p3:#1e232d;--line:#262b36;--t1:#f2f4f7;--t2:#b9bfcb;--t3:#7f8796;--ok:#35d07f;--warn:#f0b429;--ta:#3fa2ff;--tb:#ff4655;
@@ -198,6 +199,17 @@ details.set>div{padding:4px 0 16px}
   .dock .now b{font:700 22px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
   .dock .btn{min-height:48px}
 }
+.bgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (max-width:560px){.bgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bgs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--p2);border:1px solid var(--line);text-align:left;min-height:56px}
+.bgs button b{font:700 17px var(--disp)}
+.bgs button span{font-size:13px;color:var(--t3)}
+.bgs button.on{border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+.pre-l{display:grid;gap:6px}
+.pre-l button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 12px;background:var(--p2);border:1px solid var(--line);text-align:left}
+.pre-l button kbd{grid-row:span 2;font:700 18px var(--disp);color:var(--acc-hi);background:none;border:0;padding:0}
+.pre-l button b{font:600 16px var(--lab)}
+.pre-l button span{font-size:13px;color:var(--t3)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);opacity:0;background:var(--t1);color:#000;padding:10px 16px;font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -325,6 +337,16 @@ details.set>div{padding:4px 0 16px}
         </div>
         <p class="sub">Couleur d'accent</p>
         <div class="sw" id="sw"></div>
+        <p class="sub">Fond des écrans sans map</p>
+        <div class="bgs" id="bgSeg">
+          <button data-bg="prism"><b>Prisme</b><span>Faisceaux de lumière</span></button>
+          <button data-bg="tactical"><b>Tactique</b><span>Grille et radar</span></button>
+          <button data-bg="type"><b>Typo</b><span>Nom de l'événement</span></button>
+          <button data-bg="agent"><b>Agent</b><span>Un agent en grand</span></button>
+          <button data-bg="lineup"><b>Line-up</b><span>Sept agents</span></button>
+          <button data-bg="plain"><b>Sobre</b><span>Juste le logo</span></button>
+        </div>
+        <label class="f" id="bgAgentF" style="margin-top:10px"><span>Agent du fond</span><input type="text" list="agents" data-k="brand.bgAgent" placeholder="Jett"></label>
       </div></details>
       <details class="set"><summary>Liaison téléphone <small id="sumRoom"></small></summary><div>
         <div class="mute" style="font-size:14px">Code de salle</div><div class="code" id="roomCode">——</div>
@@ -334,6 +356,10 @@ details.set>div{padding:4px 0 16px}
           <button class="btn" id="roomGo" style="flex:0 0 auto">Changer</button>
         </div>
         <p class="hint">Toute personne qui connaît ce code peut piloter ton overlay : ne le montre pas en stream</p>
+      </div></details>
+      <details class="set"><summary>Matchs de test <small>vrais matchs 2026</small></summary><div>
+        <div class="pre-l" id="presets"></div>
+        <p class="hint">Remplace les équipes, les maps, le veto et les joueurs. Les casters, le match suivant et le compte à rebours ne bougent pas. Stats de la dernière map jouée, d'après vlr.gg</p>
       </div></details>
       <details class="set"><summary>Sauvegarde <small></small></summary><div>
         <div class="grid g2">
@@ -555,8 +581,26 @@ function renderLive() {
   renderPre();
   setAccent(document.documentElement, S.brand.accent);
   $$('#sw [data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === String(S.brand.accent).toLowerCase()));
+  $$('#bgSeg [data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === (S.brand.bg || 'prism')));
+  $('#bgAgentF').style.display = S.brand.bg === 'agent' ? '' : 'none';
 }
-function render() { renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderSw(); fillBound(); renderLive(); }
+function renderPresets() {
+  if (typeof PRIZM_PRESETS === 'undefined') return;
+  $('#presets').innerHTML = PRIZM_PRESETS.map(p => `<button data-preset="${p.id}"><kbd>BO${p.state.series.format}</kbd><b>${esc(p.state.teamA.name)} contre ${esc(p.state.teamB.name)}</b><span>${esc(p.src)}</span></button>`).join('');
+}
+const fileData = u => fetch(u).then(r => r.ok ? r.blob() : null).then(b => b && new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); })).catch(() => '') ;
+async function loadPreset(id) {
+  const p = PRIZM_PRESETS.find(x => x.id === id); if (!p) return;
+  if (!confirm(`Charger ${p.state.teamA.name} contre ${p.state.teamB.name} ? Les équipes, maps, veto et joueurs actuels seront remplacés`)) return;
+  const [la, lb] = await Promise.all([fileData(p.logos.A), fileData(p.logos.B)]);
+  const st = structuredClone(p.state);
+  st.teamA.logo = la || ''; st.teamB.logo = lb || '';
+  st.brand = Object.assign({}, S.brand, st.brand);
+  S = prizmMerge(Object.assign({}, S, st, { screen: S.screen }));
+  [la, lb].forEach(d => { if (d) logoCache[logoId(d)] = d; });
+  commit(); render(); toast('Match de test chargé');
+}
+function render() { renderPresets(); renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderSw(); fillBound(); renderLive(); }
 
 /* ---------- saisie ---------- */
 document.addEventListener('input', e => {
@@ -574,6 +618,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-acc]'); if (!t) return;
   if (t.dataset.s) return go(t.dataset.s);
   if (t.dataset.acc) { S.brand.accent = t.dataset.acc; commit(); renderSw(); return; }
+  if (t.dataset.bg) { S.brand.bg = t.dataset.bg; commit(); renderLive(); return; }
+  if (t.dataset.preset) { loadPreset(t.dataset.preset); return; }
   if (t.dataset.m) { S.map.num = +t.dataset.m; commit(); renderMap(); renderLive(); return; }
   if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderVeto(); return; }
   if (t.dataset.atk) { const m = S.maps[num(S.map.num) - 1]; m.atk = m.atk === t.dataset.atk ? '' : t.dataset.atk; commit(); return; }

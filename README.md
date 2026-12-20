@@ -2,7 +2,7 @@
 
 Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie web pour les piloter.
 
-Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipes, meilleurs joueurs, pause technique) posent l'image de cette map en fond, assombrie. Les autres (avant le match, résumé et vainqueur de série, match suivant) ont un fond Valorant neutre : une ligne d'agents en silhouette bleutée, un grand pan incliné, le logo PRIZM en filigrane et trois traits d'accent dans le coin bas droit. Tant qu'un écran reste à l'antenne, le fond vit doucement : il dérive très lentement, un reflet le traverse toutes les dix secondes environ, de petites poussières montent le long de la pente, les traits du coin respirent et un trait court sur le filet du haut. Ces animations ne repartent pas de zéro quand on modifie une donnée dans la régie. L'équipe A est toujours en bleu, l'équipe B en rouge, et le vainqueur en vert. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, un volet de lamelles inclinées couvre l'écran, le logo PRIZM s'y écrit, puis le volet se rouvre sur l'écran suivant.
+Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipes, meilleurs joueurs, pause technique) posent l'image de cette map en fond, assombrie. Les autres (avant le match, résumé et vainqueur de série, match suivant) ont un fond au choix dans la régie (Réglages › Événement) : Prisme (faisceaux de lumière inclinés, par défaut), Tactique (grille et radar qui balaie), Typo (le nom de l'événement en très grand, qui défile), Agent (un agent au choix en grand), Line-up (sept agents en silhouette) ou Sobre. Tous gardent le logo PRIZM en filigrane et les trois traits d'accent du coin bas droit. Tant qu'un écran reste à l'antenne, le fond vit doucement : il dérive très lentement, un reflet le traverse toutes les dix secondes environ, de petites poussières montent le long de la pente, les traits du coin respirent et un trait court sur le filet du haut. Ces animations ne repartent pas de zéro quand on modifie une donnée dans la régie. L'équipe A est toujours en bleu, l'équipe B en rouge, et le vainqueur en vert. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, un volet de lamelles inclinées couvre l'écran, le logo PRIZM s'y écrit, puis le volet se rouvre sur l'écran suivant.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -59,6 +59,7 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
 - **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier.
+- **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
 - **Match suivant** : les deux équipes, la phase, la date et l'heure, pour l'écran « Up next ».
 - **Réglages** (repliés) : équipes et logos, événement et couleur, liaison téléphone, sauvegarde.
 
@@ -100,3 +101,7 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 ## Sauvegarde
 
 La régie garde tout dans le navigateur. « Réglages → Sauvegarde » exporte ou importe un fichier JSON (pratique pour préparer les équipes à l'avance), et charge des données d'exemple.
+
+## Sources des matchs de test
+
+Les données des matchs de test (`presets.js`) viennent de vlr.gg, via le jeu de données public [RkTcaster/vlr-scraper](https://github.com/RkTcaster/vlr-scraper). Les logos (`assets/teams/`) viennent de [lootmarket/esport-team-logos](https://github.com/lootmarket/esport-team-logos) et appartiennent à leurs équipes : ils ne servent qu'à tester les écrans.

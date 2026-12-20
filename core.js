@@ -18,7 +18,7 @@ const DEFAULT_STATE = {
   ts: 0,
   screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff' },
+  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', bg: 'prism', bgAgent: 'Jett' },  // bg : fond des écrans sans map
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
   teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '' },
   series: { format: 3 },
