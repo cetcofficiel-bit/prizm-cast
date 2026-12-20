@@ -6,23 +6,21 @@
 <title>PRIZM Cast · Régie post-match</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700;800&family=Saira+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="core.js"></script>
 <style>
-:root{--red:#e3182f;--red-d:#7d0c18;--bg:#0b0b0d;--panel:#141417;--panel2:#1b1b1f;--line:#2a2a30;--ink:#f5f3ef;--mute:#8d8c94;--ok:#35d07f;--warn:#f0b429}
+:root{--acc:#3a6cff;--acc-rgb:58,108,255;--acc-hi:#93adff;--on-acc:#fff;--bg:#08090c;--panel:#10131a;--panel2:#161a22;--line:#262b36;--ink:#f3f5f9;--mute:#8a91a0;--ok:#35d07f;--warn:#f0b429}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;padding-bottom:40px}
+body{margin:0;color:var(--ink);font:500 15px/1.45 "Saira Semi Condensed",system-ui,sans-serif;padding-bottom:40px}
 h1,h2,h3{margin:0}
 button,input,select{font:inherit;color:inherit}
-.wm{font-family:Anton,Impact,sans-serif;letter-spacing:.02em;display:inline-flex;align-items:flex-end;line-height:1}
-.wm i{display:inline-block;width:.2em;height:.86em;margin:0 .07em .02em;background:currentColor;transform:skewX(-24deg)}
+#hdLogo svg{display:block;height:26px;width:auto;color:var(--ink)}
 
 header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 16px;background:rgba(11,11,13,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header .wm{font-size:26px;color:var(--red)}
-header .t{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
-.pill{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+header .t{font:700 15px "Saira Semi Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 13px "Saira Semi Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .pill i{width:9px;height:9px;border-radius:50%;background:#555}
 .pill.on i{background:var(--ok);box-shadow:0 0 0 4px rgba(53,208,127,.18)}
 .pill.on{color:var(--ink)}
@@ -33,34 +31,34 @@ main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .col{display:grid;gap:16px;min-width:0}
 
 .card{background:var(--panel);border:1px solid var(--line);padding:16px}
-.card h2{font:400 22px Anton,sans-serif;letter-spacing:.03em;display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.card h2::before{content:"";width:5px;height:20px;background:var(--red);transform:skewX(-18deg)}
-.card h2 small{margin-left:auto;font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+.card h2{font:400 22px "Saira Extra Condensed",sans-serif;letter-spacing:.03em;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card h2::before{content:"";width:6px;height:20px;background:var(--acc);transform:skewX(-20deg)}
+.card h2 small{margin-left:auto;font:600 12px "Saira Semi Condensed",sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
 .hint{color:var(--mute);font-size:13px;margin:6px 0 0}
 
 /* boutons d'écran */
 .screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 14px 12px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);transition:background .15s,border-color .15s}
 .sbtn:hover{border-color:#44444c}
-.sbtn b{font:400 24px/1.05 Anton,sans-serif;letter-spacing:.02em}
-.sbtn span{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
-.sbtn kbd{position:absolute;right:12px;top:10px;font:600 12px "Barlow Condensed",sans-serif;color:var(--mute);border:1px solid var(--line);padding:1px 6px}
-.sbtn.on{background:var(--red);border-color:var(--red)}
-.sbtn.on span,.sbtn.on kbd{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.4)}
+.sbtn b{font:400 24px/1.05 "Saira Extra Condensed",sans-serif;letter-spacing:.02em}
+.sbtn span{font:600 12px "Saira Semi Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.sbtn kbd{position:absolute;right:12px;top:10px;font:600 12px "Saira Semi Condensed",sans-serif;color:var(--mute);border:1px solid var(--line);padding:1px 6px}
+.sbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.sbtn.on span,.sbtn.on kbd{color:var(--on-acc);opacity:.8;border-color:currentColor}
 .sbtn.hide b{color:var(--mute)}
 .sbtn.hide.on{background:#2a2a30;border-color:#3a3a42}
 .sbtn.hide.on b{color:var(--ink)}
 .row-actions{display:flex;gap:10px;margin-top:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:600 14px "Saira Semi Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .btn:hover{border-color:#44444c}
-.btn.red{background:var(--red);border-color:var(--red)}
+.btn.red{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .btn.grow{flex:1}
 
 /* aperçu */
 .pv{position:relative;width:100%;aspect-ratio:16/9;background:#000 repeating-conic-gradient(#1a1a1e 0 25%,#141417 0 50%) 0 0/24px 24px;overflow:hidden;border:1px solid var(--line)}
 .pv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .pv.off iframe{display:none}
-.pv.off::after{content:"Aperçu masqué";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.pv.off::after{content:"Aperçu masqué";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font:600 14px "Saira Semi Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .pvbar{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--mute);font-size:13px}
 .pvbar .btn{padding:6px 10px;font-size:12px}
 
@@ -69,51 +67,56 @@ main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
-label.f>span{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+label.f>span{font:600 12px "Saira Semi Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 input[type=text],input[type=number],select{width:100%;min-width:0;padding:9px 10px;background:#0e0e11;border:1px solid var(--line);border-radius:0;outline:none}
-input:focus,select:focus{border-color:var(--red)}
+input:focus,select:focus{border-color:var(--acc)}
 input[type=number]{font-variant-numeric:tabular-nums}
 .team{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start;padding:12px;background:var(--panel2);border:1px solid var(--line)}
 .team+.team{margin-top:10px}
-.drop{position:relative;width:84px;height:84px;border:1px dashed #44444c;display:grid;place-items:center;cursor:pointer;background:#0e0e11;overflow:hidden;text-align:center;font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.drop{position:relative;width:84px;height:84px;border:1px dashed #44444c;display:grid;place-items:center;cursor:pointer;background:#0e0e11;overflow:hidden;text-align:center;font:600 11px "Saira Semi Condensed",sans-serif;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
 .drop img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
-.drop.over{border-color:var(--red);background:#1a0a0d}
+.drop.over{border-color:var(--acc);background:rgba(var(--acc-rgb),.12)}
 .drop input{display:none}
 .drop .x{position:absolute;right:0;top:0;width:22px;height:22px;background:#000;border:0;cursor:pointer;color:var(--mute);display:none}
 .drop.has .x{display:block}
-.tlabel{font:400 18px Anton,sans-serif;letter-spacing:.03em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
-.tlabel em{font-style:normal;font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;color:var(--mute)}
+.tlabel{font:400 18px "Saira Extra Condensed",sans-serif;letter-spacing:.03em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tlabel em{font-style:normal;font:600 12px "Saira Semi Condensed",sans-serif;letter-spacing:.16em;color:var(--mute)}
 
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
-.score .vs{font:400 28px Anton,sans-serif;color:var(--mute);padding-bottom:6px}
-.score input{font:400 34px Anton,sans-serif;text-align:center;padding:6px}
-.result{margin-top:10px;padding:10px 12px;background:#0e0e11;border-left:4px solid var(--red);font:600 15px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.score .vs{font:400 28px "Saira Extra Condensed",sans-serif;color:var(--mute);padding-bottom:6px}
+.score input{font:400 34px "Saira Extra Condensed",sans-serif;text-align:center;padding:6px}
+.result{margin-top:10px;padding:10px 12px;background:#0e0e11;border-left:4px solid var(--acc);font:600 15px "Saira Semi Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .stepper{display:flex;gap:6px;margin-top:8px}
 .stepper .btn{padding:6px 10px;font-size:12px;flex:1}
 
 /* joueurs */
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tab{flex:1;padding:9px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:400 16px Anton,sans-serif;letter-spacing:.03em}
-.tab.on{background:var(--red);border-color:var(--red)}
+.tab{flex:1;padding:9px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:400 16px "Saira Extra Condensed",sans-serif;letter-spacing:.03em}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .plist{display:grid;gap:8px}
 .pl{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;padding:10px;background:var(--panel2);border:1px solid var(--line)}
 .pl .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .pl .stats label.f>span{font-size:10px;letter-spacing:.1em}
 .pl .stats input{padding:7px 4px;text-align:center}
-.pl.mvp{border-color:var(--red)}
-.pl .tagmvp{display:none;font:400 13px Anton,sans-serif;color:var(--red);letter-spacing:.04em}
+.pl.mvp{border-color:var(--acc)}
+.pl .tagmvp{display:none;font:400 13px "Saira Extra Condensed",sans-serif;color:var(--acc);letter-spacing:.04em}
 .pl.mvp .tagmvp{display:inline}
 @media(max-width:560px){.pl .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .link-row{display:flex;gap:8px;align-items:end}
-.code{font:400 30px Anton,sans-serif;letter-spacing:.12em;color:var(--red)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#000;padding:10px 16px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;transition:.2s;pointer-events:none;z-index:50}
+.code{font:400 30px "Saira Extra Condensed",sans-serif;letter-spacing:.12em;color:var(--acc)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button{width:38px;height:38px;border:2px solid transparent;cursor:pointer;padding:0;transform:skewX(-12deg)}
+.sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.sw input[type=color]{width:46px;height:38px;padding:2px;background:#0e0e11;border:1px solid var(--line);cursor:pointer}
+.sw small{color:var(--mute);font-size:13px;margin-left:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#000;padding:10px 16px;font:600 14px "Saira Semi Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;transition:.2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
 <header>
-  <span class="wm">PR<i></i>ZM</span><span class="t">Régie post-match</span>
+  <span id="hdLogo"></span><span class="t">Régie post-match</span>
   <div class="pill" id="pill"><i></i><span id="pillT">Hors ligne</span></div>
 </header>
 
@@ -152,7 +155,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
         <label class="f"><span id="lbB">Équipe B</span><input type="number" min="0" data-k="map.b"></label>
       </div>
       <div class="result" id="mapRes"></div>
-      <h3 style="font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px">Série</h3>
+      <h3 style="font:600 12px 'Saira Semi Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px">Série</h3>
       <div class="grid g3">
         <label class="f"><span>Format</span><select data-k="series.format" data-num><option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option></select></label>
         <label class="f"><span id="lbSA">Maps A</span><input type="number" min="0" max="3" data-k="series.a"></label>
@@ -175,7 +178,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <section class="card">
       <h2>Équipes</h2>
       <div id="teams"></div>
-      <p class="hint">Logo : PNG transparent conseillé. Sur l'écran vainqueur, il est affiché en silhouette noire.</p>
+      <p class="hint">Logo : PNG transparent conseillé. Il est affiché en couleur sur tous les écrans.</p>
     </section>
 
     <section class="card">
@@ -183,14 +186,16 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="grid g2">
         <label class="f"><span>Nom de l'événement</span><input type="text" data-k="brand.event"></label>
         <label class="f"><span>Phase</span><input type="text" data-k="brand.stage"></label>
-        <label class="f" style="grid-column:1/-1"><span>Slogan (bas du scoreboard)</span><input type="text" data-k="brand.tagline"></label>
+        <label class="f" style="grid-column:1/-1"><span>Slogan (bas des écrans)</span><input type="text" data-k="brand.tagline"></label>
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px"><span style="font:600 12px 'Saira Semi Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)">Couleur d'accent</span>
+          <div class="sw" id="sw"></div></div>
       </div>
     </section>
 
     <section class="card">
       <h2>Liaison <small>téléphone ⇄ overlay</small></h2>
       <div class="link-row">
-        <div style="flex:1"><div style="font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase">Code de salle</div><div class="code" id="roomCode">——</div></div>
+        <div style="flex:1"><div style="font:600 12px 'Saira Semi Condensed',sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase">Code de salle</div><div class="code" id="roomCode">——</div></div>
         <button class="btn" id="copyLink">Copier le lien de l'overlay</button>
       </div>
       <div class="link-row" style="margin-top:10px">
@@ -218,6 +223,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 'use strict';
 const qp = new URLSearchParams(location.search);
 let S = prizmLoad();
+document.getElementById('hdLogo').innerHTML = prizmLogo('', false);
+setAccent(document.documentElement, S.brand.accent);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let tab = 'A';
 
@@ -321,10 +328,19 @@ function renderLive() {
   const need = Math.ceil(num(S.series.format) / 2), sa = num(S.series.a), sb = num(S.series.b);
   $('#serRes').textContent = sa >= need || sb >= need ? `Série gagnée par ${teamOf(S, seriesWinner(S)).name} (${sa}-${sb})` : `Série en cours : ${sa}-${sb} (premier à ${need})`;
   $$('.sbtn[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === S.screen));
+  setAccent(document.documentElement, S.brand.accent);
+  $$('#sw [data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === String(S.brand.accent).toLowerCase()));
   $$('.pl').forEach((el, i) => { const m = mvpRef(S); el.classList.toggle('mvp', m.k === tab && m.i === i); });
   renderMvpSel();
 }
-function render() { fillBound(); renderTeams(); renderPlayers(); renderLive(); }
+function renderSw() {
+  const cur = String(S.brand.accent || '').toLowerCase(), named = ACCENTS.find(a => a[1] === cur);
+  $('#sw').innerHTML = ACCENTS.map(([n, h]) => `<button type="button" title="${n}" data-acc="${h}" style="background:${h}"${h === cur ? ' class="on"' : ''}></button>`).join('')
+    + `<input type="color" data-k="brand.accent" title="Autre couleur"><small>${esc(named ? named[0] : 'Perso')}</small>`;
+  fillBound();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if (!b) return; S.brand.accent = b.dataset.acc; commit(); renderSw(); });
+function render() { fillBound(); renderTeams(); renderPlayers(); renderSw(); renderLive(); }
 
 /* ---------- saisie ---------- */
 document.addEventListener('input', e => {

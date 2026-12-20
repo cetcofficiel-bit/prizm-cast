@@ -16,7 +16,7 @@ const DEFAULT_STATE = {
   ts: 0,
   screen: 'none',          // none | winner | series | scoreboard | mvp
   replay: 0,
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: 'BREAK THE LIGHT' },
+  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: 'BREAK THE LIGHT', accent: '#3a6cff' },
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
   teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '' },
   series: { format: 3, a: 1, b: 0 },
@@ -27,6 +27,42 @@ const DEFAULT_STATE = {
     B: [P('Drift','Jett',16,15,3,225,4,0,1), P('Holt','Cypher',19,15,4,220,2,1,2), P('Mara','Fade',16,17,7,202,1,0,0), P('Sable','Yoru',10,18,2,143,2,2,0), P('Quill','Omen',9,17,6,120,0,1,0)]
   }
 };
+
+/* ---------- logo PRIZM (vectorisé depuis le logo officiel, une forme par lettre) ---------- */
+const PRIZM_VB = '0 0 1559 441';
+const PRIZM_LETTERS = [
+  ['P', 'M2 430L227 244L394 244L454 203L541 88L82 88L365 158L399 159L386 176L188 176Z'],
+  ['R', 'M695 334L722 334L735 302L684 245L742 204L825 90L560 90L426 333L540 267L553 246L590 246L668 334ZM578 205L603 156L691 156L674 184L612 184Z'],
+  ['I', 'M741 333L789 308L815 332L902 90L818 122Z'],
+  ['Z', 'M1049 334L1265 334L1138 288L1127 268L1019 268L1244 90L921 92L911 118L943 156L1053 156L832 334Z'],
+  ['M', 'M1393 438L1558 0L1334 179L1279 90L1191 161L1148 261L1155 275L1207 292L1255 200L1305 292L1421 195Z']
+];
+/* logo en SVG ; split = une balise <path> par lettre (pour les animer une à une) */
+function prizmLogo(cls, split) {
+  const paths = split
+    ? PRIZM_LETTERS.map(([k, d]) => `<path class="lt lt-${k}" fill-rule="evenodd" d="${d}"/>`).join('')
+    : `<path fill-rule="evenodd" d="${PRIZM_LETTERS.map(x => x[1]).join('')}"/>`;
+  return `<svg class="${cls || ''}" viewBox="${PRIZM_VB}" fill="currentColor" aria-label="PRIZM">${paths}</svg>`;
+}
+
+/* ---------- couleur d'accent ---------- */
+const ACCENTS = [
+  ['Cobalt', '#3a6cff'], ['Glace', '#27c8ff'], ['Volt', '#c4f82a'], ['Ambre', '#ffb21e'], ['Magenta', '#ff2e88'], ['Blanc', '#e9edf5']
+];
+function hexRgb(h) {
+  h = String(h || '').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16); if (!/^[0-9a-f]{6}$/i.test(h)) return [58, 108, 255];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/* pose --acc, --acc-rgb, --acc-hi (plus clair) et --on-acc (texte lisible sur l'accent) */
+function setAccent(el, hex) {
+  const [r, g, b] = hexRgb(hex), mix = (c, k) => Math.round(c + (255 - c) * k);
+  const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
+  el.style.setProperty('--acc', `rgb(${r},${g},${b})`);
+  el.style.setProperty('--acc-rgb', `${r},${g},${b}`);
+  el.style.setProperty('--acc-hi', `rgb(${mix(r, .45)},${mix(g, .45)},${mix(b, .45)})`);
+  el.style.setProperty('--on-acc', lum > .6 ? '#07080b' : '#ffffff');
+}
 
 function prizmLoad() {
   try { const s = JSON.parse(localStorage.getItem(PRIZM_KEY)); if (s && s.teamA) return prizmMerge(s); } catch (e) {}

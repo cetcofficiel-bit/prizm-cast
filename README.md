@@ -1,6 +1,8 @@
 # PRIZM Cast : overlays post-match
 
-Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie web pour les piloter. Style rouge et noir, bandes diagonales, transition PRIZM entre chaque écran.
+Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie web pour les piloter.
+
+Chaque écran pose l'image de la map jouée en fond, étalonnée à la couleur d'accent, avec des faisceaux de lumière et le logo PRIZM en filigrane. Les formes inclinées reprennent l'angle des lettres du logo. Entre deux écrans, une transition fait apparaître le logo PRIZM lettre par lettre.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -13,18 +15,22 @@ Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie we
 
 | Touche | Écran | Contenu |
 | --- | --- | --- |
-| `1` | Vainqueur map | Logo de l'équipe en silhouette, nom tapé lettre par lettre, « WINS », map et score |
-| `2` | Scoreboard | Score de la map, 10 cartes joueurs (agent, ACS, K/D), tampon MVP, map au centre |
-| `3` | MVP | Grand portrait de l'agent, 6 stats (K/D/A, ACS, +/-, 1st bloods, plants, defuses) |
+| `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
+| `2` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
+| `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, plants, defuses) |
 | `4` | Vainqueur série | Même écran que le vainqueur de map, avec « WINS THE SERIES » et le score de la série |
 | `0` | Masquer | Retour au jeu (overlay transparent) |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
-Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (1,5 s) couvre le changement toute seule.
+Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (1,6 s) couvre le changement toute seule.
 
 Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ».
 
 Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
+
+## Couleur
+
+La couleur d'accent se choisit dans la carte « Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation.
 
 ## Mise en ligne (GitHub Pages)
 
