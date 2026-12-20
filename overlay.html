@@ -245,6 +245,73 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
 #pair .pr-code b{font:900 italic 64px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 #pair .pr-hint{position:absolute;left:0;right:0;bottom:56px;text-align:center;font:700 20px Inter,sans-serif;color:rgba(246,244,238,.55);letter-spacing:.04em}
 #pair .pr-hint b{color:#f6f4ee}
+/* ================= v5 — base sombre, couleur d'équipe de son côté, arc-en-ciel réservé au prisme ================= */
+:root{--s0:#08070d;--s1:#121019;--mute:rgba(246,244,238,.62)}
+/* arc-en-ciel retiré de la chrome : blanc sur fond sombre, noir sur fond clair */
+.bar .line{height:2px;background:rgba(246,244,238,.85)}
+.gem{width:8px;height:8px;background:rgba(246,244,238,.45)}
+.slab .edge{height:8px;background:var(--k)}
+.ss-tag .ul,.tagk .ul{display:none}
+.mv-title .ul,.mr-map .ul{height:4px;bottom:-12px;background:var(--w)}
+.th-line .ul{height:6px;bottom:-8px;background:var(--k)}
+.mvc.decider .band{background:var(--w)}
+.mvc.next .res .tbd .ul{height:3px;bottom:-8px;background:var(--w)}
+#pair .pr-slab:before{background:var(--k)}
+#pair .pr-st.a{background:var(--a)}#pair .pr-st.b{background:var(--b)}
+/* fond : base sombre teintée de la couleur d'équipe, de son côté seulement, texture discrète */
+.scr.full,.ss{background:var(--s0)}
+.half.a{background:var(--a-t)}.half.b{background:var(--b-t)}
+.half .seam{position:absolute;inset:0}
+.half.a .seam{background:var(--a);clip-path:polygon(calc(100% - 12px) 0,100% 0,72% 100%,calc(72% - 12px) 100%)}
+.half.b .seam{background:var(--b);clip-path:polygon(28% 0,calc(28% + 12px) 0,12px 100%,0 100%)}
+.half .dots,.dots-all{background:radial-gradient(rgba(246,244,238,.05) 1.4px,transparent 1.6px) 0 0/12px 12px;-webkit-mask:none;mask:none}
+.mv-st.a{background:var(--a-t);border-right:12px solid var(--a)}
+.mv-st.b{background:var(--b-t);border-left:12px solid var(--b)}
+.mr-side{position:absolute;top:-200px;height:1500px;width:760px;transform:skewX(-20deg)}
+.mr-side.a{left:-520px;background:var(--a-t);border-right:12px solid var(--a)}
+.mr-side.b{right:-520px;background:var(--b-t);border-left:12px solid var(--b)}
+.mr-side.lose{opacity:.4}
+.mr-img{filter:grayscale(.35) brightness(.34)}
+.wn-flood{background:var(--s0)}
+/* blocs : marques en couleur d'équipe, textes clairs sur fond sombre */
+.mark{background:var(--c)}
+.mark .tg{color:var(--k)}
+.ss-team .nm,.mu-name,.th-team .big,.th-team .nm,.wn-name{color:var(--w)}
+.slab-sh,.mu-vs-sh,.mr-score-sh{background:#000}
+.tagk{background:var(--w);color:var(--k)}
+.th-next{background:var(--k);color:var(--w)}
+/* hiérarchie : titres et scores en display grasse, labels en Inter plus léger et plus petit */
+.lbl-reset,.meta,.soc,.ss-kicker,.ss-tag,.mu-meta,.mu-fmt .tagk,.mv-kick,.mvc .type,.mvc .res .tbd,.mr-kick,.mr-team .wins,.mr-strip .lbl,.mr-strip .nx,.wn-tag,.wn-map .n,.th-next,.chip,.mv-score .t,.wn-score .t{font-family:var(--sans);font-style:normal;text-transform:none}
+.brand .nm{font-size:40px}
+.meta{font-weight:500;font-size:20px;letter-spacing:.02em;color:var(--mute)}
+.soc{font-weight:500;font-size:22px;letter-spacing:.02em;gap:10px}
+.ss-kicker{font-weight:500;font-size:26px;letter-spacing:.01em}
+.ss-tag{font-weight:600;font-size:28px;line-height:1;padding:10px 20px;margin-top:20px}
+.mu-meta{font-weight:500;font-size:22px;letter-spacing:.02em;color:var(--mute);margin-top:12px}
+.mu-fmt .tagk{font-weight:600;font-size:26px;padding:10px 18px}
+.mv-kick{font-weight:500;font-size:22px;letter-spacing:.02em;color:var(--mute)}
+.mvc .type{font-weight:600;font-size:20px;padding:6px 10px}
+.chip{font-weight:700;letter-spacing:.04em}
+.mvc .by,.mvc .res .w{font-size:16px;padding:4px 8px}
+.mvc .res .tbd{font-weight:600;font-size:20px;letter-spacing:.01em}
+.mv-score .t,.wn-score .t{font-weight:700;font-size:26px;letter-spacing:.04em}
+.mr-kick{font-weight:600;font-size:26px;padding:10px 16px}
+.mr-team .wins{font-size:22px;padding:6px 12px}
+.mr-strip .lbl{font-weight:500;font-size:18px;letter-spacing:.02em}
+.mr-strip .nx{font-weight:500;font-size:24px;color:var(--mute)}
+.mr-strip .nx b{font-family:var(--cond);font-style:italic;font-weight:900;text-transform:uppercase;font-size:34px;color:var(--w)}
+.wn-tag{font-weight:600;font-size:30px;padding:10px 20px}
+.wn-map .n{font-weight:500;font-size:18px;letter-spacing:.02em}
+.th-next{font-weight:600;font-size:24px;padding:10px 16px}
+.th-next b{font-family:var(--sans);font-weight:500;font-size:18px;letter-spacing:.02em;opacity:.7;vertical-align:0}
+/* line-up : barres plus courtes */
+.mu-roster{margin-top:40px;gap:12px}
+.mu-p{height:72px;width:420px;gap:18px;padding:0 24px;background:var(--s0)}
+.mu-p .n{font-size:18px;letter-spacing:.04em}
+.mu-p .pn{font-size:44px}
+/* transition signature */
+#tx{position:absolute;inset:0;z-index:40;pointer-events:none;visibility:hidden}
+.mv-st{display:none}
 </style>
 </head>
 <body>
@@ -266,7 +333,7 @@ body{font-family:var(--cond);color:var(--w);-webkit-font-smoothing:antialiased;f
     <div class="pr-tx"><div class="pr-k"><i></i>PRIZM CAST</div><h2>Scanne avec<br>ton téléphone</h2>
       <p>La régie s'ouvre sur ton téléphone et se lie à cet écran.</p>
       <div class="pr-code"><span>Code</span><b id="prCode">——</b></div></div></div></div>
-  <div class="pr-hint" id="prHint"><b>P</b> affiche ou masque cet écran · <span id="prState">Connexion…</span></div></div><div id="screen"></div></div>
+  <div class="pr-hint" id="prHint"><b>P</b> affiche ou masque cet écran · <span id="prState">Connexion…</span></div></div><div id="screen"></div><div id="tx"></div></div>
 
 <script>
 /* ================= STATE / SYNC (inchangé) ================= */
@@ -355,7 +422,7 @@ function shade(hex,k){const n=parseInt((hex||'#888').replace('#',''),16);const r
 function topBar(right){return `<div class="bar bar-top"><div class="brand"><span class="emb"><span class="tri"></span><span class="ray"></span></span><span class="nm it">${esc(S.event.name)}</span></div><span class="meta">${right}</span><i class="line"></i></div>`}
 function botBar(){const it=String(S.event.socials||'').split(/·|\|/).map(x=>x.trim()).filter(Boolean);
   return `<div class="bar bar-bot">${it.map((x,i)=>(i?'<i class="gem"></i>':'')+`<span class="soc">${socIcon(x)}${esc(x)}</span>`).join('')}<i class="line"></i></div>`}
-function halves(){return `<div class="half a"><div class="rep">${mqRows(S.teamA.name||tagOf(S.teamA),6)}</div><div class="dots"></div></div><div class="half b"><div class="rep">${mqRows(S.teamB.name||tagOf(S.teamB),6)}</div><div class="dots"></div></div>`}
+function halves(){return `<div class="half a"><div class="dots"></div><i class="seam"></i></div><div class="half b"><div class="dots"></div><i class="seam"></i></div>`}
 /* ---------- icônes ---------- */
 const ic=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`;
 function socIcon(x){const t=x.toLowerCase();if(/twitch|youtu|kick\.com|tv\b|live/.test(t))return ic('live');if(/^@/.test(t))return ic('chat');return ic('link')}
@@ -677,7 +744,7 @@ result:{full:true,
     const cls=k=>w?(w===k?'':'l'):'';
     const team=k=>`<div class="mr-team ${k.toLowerCase()} ${w&&w!==k?'lose':''}">${mark(k)}<div class="id"><div class="nm it">${esc(T(k).name)}</div>${w===k?`<span class="chip wins" style="--c:${col(k)}">${ic('trophy')}Wins the map</span>`:''}</div></div>`;
     const sv=v=>v===''||v==null||isNaN(+v)?0:+v;
-    return `<section class="scr full mr"><div class="mr-img" data-map="${esc(m.map)}" data-kind="splash"></div>${w?`<div class="mr-wash ${w}"></div>`:''}<div class="dots-all"></div>
+    return `<section class="scr full mr"><div class="mr-img" data-map="${esc(m.map)}" data-kind="splash"></div><div class="mr-side a ${w&&w!=='A'?'lose':''}"></div><div class="mr-side b ${w&&w!=='B'?'lose':''}"></div><div class="dots-all"></div>
       <div class="mr-top"><span class="tagk mr-kick it">${ic('pin')}Map ${num} result</span><div class="mr-map it">${esc(m.map)}<i class="ul"></i></div></div>
       ${team('A')}${team('B')}
       <div class="mr-score-sh"></div><div class="mr-score slab-w"><div class="in it"><span class="${cls('A')}" data-val="${sv(m.a)}">${sv(m.a)}</span><span class="d"></span><span class="${cls('B')}" data-val="${sv(m.b)}">${sv(m.b)}</span></div></div>
@@ -690,8 +757,8 @@ result:{full:true,
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
     inFrame(tl,q);
     tl.fromTo(q('.mr-img'),{opacity:0,scale:1.1},{opacity:1,scale:1,duration:1.2,ease:'power2.out'},.10)
-      .fromTo(q('.mr-wash.A'),{xPercent:-100},{xPercent:0,duration:.7},.20)
-      .fromTo(q('.mr-wash.B'),{xPercent:100},{xPercent:0,duration:.7},.20)
+      .fromTo(q('.mr-side.a'),{xPercent:-100},{xPercent:0,duration:.7},.20)
+      .fromTo(q('.mr-side.b'),{xPercent:100},{xPercent:0,duration:.7},.20)
       .fromTo(q('.mr-kick'),{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.45},.35)
       .fromTo(q('.mr-map'),{clipPath:'inset(100% 0% -20% 0%)',y:60},{clipPath:'inset(0% 0% -20% 0%)',y:0,duration:.6},.45)
       .fromTo(q('.mr-map .ul'),{scaleX:0},{scaleX:1,duration:.5},.75)
@@ -712,7 +779,7 @@ result:{full:true,
       .to(q('.mr-score, .mr-score-sh'),{opacity:0,duration:.08,ease:'none'},.4)
       .to(q('.mr-map'),{clipPath:'inset(100% 0% -20% 0%)',y:60,duration:.35},.15)
       .to(q('.mr-map .ul'),{scaleX:0,duration:.25},.1)
-      .to(q('.mr-wash'),{opacity:0,duration:.3},.3)
+      .to(q('.mr-side'),{opacity:0,duration:.3},.3)
       .to(q('.mr-img'),{opacity:0,duration:.35},.35);
     outFrame(tl,q,root,keep,.5);return tl;},
   loop(root){const tl=gsap.timeline({repeat:-1});tl.set({},{},12);
@@ -723,8 +790,8 @@ winner:{full:true,
     const sr=series();const k=sr.winner||(sr.a>=sr.b?'A':'B');const t=T(k);const lk=k==='A'?'B':'A';
     const sub=sr.winner?'Wins the series':sr.a===sr.b?'Series tied':'Leads the series';
     const maps=playMaps().filter(played).map(m=>{const w=+m.a>+m.b?'A':'B';return `<div class="wn-map" style="--c:${col(w)}"><div class="in"><div class="n">${esc(m.map)}</div><div class="s it">${esc(m.a)} – ${esc(m.b)}</div></div></div>`}).join('');
-    const reps=mqRows(t.name||tagOf(t),6);
-    return `<section class="scr full wn" style="--wc:${col(k)};--wcd:var(--${k.toLowerCase()}-d)"><div class="wn-flood"></div><div class="wn-reps">${reps}</div><div class="dots-all"></div>${opticBig()}
+    
+    return `<section class="scr full wn" style="--wc:${col(k)};--wcd:var(--${k.toLowerCase()}-d)"><div class="wn-flood"></div><div class="dots-all"></div>${opticBig()}
       <div class="wn-center">${mark(k)}<div class="wn-name it">${esc(t.name)}</div><span class="tagk wn-tag it">${sr.winner?ic('trophy'):''}${sub}<i class="ul"></i></span>
         <div class="wn-score slab-w"><div class="in"><span class="t it">${esc(tagOf(t).slice(0,5))}</span><span class="s it" data-val="${k==='A'?sr.a:sr.b}" style="color:${col(k)}">${k==='A'?sr.a:sr.b}</span><span class="d it">–</span><span class="s it" data-val="${k==='A'?sr.b:sr.a}">${k==='A'?sr.b:sr.a}</span><span class="t it">${esc(tagOf(T(lk)).slice(0,5))}</span></div></div></div>
       <div class="wn-maps">${maps}</div>
@@ -734,7 +801,7 @@ winner:{full:true,
   in(root){const q=s=>Q(root,s);const tl=gsap.timeline({defaults:{ease:'expo.out'}});tl.set(root,{opacity:1});
     inFrame(tl,q);
     tl.fromTo(q('.wn-flood'),{clipPath:'inset(0% 50% 0% 50%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.8},.10)
-      .fromTo(q('.wn-reps'),{opacity:0,y:40},{opacity:1,y:0,duration:.9,ease:'power3.out'},.30)
+      
       ;inOptic(tl,q,.45);tl
       .fromTo(q('.wn-center .mark'),{scale:1.4,opacity:0},{scale:1,opacity:1,duration:.55},.90)
       .fromTo(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)'},{clipPath:'inset(0% 0% -20% 0%)',duration:.6},1.10)
@@ -752,7 +819,7 @@ winner:{full:true,
       .to(q('.wn-name'),{clipPath:'inset(0% 50% -20% 50%)',duration:.35},.15)
       .to(q('.wn-center .mark'),{scale:.6,opacity:0,duration:.3},.2)
       ;outOptic(tl,q,.25);tl
-      .to(q('.wn-flood, .wn-reps'),{opacity:0,duration:.3},.5);
+      .to(q('.wn-flood'),{opacity:0,duration:.3},.5);
     outFrame(tl,q,root,keep,.6);return tl;},
   loop(root){const q=s=>Q(root,s);const tl=gsap.timeline({repeat:-1});
     tl.fromTo(q('.optic .sheen'),{y:-300},{y:1000,duration:2.6,ease:'power1.inOut'},0).set({},{},6);
@@ -765,7 +832,7 @@ ending:{full:true,
     return `<section class="scr full th">${halves()}${optic()}${side('A')}${side('B')}
       <div class="slab-sh"></div><div class="slab th-slab"><i class="edge"></i><div class="in">
         <div class="th-line it">Thanks</div><div class="th-line it">for</div><div class="th-line it">watching<i class="ul"></i></div>
-        ${S.event.nextMatch?`<span class="tagk th-next it">${ic('next')}<b>NEXT UP</b>${esc(S.event.nextMatch)}</span>`:''}
+        ${S.event.nextMatch?`<span class="tagk th-next it">${ic('next')}<b>Next up</b>${esc(S.event.nextMatch)}</span>`:''}
       </div></div>
       ${topBar(`${esc(S.event.stage)} · <span data-now></span>`)}${beam()}${botBar()}</section>`;
   },
@@ -797,6 +864,59 @@ ending:{full:true,
 
 };
 
+
+/* ================= TRANSITION SIGNATURE : lumière → prisme → spectre qui balaie l'écran =================
+   0.00 faisceau qui tombe · 0.16 prisme · 0.24 impact · 0.26 le spectre balaie vers la droite, voile sombre derrière
+   0.72 écran couvert : échange · 0.78 les bandes filent hors champ, le voile se retire · 0.80 entrée du nouvel écran */
+const TXG=(()=>{const g=prismGeo(470,430,210,[318,-10],.30,.72,[0,0],[0,0],'right');return g})();
+function txMarkup(){
+  const {A,L,R,lerp}=TXG;
+  const E=lerp(A,L,.36), P1=lerp(A,R,.30), P2=lerp(A,R,.70);
+  const TOP=[2300,-900], BOT=[2300,1980];
+  let bands='';
+  for(let k=0;k<7;k++){const t0=k/7,t1=(k+1)/7;   // k=0 rouge en haut … violet en bas
+    bands+=`<polygon class="tb" points="${pt(lerp(P1,P2,t0))} ${pt(lerp(P1,P2,t1))} ${pt(lerp(TOP,BOT,t1))} ${pt(lerp(TOP,BOT,t0))}" fill="${SPEC7[6-k]}"/>`}
+  const mid=lerp(P1,P2,.5);
+  return `<svg width="1920" height="1080" viewBox="0 0 1920 1080" data-ox="${mid[0].toFixed(1)}" data-oy="${mid[1].toFixed(1)}">
+  <defs><filter id="txb" filterUnits="userSpaceOnUse" x="-500" y="-500" width="3000" height="2200"><feGaussianBlur stdDeviation="14"/></filter>
+    <linearGradient id="txg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".55" stop-color="#e4dcff" stop-opacity=".45"/><stop offset="1" stop-color="#c4fff2" stop-opacity=".55"/></linearGradient></defs>
+  <rect class="veil" x="0" y="0" width="1920" height="1080" fill="#08070d"/>
+  <g class="fan">${bands}</g>
+  <g class="tbeam"><line x1="318" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="18" opacity=".5" filter="url(#txb)"/>
+    <line x1="318" y1="-10" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#fff" stroke-width="6"/></g>
+  <g class="tprism"><polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="#08070d" opacity=".5"/>
+    <polygon points="${pt(A)} ${pt(R)} ${pt(L)}" fill="url(#txg)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="${pt([E[0],E[1]-4])} ${pt([E[0],E[1]+5])} ${pt(P2)} ${pt(P1)}" fill="#fff" opacity=".7"/>
+    <circle class="thit" cx="${E[0].toFixed(1)}" cy="${E[1].toFixed(1)}" r="18" fill="#fff" filter="url(#txb)"/></g>
+</svg>`}
+const txEl=document.getElementById('tx');txEl.innerHTML=txMarkup();
+/* construit la transition ; oldRoot / newRoot peuvent être absents (écran masqué) */
+function txTimeline(oldRoot,newRoot,newIn){
+  const q=s=>[...txEl.querySelectorAll(s)];const svg=txEl.firstElementChild;const ox=svg.dataset.ox+' '+svg.dataset.oy;
+  const tl=gsap.timeline();
+  tl.set(txEl,{visibility:'visible'},0)
+    .set(q('.veil'),{clipPath:'polygon(-20% 0%, -3% 0%, -20% 100%, -37% 100%)'},0)
+    .set(q('.tb'),{x:0},0)
+    .set(q('.tprism, .tbeam'),{opacity:1},0)
+    .fromTo(q('.tbeam'),{scaleY:0,svgOrigin:'318 -10'},{scaleY:1,duration:.22,ease:'power2.in'},0)
+    .fromTo(q('.tprism'),{scale:.6,opacity:0,transformOrigin:'50% 60%'},{scale:1,opacity:1,duration:.30,ease:'expo.out'},.16)
+    .fromTo(q('.thit'),{opacity:0,scale:.4,transformOrigin:'50% 50%'},{opacity:1,scale:2.2,duration:.16,ease:'power2.out'},.24)
+    .to(q('.thit'),{opacity:.5,scale:1,duration:.4,ease:'power2.out'},.40)
+    .fromTo(q('.fan'),{scale:0,svgOrigin:ox},{scale:1,duration:.46,ease:'expo.out'},.26)
+    .to(q('.veil'),{clipPath:'polygon(-20% 0%, 137% 0%, 120% 100%, -37% 100%)',duration:.44,ease:'power3.inOut'},.28)
+    .addLabel('cover',.72);
+  if(oldRoot){const o=[...oldRoot.querySelectorAll('.optic, .optic-beam')];if(o.length)tl.to(o,{opacity:0,duration:.2,ease:'power2.out'},0);tl.set(oldRoot,{autoAlpha:0},'cover')}
+  if(newRoot)tl.set(newRoot,{autoAlpha:1},'cover');
+  tl.to(q('.tb'),{x:2300,duration:.44,ease:'power3.in',stagger:{each:.012,from:'end'}},.78)
+    .to(q('.veil'),{clipPath:'polygon(137% 0%, 137% 0%, 120% 100%, 120% 100%)',duration:.44,ease:'power3.in'},.78)
+    .to(q('.tprism'),{scale:.7,opacity:0,transformOrigin:'50% 60%',duration:.22,ease:'power3.in'},.80)
+    .to(q('.tbeam'),{opacity:0,duration:.18,ease:'power3.in'},.80)
+    .addLabel('reveal',.80)
+    .set(txEl,{visibility:'hidden'},1.26);
+  if(newIn)tl.add(newIn,'reveal');
+  return tl;
+}
+
 /* ================= MOTEUR ================= */
 const screenEl=document.getElementById('screen');
 const ENGINE={current:null,root:null,loop:null,busy:false,pending:false,replay:null,
@@ -805,13 +925,29 @@ const ENGINE={current:null,root:null,loop:null,busy:false,pending:false,replay:n
     if(this.busy){this.pending=true;return}
     this.busy=true;this.replay=S.replay;
     this.killLoop();
-    if(this.root&&SCREENS[this.current]?.out){await SCREENS[this.current].out(this.root,!!SCREENS[name]?.full)}
-    this.mount(name);
+    const old=this.root,first=this.current===null;
     const def=SCREENS[name];
-    if(def?.in)await def.in(this.root);
-    if(def?.loop)this.loop=def.loop(this.root);
+    const nr=this.build(name);
+    if(first){
+      if(nr)gsap.set(nr,{autoAlpha:1});
+      this.root=nr;this.current=name;
+      if(def?.in&&nr)await def.in(nr);
+    }else{
+      const tl=txTimeline(old,nr,def?.in&&nr?def.in(nr):null);
+      this.root=nr;this.current=name;
+      await tl;
+      if(old){gsap.killTweensOf([old,...old.querySelectorAll('*')]);old.remove()}
+    }
+    if(def?.loop&&nr)this.loop=def.loop(nr);
     this.busy=false;
     if(this.pending){this.pending=false;if(S.screen!==this.current||S.replay!==this.replay)this.show(S.screen)}
+  },
+  /* construit l'écran caché, prêt à être révélé */
+  build(name){
+    const def=SCREENS[name];if(!def)return null;
+    const h=document.createElement('div');h.innerHTML=def.build();const nr=h.firstElementChild;
+    gsap.set(nr,{autoAlpha:0});screenEl.appendChild(nr);
+    if(def.after)def.after(nr);applyArt(nr);return nr;
   },
   mount(name){
     if(this.root)gsap.killTweensOf([this.root,...this.root.querySelectorAll('*')]);
@@ -832,7 +968,8 @@ const ENGINE={current:null,root:null,loop:null,busy:false,pending:false,replay:n
 };
 function setVars(){const r=document.documentElement.style;
   r.setProperty('--a',S.teamA.color||'#a855f7');r.setProperty('--b',S.teamB.color||'#2fd6b5');
-  r.setProperty('--a-d',shade(S.teamA.color,.45));r.setProperty('--b-d',shade(S.teamB.color,.4));}
+  r.setProperty('--a-d',shade(S.teamA.color,.45));r.setProperty('--b-d',shade(S.teamB.color,.4));
+  r.setProperty('--a-t',shade(S.teamA.color,.2));r.setProperty('--b-t',shade(S.teamB.color,.2));}
 function apply(ns){
   S=Object.assign(structuredClone(DEFAULT_STATE),ns);setVars();
   if(S.screen!==ENGINE.current||S.replay!==ENGINE.replay)ENGINE.show(S.screen);else ENGINE.refresh();
@@ -908,6 +1045,8 @@ const FONTS=['900 italic 100px "Barlow Condensed"','900 100px "Barlow Condensed"
     ENGINE.mount(S.screen);const def=SCREENS[S.screen];clock();
     if(dbg==='in'){window.tl=def.in(ENGINE.root).pause(0)}
     if(dbg==='out'){def.in(ENGINE.root).progress(1);window.tl=def.out(ENGINE.root).pause(0)}
+    if(dbg==='tx'){const to=qp.get('to')||'ending';const d0=SCREENS[S.screen];d0.in(ENGINE.root).progress(1);
+      const nr=ENGINE.build(to);window.tl=txTimeline(ENGINE.root,nr,SCREENS[to].in(nr)).pause(0)}
     if(dbg==='loop'){def.in(ENGINE.root).progress(1);const l=def.loop(ENGINE.root);(l._extra||[]).forEach(t=>t.pause(0));window.tl=l.pause(0)}
     window.ready=true;return;
   }
