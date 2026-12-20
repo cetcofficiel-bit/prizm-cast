@@ -11,20 +11,21 @@ const AGENT_NAMES = ['Astra','Breach','Brimstone','Chamber','Clove','Cypher','De
 const MAP_NAMES = ['Abyss','Ascent','Bind','Breeze','Corrode','Fracture','Haven','Icebox','Lotus','Pearl','Split','Summit','Sunset'];
 
 function P(name, agent, k, d, a, acs, fb, pl, df) { return { name, agent, k, d, a, acs, fb, pl, df }; }
-function M(name, a, b, pick) { return { name, a, b, pick }; }
+/* une map : score, pick (A, B, D pour decider), et en option la mi-temps (h1a, h1b), l'équipe en attaque en 1re mi-temps (atk) et les pistols gagnés (pa, pb) ; '' = pas saisi */
+function M(name, a, b, pick, h1a, h1b, atk, pa, pb) { return { name, a, b, pick, h1a: h1a ?? '', h1b: h1b ?? '', atk: atk || '', pa: pa ?? '', pb: pb ?? '' }; }
 
 const DEFAULT_STATE = {
   ts: 0,
   screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: 'BREAK THE LIGHT', accent: '#3a6cff' },
+  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff' },
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
   teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '' },
   series: { format: 3 },
   /* feuille de la série : une ligne par map (pick : A, B, D pour decider, ou vide). map.num = la map en cours */
-  maps: [M('Summit', 13, 9, 'A'), M('Lotus', 11, 13, 'B'), M('Bind', 13, 7, 'D'), M('', 0, 0, ''), M('', 0, 0, '')],
+  maps: [M('Summit', 13, 9, 'A', 7, 5, 'A', 1, 1), M('Lotus', 11, 13, 'B', 5, 7, 'B', 0, 2), M('Bind', 13, 7, 'D', 8, 4, 'A', 2, 0), M('', 0, 0, ''), M('', 0, 0, '')],
   map: { num: 3 },
-  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', time: '21:00' },
+  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', date: '2026-12-21', time: '21:00' },  // date : AAAA-MM-JJ
   /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
   pre: { at: 0, pause: 'We will be right back', bg: '' },
   /* veto : une map par étape, dans l'ordre de vetoSteps() ; first = l'équipe qui commence */
@@ -128,6 +129,17 @@ function countdown(at, now) {
   const ms = num(at) - (now || Date.now()); if (!at || ms <= 0) return '';
   const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+/* manches par mi-temps, si la mi-temps est saisie ; au-delà de 24 manches, ce qui dépasse 12–12 est la prolongation */
+function mapHalves(m) {
+  if (m.h1a === '' || m.h1b === '' || m.h1a == null || m.h1b == null) return null;
+  const a = num(m.a), b = num(m.b), ot = a + b > 24, ra = ot ? 12 : a, rb = ot ? 12 : b;
+  return { h1: [num(m.h1a), num(m.h1b)], h2: [Math.max(0, ra - num(m.h1a)), Math.max(0, rb - num(m.h1b))], ot: ot ? [a - 12, b - 12] : null };
+}
+/* date du match suivant (AAAA-MM-JJ) en anglais : « Sunday 21 December » */
+function fmtDate(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); if (!m) return '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 /* stats d'équipe et meilleurs joueurs, calculés depuis les joueurs */
 function teamTotals(S, k) {

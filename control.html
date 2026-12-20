@@ -11,7 +11,7 @@
 <script src="core.js"></script>
 <style>
 :root{--acc:#3a6cff;--acc-rgb:58,108,255;--acc-hi:#93adff;--on-acc:#fff;
-  --bg:#0a0c10;--p1:#11141a;--p2:#171b23;--p3:#1e232d;--line:#262b36;--t1:#f2f4f7;--t2:#b9bfcb;--t3:#7f8796;--ok:#35d07f;--warn:#f0b429;
+  --bg:#0a0c10;--p1:#11141a;--p2:#171b23;--p3:#1e232d;--line:#262b36;--t1:#f2f4f7;--t2:#b9bfcb;--t3:#7f8796;--ok:#35d07f;--warn:#f0b429;--ta:#3fa2ff;--tb:#ff4655;
   --disp:"Saira Extra Condensed","Arial Narrow",sans-serif;--lab:"Saira Semi Condensed",system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
@@ -92,7 +92,10 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .sc .row{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;margin-top:8px}
 .sc .row button{height:56px;background:var(--p3);border:1px solid var(--line);font:700 26px var(--disp)}
 .sc .row input{height:56px;text-align:center;font:700 36px var(--disp);padding:0}
-.sc.win{border-color:var(--acc)}
+.sc[data-sc="A"]{border-top:3px solid var(--ta)}
+.sc[data-sc="B"]{border-top:3px solid var(--tb)}
+.sc.win{border-color:var(--ok)}
+.sc.win[data-sc]{border-top-color:var(--ok)}
 @media(max-width:560px){
   .score{grid-template-columns:minmax(0,1fr)}
   .sc{display:grid;grid-template-columns:minmax(0,1fr) 196px;align-items:center;gap:10px}
@@ -118,6 +121,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .cd.idle b{display:none}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .quick .btn{min-height:40px;font-size:14px;padding:6px 8px}
+input[type=date]{width:100%;height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:0;outline:none;font-size:16px;color-scheme:dark}
 input[type=time]{width:100%;height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:0;outline:none;font-size:16px;color-scheme:dark}
 .vrow{display:grid;grid-template-columns:24px minmax(0,96px) minmax(0,1fr);gap:8px;align-items:center}
 .vrow .n{font:700 20px var(--disp);color:var(--t3);text-align:center}
@@ -139,6 +143,10 @@ details.fold[open]>summary{margin-bottom:14px}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tab{flex:1;min-height:44px;background:var(--p2);border:1px solid var(--line);font:700 18px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
 .tab.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.tab[data-t="A"]{box-shadow:inset 0 -3px var(--ta)}
+.tab[data-t="B"]{box-shadow:inset 0 -3px var(--tb)}
+.pl{border-left:3px solid var(--ta)}
+.plist.B .pl{border-left-color:var(--tb)}
 .plist{display:grid;gap:6px}
 .pl{background:var(--p2);border:1px solid var(--line)}
 .pl.mvp{border-color:var(--acc)}
@@ -265,7 +273,6 @@ details.set>div{padding:4px 0 16px}
       <p class="sub">Autres</p>
       <div class="grid g2">
         <label class="f" style="grid-column:1/-1"><span>Message de pause technique</span><input type="text" data-k="pre.pause" maxlength="80"></label>
-        <label class="f" style="grid-column:1/-1"><span>Image de fond avant le match</span><input type="text" list="maps" data-k="pre.bg" id="preBg"></label>
       </div>
     </details>
 
@@ -275,6 +282,7 @@ details.set>div{padding:4px 0 16px}
       <label class="f" style="margin-top:12px"><span>Map</span><input type="text" list="maps" id="curName" placeholder="Ascent"></label>
       <div class="score" id="score"></div>
       <div class="res" id="mapRes"></div>
+      <details class="set" id="mx" style="margin-top:6px"><summary>Mi-temps et pistols <small>pour les stats d'équipes</small></summary><div id="mxBody"></div></details>
       <button class="btn" id="nextMap" style="width:100%;margin-top:10px">Passer à la map suivante</button>
     </section>
 
@@ -299,6 +307,7 @@ details.set>div{padding:4px 0 16px}
         <label class="f"><span>Équipe 1</span><input type="text" data-k="next.a" maxlength="30"></label>
         <label class="f"><span>Équipe 2</span><input type="text" data-k="next.b" maxlength="30"></label>
         <label class="f"><span>Phase</span><input type="text" data-k="next.stage" maxlength="40" placeholder="Grand final"></label>
+        <label class="f"><span>Date</span><input type="date" data-k="next.date"></label>
         <label class="f"><span>Heure</span><input type="text" data-k="next.time" maxlength="12" placeholder="21:00"></label>
       </div>
     </section>
@@ -313,7 +322,6 @@ details.set>div{padding:4px 0 16px}
         <div class="grid g2">
           <label class="f"><span>Nom</span><input type="text" data-k="brand.event"></label>
           <label class="f"><span>Phase</span><input type="text" data-k="brand.stage"></label>
-          <label class="f" style="grid-column:1/-1"><span>Slogan en bas des écrans</span><input type="text" data-k="brand.tagline"></label>
         </div>
         <p class="sub">Couleur d'accent</p>
         <div class="sw" id="sw"></div>
@@ -416,6 +424,16 @@ function renderMap() {
   $('#curName').dataset.k = `maps.${i}.name`;
   $('#score').innerHTML = ['A', 'B'].map(k => `<div class="sc" data-sc="${k}"><div class="tg" data-tag="${k}"></div>
     <div class="row"><button data-step="${k}" data-d="-1" aria-label="Retirer un round">−</button><input type="number" inputmode="numeric" min="0" data-k="maps.${i}.${k.toLowerCase()}" data-num><button data-step="${k}" data-d="1" aria-label="Ajouter un round">+</button></div></div>`).join('');
+  const sd = k => `<span data-tag="${k}"></span>`;
+  $('#mxBody').innerHTML = `<div class="grid g2">
+      <label class="f"><span>Mi-temps ${sd('A')}</span><input type="number" inputmode="numeric" min="0" max="12" data-k="maps.${i}.h1a" data-num placeholder="—"></label>
+      <label class="f"><span>Mi-temps ${sd('B')}</span><input type="number" inputmode="numeric" min="0" max="12" data-k="maps.${i}.h1b" data-num placeholder="—"></label>
+      <label class="f"><span>Pistols gagnés ${sd('A')}</span><input type="number" inputmode="numeric" min="0" max="2" data-k="maps.${i}.pa" data-num placeholder="—"></label>
+      <label class="f"><span>Pistols gagnés ${sd('B')}</span><input type="number" inputmode="numeric" min="0" max="2" data-k="maps.${i}.pb" data-num placeholder="—"></label>
+    </div>
+    <p class="sub">En attaque en 1re mi-temps</p>
+    <div class="seg" id="atkSeg"><button data-atk="A">${sd('A')}</button><button data-atk="B">${sd('B')}</button></div>
+    <p class="hint">Laisse vide ce que tu n'as pas : l'écran Stats d'équipes affiche alors les first bloods, le K/D et l'ACS</p>`;
   fillBound();
 }
 /* feuille de la série : une ligne par map */
@@ -454,6 +472,7 @@ const preFold = $('#preFold');
 if (localStorage.getItem('prizm.preopen') === '0') preFold.open = false;
 preFold.addEventListener('toggle', () => localStorage.setItem('prizm.preopen', preFold.open ? '1' : '0'));
 function renderPlayers() {
+  $('#plist').className = 'plist ' + tab;
   $('#plist').innerHTML = S.players[tab].map((p, i) => `<div class="pl${openPl === i ? ' open' : ''}" data-pl="${i}">
     <button type="button" data-open="${i}"><span class="who"><b data-pn="${i}"></b><span data-pa="${i}"></span><em>MVP</em></span><span class="sum" data-ps="${i}"></span></button>
     <div class="ed">
@@ -531,8 +550,8 @@ function renderLive() {
   $('#dockNow').textContent = SCREEN_NAMES[S.screen] || S.screen;
   $('#sumTeams').textContent = `${A} contre ${B}`;
   $('#sumEvent').textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
+  $$('#atkSeg button').forEach(b => b.classList.toggle('on', b.dataset.atk === cm.atk));
   $$('#firstSeg button').forEach(b => { b.textContent = 'Commence : ' + tagOf(b.dataset.first); b.classList.toggle('on', b.dataset.first === S.veto.first); });
-  $('#preBg').placeholder = 'Automatique : ' + (S.maps[0].name || curMap(S).name || '—');
   renderPre();
   setAccent(document.documentElement, S.brand.accent);
   $$('#sw [data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === String(S.brand.accent).toLowerCase()));
@@ -557,6 +576,7 @@ document.addEventListener('click', e => {
   if (t.dataset.acc) { S.brand.accent = t.dataset.acc; commit(); renderSw(); return; }
   if (t.dataset.m) { S.map.num = +t.dataset.m; commit(); renderMap(); renderLive(); return; }
   if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderVeto(); return; }
+  if (t.dataset.atk) { const m = S.maps[num(S.map.num) - 1]; m.atk = m.atk === t.dataset.atk ? '' : t.dataset.atk; commit(); return; }
   if (t.dataset.first) { S.veto.first = t.dataset.first; commit(); renderVeto(); return; }
   if (t.dataset.in !== undefined) { const m = num(t.dataset.in); S.pre.at = m ? Date.now() + m * 60000 : 0; commit(); return; }
   if (t.dataset.step) { const m = S.maps[num(S.map.num) - 1], f = t.dataset.step.toLowerCase(); m[f] = Math.max(0, num(m[f]) + num(t.dataset.d)); commit(); fillBound(); return; }
