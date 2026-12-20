@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRIZM Cast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#e3182f;--ink:#0b0b0d;--white:#f5f3ef}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;background:var(--ink);color:var(--white);font-family:'Barlow Condensed',sans-serif;display:grid;place-items:center;padding:32px;
+    background-image:repeating-linear-gradient(115deg,transparent 0 120px,rgba(227,24,47,.05) 120px 240px)}
+  main{width:min(720px,100%)}
+  .wm{font:400 clamp(72px,16vw,140px)/.9 Anton,sans-serif;letter-spacing:.01em}
+  .wm i{display:inline-block;width:.16em;height:.74em;background:var(--red);transform:skewX(-24deg);margin:0 .06em;vertical-align:baseline}
+  .sub{font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--red);margin:10px 0 40px;font-size:18px}
+  a.card{display:block;position:relative;background:#141417;border:1px solid #26262b;padding:22px 26px;margin-bottom:14px;text-decoration:none;color:inherit;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);transition:border-color .15s,background .15s}
+  a.card:hover{background:#1b1b1f;border-color:var(--red)}
+  a.card b{display:block;font:400 34px/1 Anton,sans-serif;text-transform:uppercase}
+  a.card span{display:block;margin-top:8px;font-size:18px;color:#a9a7a3;letter-spacing:.04em}
+  a.card.hot{background:var(--red);border-color:var(--red)} a.card.hot span{color:#fff;opacity:.85}
+  p.note{margin-top:28px;color:#8d8b87;font-size:17px;line-height:1.4}
+</style>
+</head>
+<body>
+<main>
+  <div class="wm">PR<i></i>ZM</div>
+  <div class="sub">Cast · Post-match</div>
+  <a class="card hot" href="control.html"><b>Régie</b><span>Le panneau de contrôle : scores, joueurs, MVP, choix de l'écran. Marche aussi sur téléphone.</span></a>
+  <a class="card" href="overlay.html"><b>Overlay</b><span>La page à mettre dans OBS (source navigateur 1920×1080). Fond transparent.</span></a>
+  <a class="card" href="overlay.html?preview=1&amp;screen=scoreboard"><b>Aperçu</b><span>L'overlay sur un faux fond de jeu, pour voir le rendu sans OBS.</span></a>
+  <p class="note">Ouvre l'overlay dans OBS, puis scanne le QR code affiché dessus avec ton téléphone pour lier la régie. Touche P sur l'overlay pour afficher ou cacher le QR.</p>
+</main>
+</body>
+</html>

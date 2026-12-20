@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PRIZM Cast · Régie post-match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="core.js"></script>
+<style>
+:root{--red:#e3182f;--red-d:#7d0c18;--bg:#0b0b0d;--panel:#141417;--panel2:#1b1b1f;--line:#2a2a30;--ink:#f5f3ef;--mute:#8d8c94;--ok:#35d07f;--warn:#f0b429}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;padding-bottom:40px}
+h1,h2,h3{margin:0}
+button,input,select{font:inherit;color:inherit}
+.wm{font-family:Anton,Impact,sans-serif;letter-spacing:.02em;display:inline-flex;align-items:flex-end;line-height:1}
+.wm i{display:inline-block;width:.2em;height:.86em;margin:0 .07em .02em;background:currentColor;transform:skewX(-24deg)}
+
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 16px;background:rgba(11,11,13,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wm{font-size:26px;color:var(--red)}
+header .t{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:#555}
+.pill.on i{background:var(--ok);box-shadow:0 0 0 4px rgba(53,208,127,.18)}
+.pill.on{color:var(--ink)}
+.pill.err i{background:var(--warn)}
+
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.col-l{position:sticky;top:72px}}
+.col{display:grid;gap:16px;min-width:0}
+
+.card{background:var(--panel);border:1px solid var(--line);padding:16px}
+.card h2{font:400 22px Anton,sans-serif;letter-spacing:.03em;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card h2::before{content:"";width:5px;height:20px;background:var(--red);transform:skewX(-18deg)}
+.card h2 small{margin-left:auto;font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+
+/* boutons d'écran */
+.screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 14px 12px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);transition:background .15s,border-color .15s}
+.sbtn:hover{border-color:#44444c}
+.sbtn b{font:400 24px/1.05 Anton,sans-serif;letter-spacing:.02em}
+.sbtn span{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.sbtn kbd{position:absolute;right:12px;top:10px;font:600 12px "Barlow Condensed",sans-serif;color:var(--mute);border:1px solid var(--line);padding:1px 6px}
+.sbtn.on{background:var(--red);border-color:var(--red)}
+.sbtn.on span,.sbtn.on kbd{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.4)}
+.sbtn.hide b{color:var(--mute)}
+.sbtn.hide.on{background:#2a2a30;border-color:#3a3a42}
+.sbtn.hide.on b{color:var(--ink)}
+.row-actions{display:flex;gap:10px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.btn:hover{border-color:#44444c}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn.grow{flex:1}
+
+/* aperçu */
+.pv{position:relative;width:100%;aspect-ratio:16/9;background:#000 repeating-conic-gradient(#1a1a1e 0 25%,#141417 0 50%) 0 0/24px 24px;overflow:hidden;border:1px solid var(--line)}
+.pv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pv.off iframe{display:none}
+.pv.off::after{content:"Aperçu masqué";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.pvbar{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--mute);font-size:13px}
+.pvbar .btn{padding:6px 10px;font-size:12px}
+
+/* formulaires */
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+label.f>span{font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+input[type=text],input[type=number],select{width:100%;min-width:0;padding:9px 10px;background:#0e0e11;border:1px solid var(--line);border-radius:0;outline:none}
+input:focus,select:focus{border-color:var(--red)}
+input[type=number]{font-variant-numeric:tabular-nums}
+.team{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start;padding:12px;background:var(--panel2);border:1px solid var(--line)}
+.team+.team{margin-top:10px}
+.drop{position:relative;width:84px;height:84px;border:1px dashed #44444c;display:grid;place-items:center;cursor:pointer;background:#0e0e11;overflow:hidden;text-align:center;font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.drop img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
+.drop.over{border-color:var(--red);background:#1a0a0d}
+.drop input{display:none}
+.drop .x{position:absolute;right:0;top:0;width:22px;height:22px;background:#000;border:0;cursor:pointer;color:var(--mute);display:none}
+.drop.has .x{display:block}
+.tlabel{font:400 18px Anton,sans-serif;letter-spacing:.03em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tlabel em{font-style:normal;font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.16em;color:var(--mute)}
+
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.score .vs{font:400 28px Anton,sans-serif;color:var(--mute);padding-bottom:6px}
+.score input{font:400 34px Anton,sans-serif;text-align:center;padding:6px}
+.result{margin-top:10px;padding:10px 12px;background:#0e0e11;border-left:4px solid var(--red);font:600 15px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.stepper{display:flex;gap:6px;margin-top:8px}
+.stepper .btn{padding:6px 10px;font-size:12px;flex:1}
+
+/* joueurs */
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;padding:9px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font:400 16px Anton,sans-serif;letter-spacing:.03em}
+.tab.on{background:var(--red);border-color:var(--red)}
+.plist{display:grid;gap:8px}
+.pl{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;padding:10px;background:var(--panel2);border:1px solid var(--line)}
+.pl .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pl .stats label.f>span{font-size:10px;letter-spacing:.1em}
+.pl .stats input{padding:7px 4px;text-align:center}
+.pl.mvp{border-color:var(--red)}
+.pl .tagmvp{display:none;font:400 13px Anton,sans-serif;color:var(--red);letter-spacing:.04em}
+.pl.mvp .tagmvp{display:inline}
+@media(max-width:560px){.pl .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.link-row{display:flex;gap:8px;align-items:end}
+.code{font:400 30px Anton,sans-serif;letter-spacing:.12em;color:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#000;padding:10px 16px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;transition:.2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <span class="wm">PR<i></i>ZM</span><span class="t">Régie post-match</span>
+  <div class="pill" id="pill"><i></i><span id="pillT">Hors ligne</span></div>
+</header>
+
+<main>
+  <div class="col col-l">
+    <section class="card">
+      <h2>Écrans <small>touches 1 à 4 · 0 · R</small></h2>
+      <div class="screens" id="screens">
+        <button class="sbtn" data-s="winner"><kbd>1</kbd><b>Vainqueur map</b><span>Nom + score de la map</span></button>
+        <button class="sbtn" data-s="scoreboard"><kbd>2</kbd><b>Scoreboard</b><span>10 joueurs · ACS · K/D</span></button>
+        <button class="sbtn" data-s="mvp"><kbd>3</kbd><b>MVP</b><span>Carte du meilleur joueur</span></button>
+        <button class="sbtn" data-s="series"><kbd>4</kbd><b>Vainqueur série</b><span>Fin du BO</span></button>
+        <button class="sbtn hide" data-s="none"><kbd>0</kbd><b>Masquer</b><span>Retour au jeu</span></button>
+        <button class="sbtn" id="replay"><kbd>R</kbd><b>Rejouer</b><span>Relance l'animation</span></button>
+      </div>
+      <p class="hint">D'un écran à l'autre, la transition PRIZM s'enchaîne toute seule. Depuis le jeu, l'écran entre avec sa propre animation.</p>
+    </section>
+
+    <section class="card">
+      <h2>Aperçu <small>overlay en direct</small></h2>
+      <div class="pv" id="pv"><iframe id="pvf" title="Aperçu de l'overlay" loading="lazy"></iframe></div>
+      <div class="pvbar"><button class="btn" id="pvToggle">Masquer l'aperçu</button><button class="btn" id="pvBg">Fond de jeu : oui</button></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>Map jouée</h2>
+      <div class="grid g3">
+        <label class="f"><span>Map n°</span><input type="number" min="1" max="5" data-k="map.num"></label>
+        <label class="f" style="grid-column:span 2"><span>Map</span><input type="text" list="maps" data-k="map.name" placeholder="Summit"></label>
+      </div>
+      <div class="score" style="margin-top:12px">
+        <label class="f"><span id="lbA">Équipe A</span><input type="number" min="0" data-k="map.a"></label>
+        <div class="vs">–</div>
+        <label class="f"><span id="lbB">Équipe B</span><input type="number" min="0" data-k="map.b"></label>
+      </div>
+      <div class="result" id="mapRes"></div>
+      <h3 style="font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px">Série</h3>
+      <div class="grid g3">
+        <label class="f"><span>Format</span><select data-k="series.format" data-num><option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option></select></label>
+        <label class="f"><span id="lbSA">Maps A</span><input type="number" min="0" max="3" data-k="series.a"></label>
+        <label class="f"><span id="lbSB">Maps B</span><input type="number" min="0" max="3" data-k="series.b"></label>
+      </div>
+      <div class="stepper"><button class="btn" id="addWin">+1 map au vainqueur</button><button class="btn" id="nextMap">Map suivante (remet 0-0)</button></div>
+      <div class="result" id="serRes"></div>
+    </section>
+
+    <section class="card">
+      <h2>Joueurs <small>agent · stats</small></h2>
+      <div class="tabs"><button class="tab on" data-t="A" id="tabA">Équipe A</button><button class="tab" data-t="B" id="tabB">Équipe B</button></div>
+      <div class="plist" id="plist"></div>
+      <div class="grid g2" style="margin-top:12px">
+        <label class="f"><span>MVP</span><select id="mvpSel"></select></label>
+      </div>
+      <p class="hint">En automatique, le MVP est le meilleur ACS de l'équipe qui gagne la map.</p>
+    </section>
+
+    <section class="card">
+      <h2>Équipes</h2>
+      <div id="teams"></div>
+      <p class="hint">Logo : PNG transparent conseillé. Sur l'écran vainqueur, il est affiché en silhouette noire.</p>
+    </section>
+
+    <section class="card">
+      <h2>Événement</h2>
+      <div class="grid g2">
+        <label class="f"><span>Nom de l'événement</span><input type="text" data-k="brand.event"></label>
+        <label class="f"><span>Phase</span><input type="text" data-k="brand.stage"></label>
+        <label class="f" style="grid-column:1/-1"><span>Slogan (bas du scoreboard)</span><input type="text" data-k="brand.tagline"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Liaison <small>téléphone ⇄ overlay</small></h2>
+      <div class="link-row">
+        <div style="flex:1"><div style="font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase">Code de salle</div><div class="code" id="roomCode">——</div></div>
+        <button class="btn" id="copyLink">Copier le lien de l'overlay</button>
+      </div>
+      <div class="link-row" style="margin-top:10px">
+        <label class="f" style="flex:1"><span>Rejoindre une autre salle</span><input type="text" id="roomIn" placeholder="ABC123" maxlength="12"></label>
+        <button class="btn" id="roomGo">Changer</button>
+      </div>
+      <p class="hint">Le code sert de clé : toute personne qui le connaît peut piloter ton overlay. Ne le montre pas en stream.</p>
+    </section>
+
+    <section class="card">
+      <h2>Sauvegarde</h2>
+      <div class="row-actions">
+        <button class="btn grow" id="exp">Exporter (.json)</button>
+        <label class="btn grow" style="cursor:pointer">Importer<input type="file" id="imp" accept="application/json" hidden></label>
+        <button class="btn grow" id="reset">Données d'exemple</button>
+      </div>
+    </section>
+  </div>
+</main>
+<datalist id="maps"></datalist>
+<datalist id="agents"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const qp = new URLSearchParams(location.search);
+let S = prizmLoad();
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let tab = 'A';
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+const getK = (o, k) => k.split('.').reduce((a, x) => a && a[x], o);
+function setK(o, k, v) { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, x) => a[x], o)[last] = v; }
+
+/* ---------- diffusion ---------- */
+let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state' && (e.data.state.ts || 0) > (S.ts || 0)) { S = prizmMerge(e.data.state); render(); } }; } catch (e) {}
+function commit(opts) {
+  S.ts = Date.now(); prizmSave(S);
+  if (bc) bc.postMessage({ type: 'state', state: S });
+  pushRemote();
+  if (!opts || !opts.quiet) renderLive();
+}
+
+/* ---------- liaison téléphone ---------- */
+let ROOM = cleanRoom(qp.get('room')) || cleanRoom(localStorage.getItem(ROOM_KEY)) || newRoom();
+try { localStorage.setItem(ROOM_KEY, ROOM); } catch (e) {}
+if (qp.get('room')) { const u = new URL(location.href); u.searchParams.delete('room'); try { history.replaceState(null, '', u); } catch (e) {} }
+let LNK = null, pushT = null; const sentLogo = new Set(); const logoCache = {};
+[S.teamA.logo, S.teamB.logo].forEach(d => { if (d) logoCache[logoId(d)] = d; });
+async function sendLogos(force) {
+  for (const t of [S.teamA, S.teamB]) { if (!t.logo) continue; const id = logoId(t.logo); if (!force && sentLogo.has(id)) continue; sentLogo.add(id); LNK.send('logo', { id, data: await shrinkLogo(t.logo) }); }
+}
+function pushRemote(force) {
+  if (!LNK || !LNK.ok || !(S.ts > 0)) return;
+  clearTimeout(pushT); pushT = setTimeout(async () => { await sendLogos(force); LNK.send('state', packState(S)); }, force ? 0 : 60);
+}
+function adopt(p) {
+  if (!p || !p.state || !p.state.teamA || (p.ts || 0) <= (S.ts || 0)) return;
+  const st = JSON.parse(JSON.stringify(p.state)); let need = false;
+  [['A', st.teamA], ['B', st.teamB]].forEach(([k, t]) => { const id = p.logos && p.logos[k]; if (!id) { t.logo = ''; return; } if (logoCache[id]) t.logo = logoCache[id]; else { need = true; t.logo = teamOf(S, k).logo || ''; } });
+  S = prizmMerge(st); prizmSave(S); if (bc) bc.postMessage({ type: 'state', state: S }); render();
+  if (need) LNK.send('hello', { need: 1 });
+}
+function connect() {
+  $('#roomCode').textContent = ROOM;
+  const pill = $('#pill'), pt = $('#pillT');
+  LNK = PrizmLink('control', ROOM, {
+    onState: adopt,
+    onLogo: p => { if (p && p.id && p.data) logoCache[p.id] = p.data; },
+    onHello: p => pushRemote(true),
+    onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay non connecté'; },
+    onStatus: st => { pill.classList.toggle('err', st === 'err' || st === 'off'); if (st === 'off') pt.textContent = 'Liaison indisponible'; else if (st === 'err') pt.textContent = 'Reconnexion…'; else if (st === 'wait') pt.textContent = 'Connexion…'; },
+    onReady: () => { LNK.send('hello', {}); pushRemote(true); }
+  });
+}
+
+/* ---------- rendu des formulaires ---------- */
+function fillBound() {
+  $$('[data-k]').forEach(el => { if (document.activeElement === el) return; const v = getK(S, el.dataset.k); el.value = v ?? ''; });
+}
+function renderTeams() {
+  $('#teams').innerHTML = ['A', 'B'].map(k => {
+    const t = teamOf(S, k);
+    return `<div class="team"><div class="drop${t.logo ? ' has' : ''}" data-drop="${k}">${t.logo ? `<img src="${t.logo}" alt="">` : 'Logo<br>déposer'}<input type="file" accept="image/*"><button class="x" title="Retirer le logo" data-unlogo="${k}">×</button></div>
+      <div><div class="tlabel">Équipe ${k} <em>${k === 'A' ? 'gauche' : 'droite'}</em></div>
+      <div class="grid g2"><label class="f" style="grid-column:1/-1"><span>Nom</span><input type="text" data-k="team${k}.name" maxlength="40"></label>
+      <label class="f"><span>Tag (3-5)</span><input type="text" data-k="team${k}.tag" maxlength="6"></label></div></div></div>`;
+  }).join('');
+  $$('.drop').forEach(d => {
+    const k = d.dataset.drop, inp = d.querySelector('input');
+    d.addEventListener('click', e => { if (e.target.closest('.x')) return; inp.click(); });
+    inp.addEventListener('change', () => inp.files[0] && readLogo(k, inp.files[0]));
+    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', () => d.classList.remove('over'));
+    d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readLogo(k, f); });
+  });
+  $$('[data-unlogo]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); teamOf(S, b.dataset.unlogo).logo = ''; commit(); renderTeams(); fillBound(); }));
+  fillBound();
+}
+function readLogo(k, f) {
+  const r = new FileReader();
+  r.onload = async () => { const d = await shrinkLogo(r.result); teamOf(S, k).logo = d; logoCache[logoId(d)] = d; commit(); renderTeams(); };
+  r.readAsDataURL(f);
+}
+function renderPlayers() {
+  const list = S.players[tab], mv = mvpRef(S);
+  $('#plist').innerHTML = list.map((p, i) => `<div class="pl${mv.k === tab && mv.i === i ? ' mvp' : ''}">
+    <label class="f"><span>Joueur ${i + 1} <b class="tagmvp">· MVP</b></span><input type="text" data-k="players.${tab}.${i}.name" maxlength="24"></label>
+    <label class="f"><span>Agent</span><input type="text" list="agents" data-k="players.${tab}.${i}.agent" placeholder="Jett"></label>
+    <div class="stats">
+      ${[['k', 'K'], ['d', 'D'], ['a', 'A'], ['acs', 'ACS'], ['fb', '1st B'], ['pl', 'Plant'], ['df', 'Defuse']].map(([f, l]) => `<label class="f"><span>${l}</span><input type="number" min="0" data-k="players.${tab}.${i}.${f}" data-num></label>`).join('')}
+    </div></div>`).join('');
+  fillBound();
+}
+function renderMvpSel() {
+  const sel = $('#mvpSel'); const cur = S.mvp || 'auto';
+  sel.innerHTML = `<option value="auto">Automatique (${esc(autoName())})</option>` + ['A', 'B'].map(k => `<optgroup label="${esc(teamOf(S, k).name)}">${S.players[k].map((p, i) => `<option value="${k}${i}">${esc(p.name || 'Joueur ' + (i + 1))} · ${esc(p.agent || '')}</option>`).join('')}</optgroup>`).join('');
+  sel.value = cur;
+}
+function autoName() { const s = Object.assign({}, S, { mvp: 'auto' }); const m = mvpRef(s); return S.players[m.k][m.i].name || ''; }
+function renderLive() {
+  // libellés et résultats calculés
+  const A = S.teamA.tag || S.teamA.name || 'A', B = S.teamB.tag || S.teamB.name || 'B';
+  $('#lbA').textContent = A; $('#lbB').textContent = B; $('#lbSA').textContent = 'Maps ' + A; $('#lbSB').textContent = 'Maps ' + B;
+  $('#tabA').textContent = S.teamA.name || 'Équipe A'; $('#tabB').textContent = S.teamB.name || 'Équipe B';
+  const w = teamOf(S, mapWinner(S));
+  $('#mapRes').textContent = num(S.map.a) === num(S.map.b) ? 'Égalité : renseigne le score final' : `Vainqueur de la map : ${w.name}`;
+  const need = Math.ceil(num(S.series.format) / 2), sa = num(S.series.a), sb = num(S.series.b);
+  $('#serRes').textContent = sa >= need || sb >= need ? `Série gagnée par ${teamOf(S, seriesWinner(S)).name} (${sa}-${sb})` : `Série en cours : ${sa}-${sb} (premier à ${need})`;
+  $$('.sbtn[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === S.screen));
+  $$('.pl').forEach((el, i) => { const m = mvpRef(S); el.classList.toggle('mvp', m.k === tab && m.i === i); });
+  renderMvpSel();
+}
+function render() { fillBound(); renderTeams(); renderPlayers(); renderLive(); }
+
+/* ---------- saisie ---------- */
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.k) return;
+  let v = el.value; if (el.type === 'number' || 'num' in el.dataset) v = v === '' ? '' : num(v);
+  if (/^team[AB]\.(tag)$/.test(el.dataset.k)) v = String(v).toUpperCase();
+  setK(S, el.dataset.k, v); commit();
+});
+$('#mvpSel').addEventListener('change', e => { S.mvp = e.target.value; commit(); });
+$$('.tab').forEach(t => t.addEventListener('click', () => { tab = t.dataset.t; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); renderPlayers(); renderLive(); }));
+function go(s) { S.screen = s; commit(); }
+$$('.sbtn[data-s]').forEach(b => b.addEventListener('click', () => go(b.dataset.s)));
+$('#replay').addEventListener('click', () => { S.replay = (S.replay || 0) + 1; commit(); });
+$('#addWin').addEventListener('click', () => { const k = mapWinner(S); if (k === 'A') S.series.a = num(S.series.a) + 1; else S.series.b = num(S.series.b) + 1; commit(); fillBound(); toast('+1 map pour ' + teamOf(S, k).name); });
+$('#nextMap').addEventListener('click', () => {
+  S.map.num = num(S.map.num) + 1; S.map.a = 0; S.map.b = 0; S.map.name = '';
+  ['A', 'B'].forEach(k => S.players[k].forEach(p => { p.k = p.d = p.a = p.acs = p.fb = p.pl = p.df = 0; }));
+  S.mvp = 'auto'; commit(); render(); toast('Map ' + S.map.num + ' prête');
+});
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  const m = { '1': 'winner', '2': 'scoreboard', '3': 'mvp', '4': 'series', '0': 'none' };
+  if (m[e.key]) { go(m[e.key]); e.preventDefault(); }
+  else if (e.key === 'r' || e.key === 'R') $('#replay').click();
+});
+
+/* ---------- liaison : boutons ---------- */
+$('#copyLink').addEventListener('click', async () => {
+  const u = new URL('overlay.html', location.href); u.search = '?room=' + ROOM;
+  try { await navigator.clipboard.writeText(u.href); toast('Lien copié'); } catch (e) { prompt('Lien de l\u2019overlay', u.href); }
+});
+$('#roomGo').addEventListener('click', () => {
+  const r = cleanRoom($('#roomIn').value); if (!r) return toast('Code invalide');
+  localStorage.setItem(ROOM_KEY, r); location.href = location.pathname + '?room=' + r;
+});
+
+/* ---------- sauvegarde ---------- */
+$('#exp').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prizm-postmatch.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#imp').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const s = JSON.parse(r.result); if (!s.teamA) throw 0; S = prizmMerge(s); commit(); render(); toast('Config importée'); } catch (_) { toast('Fichier invalide'); } };
+  r.readAsText(f); e.target.value = '';
+});
+$('#reset').addEventListener('click', () => { if (!confirm('Remplacer toutes les données par l\u2019exemple ?')) return; const scr = S.screen; S = structuredClone(DEFAULT_STATE); S.screen = scr; commit(); render(); });
+
+/* ---------- aperçu ---------- */
+const pv = $('#pv'), pvf = $('#pvf');
+let pvBg = localStorage.getItem('prizm.pvbg') !== '0', pvOn = localStorage.getItem('prizm.pvon') !== '0';
+function setPv() {
+  pv.classList.toggle('off', !pvOn);
+  $('#pvToggle').textContent = pvOn ? 'Masquer l\u2019aperçu' : 'Afficher l\u2019aperçu';
+  $('#pvBg').textContent = 'Fond de jeu : ' + (pvBg ? 'oui' : 'non');
+  const src = 'overlay.html?preview=1&embed=1' + (pvBg ? '' : '&clear=1');
+  if (pvOn && !pvf.src.endsWith(src)) pvf.src = src;
+  if (!pvOn) pvf.removeAttribute('src');
+}
+$('#pvToggle').addEventListener('click', () => { pvOn = !pvOn; localStorage.setItem('prizm.pvon', pvOn ? '1' : '0'); setPv(); });
+$('#pvBg').addEventListener('click', () => { pvBg = !pvBg; localStorage.setItem('prizm.pvbg', pvBg ? '1' : '0'); pvf.removeAttribute('src'); setPv(); });
+
+/* ---------- démarrage ---------- */
+$('#maps').innerHTML = MAP_NAMES.map(m => `<option value="${m}">`).join('');
+$('#agents').innerHTML = AGENT_NAMES.map(m => `<option value="${m}">`).join('');
+vapiLoad().then(() => {
+  if (VAPI.agents) $('#agents').innerHTML = Object.values(VAPI.agents).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
+  if (VAPI.maps) $('#maps').innerHTML = Object.values(VAPI.maps).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
+});
+render(); setPv(); connect();
+if (!S.ts) { S.ts = 1; prizmSave(S); }
+</script>
+</body>
+</html>
