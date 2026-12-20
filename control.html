@@ -279,17 +279,17 @@ details.set>div{padding:4px 0 16px}
       <div class="screens">
         <button class="sbtn" data-s="soon"><i class="ord">1</i><kbd>A</kbd><b>Attente</b><span>Compte à rebours</span></button>
         <button class="sbtn" data-s="casters"><i class="ord">2</i><kbd>C</kbd><b>Casters</b><span>Cadres webcam</span></button>
-        <button class="sbtn" data-s="intro"><i class="ord">3</i><kbd>P</kbd><b>Présentation</b><span>Les deux équipes</span></button>
-        <button class="sbtn" data-s="veto"><i class="ord">4</i><kbd>V</kbd><b>Veto des maps</b><span>Bans et picks</span></button>
+        <button class="sbtn" data-s="veto"><i class="ord">3</i><kbd>V</kbd><b>Veto des maps</b><span>Bans et picks</span></button>
+        <button class="sbtn" data-s="intro"><i class="ord">4</i><kbd>P</kbd><b>Présentation</b><span>Les deux équipes</span></button>
         <button class="sbtn" data-s="rosters"><i class="ord">5</i><kbd>L</kbd><b>Compositions</b><span>Les 10 joueurs</span></button>
         <button class="sbtn free" data-s="pause"><i class="ord">–</i><kbd>T</kbd><b>Pause technique</b><span>À tout moment</span></button>
       </div>
       <p class="grp">Après chaque map</p>
       <div class="screens">
         <button class="sbtn" data-s="winner"><i class="ord">6</i><kbd>1</kbd><b>Vainqueur map</b><span>Équipe et score</span></button>
-        <button class="sbtn" data-s="scoreboard"><i class="ord">7</i><kbd>2</kbd><b>Scoreboard</b><span>Les 10 joueurs</span></button>
-        <button class="sbtn" data-s="mvp"><i class="ord">8</i><kbd>3</kbd><b>MVP</b><span>Meilleur joueur</span></button>
-        <button class="sbtn" data-s="teamstats"><i class="ord">9</i><kbd>4</kbd><b>Stats d'équipes</b><span>Face à face</span></button>
+        <button class="sbtn" data-s="teamstats"><i class="ord">7</i><kbd>2</kbd><b>Stats d'équipes</b><span>Face à face</span></button>
+        <button class="sbtn" data-s="scoreboard"><i class="ord">8</i><kbd>3</kbd><b>Scoreboard</b><span>Les 10 joueurs</span></button>
+        <button class="sbtn" data-s="mvp"><i class="ord">9</i><kbd>4</kbd><b>MVP</b><span>Meilleur joueur</span></button>
         <button class="sbtn" data-s="leaders"><i class="ord">10</i><kbd>5</kbd><b>Meilleurs joueurs</b><span>Les 4 leaders</span></button>
       </div>
       <p class="grp">Fin de la série</p>
@@ -298,6 +298,7 @@ details.set>div{padding:4px 0 16px}
         <button class="sbtn" data-s="series"><i class="ord">12</i><kbd>7</kbd><b>Vainqueur série</b><span>Fin du BO</span></button>
         <button class="sbtn" data-s="next"><i class="ord">13</i><kbd>8</kbd><b>Match suivant</b><span>À suivre</span></button>
       </div>
+      <p class="hint" style="margin-top:0">En suivant les numéros, chaque écran s'enchaîne au suivant sans volet : le fond reste et le contenu change. Le volet ne passe que quand le fond change (5 → 6 et 10 → 11)</p>
       <div class="actions" style="margin-top:12px">
         <button class="btn game" data-s="none">Retour au jeu <span class="mute" style="font:500 13px var(--lab)">0</span></button>
         <button class="btn" id="replay">Rejouer</button>
@@ -739,7 +740,7 @@ addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || !$('#scan').hidden) return;
   // chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère
   const d = (e.code.match(/^(?:Digit|Numpad)(\d)$/) || [])[1];
-  const byDigit = { '1': 'winner', '2': 'scoreboard', '3': 'mvp', '4': 'teamstats', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
+  const byDigit = { '1': 'winner', '2': 'teamstats', '3': 'scoreboard', '4': 'mvp', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
   const byKey = { a: 'soon', p: 'intro', v: 'veto', l: 'rosters', c: 'casters', t: 'pause' };
   const k = String(e.key).toLowerCase(), target = d !== undefined ? byDigit[d] : byKey[k];
   if (target) { go(target); e.preventDefault(); }

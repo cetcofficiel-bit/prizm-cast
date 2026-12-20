@@ -4,17 +4,22 @@ Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie we
 
 Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipes, meilleurs joueurs, pause technique) posent l'image de cette map en fond, assombrie. Les autres (avant le match, résumé et vainqueur de série, match suivant) ont un fond au choix dans la régie (Réglages › Événement) : Prisme (faisceaux de lumière inclinés, par défaut), Tactique (grille et radar qui balaie), Typo (le nom de l'événement en très grand, qui défile), Agent (un agent au choix en grand), Line-up (sept agents en silhouette) ou Sobre. Tous gardent le logo PRIZM en filigrane et les trois traits d'accent du coin bas droit. Tant qu'un écran reste à l'antenne, le fond vit doucement : il dérive très lentement, un reflet le traverse toutes les dix secondes environ, de petites poussières montent le long de la pente, les traits du coin respirent et un trait court sur le filet du haut. Ces animations ne repartent pas de zéro quand on modifie une donnée dans la régie. L'équipe A est toujours en bleu, l'équipe B en rouge, et le vainqueur en vert. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, un volet de lamelles inclinées couvre l'écran, le logo PRIZM s'y écrit, puis le volet se rouvre sur l'écran suivant.
 
-Certains enchaînements ont leur propre transition, sans volet, parce que les deux écrans partagent quelque chose :
+Dans l'ordre de la régie (1 à 13), chaque écran s'enchaîne au suivant sans volet. Le volet ne passe que quand le fond change : entre les Compositions et le Vainqueur map (5 → 6, la partie se joue entre les deux) et entre les Meilleurs joueurs et le Résumé série (10 → 11).
 
 | De → vers | Ce qui se passe |
 |---|---|
-| Vainqueur map → Scoreboard | Le logo du vainqueur et le score montent à leur place dans le bandeau du scoreboard, le fond ne bouge pas, les cartes arrivent dessous |
-| Scoreboard → MVP | La caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
-| Scoreboard ⇄ Stats d'équipes | Le bandeau (logos, noms, score) et le fond restent immobiles, seul le contenu entre les deux change |
-| Présentation → Compositions | Les logos et les noms des équipes glissent jusqu'en tête de leur colonne de joueurs |
-| Résumé série → Vainqueur série | Les maps se replient sur la diagonale du centre, les portes du vainqueur se ferment dessus, puis l'animation de victoire les rouvre |
+| 1 Attente → 2 Casters | Le fond reste, le contenu change, les deux trous des webcams s'ouvrent depuis leur centre |
+| 2 Casters → 3 Veto | Les trous des webcams se referment sur leur centre pendant que les maps du veto arrivent |
+| 3 Veto → 4 Présentation | Le fond reste, le contenu change |
+| 4 Présentation → 5 Compositions | Les logos et les noms des équipes glissent jusqu'en tête de leur colonne de joueurs |
+| 6 Vainqueur map → 7 Stats d'équipes | Le logo du vainqueur et le score montent à leur place dans le bandeau, le fond ne bouge pas, les lignes de stats arrivent dessous |
+| 7 Stats d'équipes → 8 Scoreboard | Le bandeau (logos, noms, score) et le fond restent immobiles, seul le contenu entre les deux change |
+| 8 Scoreboard → 9 MVP | La caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
+| 9 MVP → 10 Meilleurs joueurs | Le portrait du MVP rétrécit et se pose exactement sur sa carte de leader, les autres cartes s'ouvrent autour. Si le MVP n'est leader d'aucune catégorie, le fond reste et le contenu change |
+| 11 Résumé série → 12 Vainqueur série | Les maps se replient sur la diagonale du centre, les portes du vainqueur se ferment dessus, puis l'animation de victoire les rouvre |
+| 12 Vainqueur série → 13 Match suivant | Le fond reste, le contenu change |
 
-Si on change d'écran pendant une de ces transitions, elle s'arrête proprement et le volet habituel prend le relais.
+Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deux écrans au fond PRIZM) s'enchaînent aussi sans volet, fond immobile. Vainqueur map → Scoreboard et Scoreboard → Stats d'équipes gardent leur transition. Si on change d'écran pendant une de ces transitions, elle s'arrête proprement et le volet habituel prend le relais.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -29,16 +34,16 @@ Si on change d'écran pendant une de ces transitions, elle s'arrête proprement 
 | --- | --- | --- |
 | **Avant le match** | | |
 | `A` | Attente | « STARTING SOON », compte à rebours jusqu'à l'heure de début, les deux équipes |
-| `P` | Présentation | Les deux logos sur des dalles inclinées face à face, les noms, la phase et le format |
-| `V` | Veto des maps | Les 7 étapes du veto dans l'ordre, avec le logo de l'équipe : bans en gris barrés d'une croix rouge, picks et decider en couleur avec le numéro de map |
-| `L` | Compositions | Les 5 joueurs de chaque équipe avec l'icône de leur agent |
 | `C` | Casters | Deux cadres 16:9 transparents pour les webcams, nom et réseau sous chacun |
+| `V` | Veto des maps | Les 7 étapes du veto dans l'ordre, avec le logo de l'équipe : bans en gris barrés d'une croix rouge, picks et decider en couleur avec le numéro de map |
+| `P` | Présentation | Les deux logos sur des dalles inclinées face à face, les noms, la phase et le format |
+| `L` | Compositions | Les 5 joueurs de chaque équipe avec l'icône de leur agent |
 | `T` | Pause technique | « TECHNICAL PAUSE », ton message, la map et le score en cours |
 | **Après la map** | | |
 | `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
-| `2` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
-| `3` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, puis ADR et headshots si on les a, sinon plants et defuses). Lancé depuis le scoreboard, il a sa propre transition : la caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
-| `4` | Stats d'équipes | Manches gagnées en attaque et en défense, pistols, first bloods, ratio K/D, ACS moyen, puis le meilleur joueur de chaque équipe. Les trois premières lignes n'apparaissent que si la mi-temps, le côté de départ et les pistols sont saisis dans la régie |
+| `2` | Stats d'équipes | Manches gagnées en attaque et en défense, pistols, first bloods, ratio K/D, ACS moyen, puis le meilleur joueur de chaque équipe. Les trois premières lignes n'apparaissent que si la mi-temps, le côté de départ et les pistols sont saisis dans la régie |
+| `3` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
+| `4` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, puis ADR et headshots si on les a, sinon plants et defuses). Lancé depuis le scoreboard, il a sa propre transition : la caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
 | `5` | Meilleurs joueurs | 4 cartes : le plus de kills, le meilleur ACS, le plus de first bloods, le plus d'assists |
 | `6` | Résumé série | Une carte par map de la série : image, score, qui l'a choisie, map à venir |
 | `7` | Vainqueur série | Une vraie célébration : un faisceau se charge sur la diagonale, flash, deux portes s'ouvrent, le logo du vainqueur s'écrase au centre (onde de choc, éclats, l'écran tremble), puis son nom, le score de la série et le résultat de chaque map. Tant qu'il reste à l'antenne : confettis aux couleurs du vainqueur, rayons qui tournent lentement, reflet sur le nom |
@@ -68,7 +73,7 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 Sur téléphone et tablette, la régie n'est plus une longue liste : une barre en bas donne cinq onglets (Écrans, Avant, Match, Joueurs, Réglages) et n'affiche qu'une section à la fois. Au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. Sur ordinateur, tout reste sur une page en deux colonnes.
 
-- **À l'écran** (onglet Écrans) : les écrans numérotés dans l'ordre de la soirée. Avant le match : 1 Attente, 2 Casters, 3 Présentation, 4 Veto, 5 Compositions (la pause technique, sans numéro, se lance à tout moment). Après chaque map : 6 Vainqueur map, 7 Scoreboard, 8 MVP, 9 Stats d'équipes, 10 Meilleurs joueurs. Fin de la série : 11 Résumé, 12 Vainqueur série, 13 Match suivant. Sur ordinateur, la petite touche en haut à droite de chaque bouton est son raccourci clavier.
+- **À l'écran** (onglet Écrans) : les écrans numérotés dans l'ordre de la soirée. Avant le match : 1 Attente, 2 Casters, 3 Veto, 4 Présentation, 5 Compositions (la pause technique, sans numéro, se lance à tout moment). Après chaque map : 6 Vainqueur map, 7 Stats d'équipes, 8 Scoreboard, 9 MVP, 10 Meilleurs joueurs. Fin de la série : 11 Résumé, 12 Vainqueur série, 13 Match suivant. Dans cet ordre, chaque écran a sa transition vers le suivant (voir plus haut). Sur ordinateur, la petite touche en haut à droite de chaque bouton est son raccourci clavier.
 - **Avant le match** (repliable une fois la partie lancée) : l'heure de début ou un raccourci « dans 5, 10, 15 min » pour le compte à rebours ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; les deux casters ; le message de pause.
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.

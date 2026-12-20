@@ -888,14 +888,69 @@ const mapsToSeries = (o, E) => {
   return tl;
 };
 
+/* MVP → Meilleurs joueurs : le portrait du MVP rétrécit jusqu'à sa carte de leader (même recadrage, il s'y pose exactement) */
+const mvpLeaderIdx = () => { const mv = mvpRef(S), p = S.players[mv.k][mv.i]; return LD_CATS.findIndex(([, f]) => leader(S, f).p === p); };
+const mvpToLeaders = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline(), i = mvpLeaderIdx(), card = $$(n, '.ld-card')[i], ag = $(o, '.mv-art .ag'), tg = card && $(card, '.ag');
+  TX.under(o, n, KEEP_CHR);
+  if (tg) tg.classList.add('tz-hide');
+  const M = .2, land = 1;
+  if (ag && tg) {
+    // portrait du MVP posé à 2250 px de large en (-470, -105), celui du leader à 1100 px en (-343, -24) : même image, autre échelle
+    const k = SCREEN.getBoundingClientRect().width / 1920 || 1, s = 1100 / 2250, A = ag.getBoundingClientRect(), B = tg.getBoundingClientRect();
+    const dx = (B.left - A.left) / k + (-343 + 470 * s), dy = (B.top - A.top) / k + (-24 + 105 * s);
+    const cl = (-343 + 470 * s) / -s, cr = 1244 - cl - 414 / s;
+    // le cadre du portrait (1110 px, débordement caché) s'efface : le portrait garde seul sa découpe et peut sortir du cadre
+    tl.set($(o, '.mv-art'), { clipPath: 'none', overflow: 'visible' }, 0)
+      .fromTo(ag, { clipPath: `inset(0px ${MVP_SPEC.w - 1110}px 0px 0px)` }, { clipPath: `inset(0px ${cr.toFixed(1)}px 0px ${cl.toFixed(1)}px)`, duration: .5, ease: 'power2.inOut' }, .05)
+      .to(ag, { x: `+=${dx}`, y: `+=${dy}`, scale: s, transformOrigin: '0 0', duration: land - .05, ease: 'power3.inOut' }, .05)
+      .call(() => tg.classList.remove('tz-hide'), null, land)
+      .to(ag, { autoAlpha: 0, duration: .15, ease: 'none' }, land);
+  }
+  tl.to($$(o, '.mv-r > *, .chr-tr'), { autoAlpha: 0, x: 32, duration: .25, ease: OUT, stagger: .03 }, 0)
+    .to($$(o, '.mv-fade, .mv-top'), { autoAlpha: 0, duration: .35, ease: OUT }, .05);
+  tl.call(() => {
+    n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
+    // la carte du MVP s'ouvre sous le portrait juste avant qu'il s'y pose, son texte arrive avec lui
+    const t = E.start(n, { hold: { i, at: land - M - .19 } });
+    tl.call(() => { TX.show(KEEP_CHR.flatMap(sel => $$(n, sel))); E.drop(); }, null, Math.max(tl.time() + t.duration(), land + .2));
+  }, null, M);
+  return tl;
+};
+
+/* Même fond : quand les deux écrans ont exactement le même fond (celui de la map, ou celui de PRIZM), le fond et le cadre
+   ne bougent pas ; l'ancien contenu sort comme d'habitude, le nouveau entre. Les trous des webcams s'ouvrent ou se ferment */
+const MAP_BG = new Set(['winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'pause']);
+const sameBg = (a, b) => MAP_BG.has(a) === MAP_BG.has(b);
+const fondRun = (o, E) => {
+  const n = E.mount(), tl = gsap.timeline(), from = o.dataset.s, to = n.dataset.s, M = .24;
+  TX.under(o, n, KEEP_CHR);
+  const out = SCREENS[from].out(o);
+  out.getTweensOf($$(o, '.chr, .bx-win, .bx-in, .bx-e1, .bx-e2')).forEach(t => t.kill());
+  tl.add(out, 0).to($(o, '.chr-tr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0);
+  const holes = (bg, a, b, d) => { const h = { p: a }; bg.style.clipPath = camHoles(a);
+    TX.extra.push(gsap.to(h, { p: b, duration: d, ease: 'power3.inOut', onUpdate: () => { bg.style.clipPath = camHoles(h.p); }, onComplete: () => { bg.style.clipPath = b ? camHoles() : ''; } })); };
+  tl.call(() => {
+    n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
+    if (to === 'casters') holes($(n, '.bgx'), 0, 1, .8);
+    else if (from === 'casters') holes($(n, '.bgx'), 1, 0, .6);
+    const t = E.start(n);
+    tl.call(() => { TX.show(KEEP_CHR.flatMap(sel => $$(n, sel))); E.drop(); }, null, tl.time() + t.duration());
+  }, null, M);
+  return tl;
+};
+
 const TRANS = [
   { from: 'scoreboard', to: 'mvp', can: o => !!$(o, '.card.mvp'), run: (o, E) => ZOOM.run(o, E) },
   { from: 'scoreboard', to: 'teamstats', still: true, run: keepRun },
   { from: 'teamstats', to: 'scoreboard', still: true, run: keepRun },
   { from: 'winner', to: 'scoreboard', still: true, run: winToBoard },
+  { from: 'winner', to: 'teamstats', still: true, run: winToBoard },
+  { from: 'mvp', to: 'leaders', still: true, can: () => mvpLeaderIdx() >= 0, run: mvpToLeaders },
   { from: 'intro', to: 'rosters', still: true, run: introToRosters },
   { from: 'maps', to: 'series', still: true, can: () => !!seriesWinner(S), run: mapsToSeries }
 ];
+const FOND = { still: true, run: fondRun };
 
 /* ================= ÉCRANS ================= */
 const SCREENS = {};
@@ -1290,10 +1345,12 @@ SCREENS.leaders = {
     const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
     fadeUp(c, $(r, '.ld-head .kick'), 0, { y: 12 });
     riseChars(c, $(r, '.ld-title'), .06);
+    // hold : une carte qui attend (transition depuis le MVP, son portrait arrive d'ailleurs)
+    const H = o && o.hold;
     $$(r, '.ld-card').forEach((cd, i) => {
-      const at = .2 + i * .08, ag = $(cd, '.ag');
+      const held = H && H.i === i, at = held ? H.at : .2 + i * .08, ag = $(cd, '.ag');
       c.fromTo(cd, { clipPath: cutClip0(414, 600) }, { clipPath: cutClip(414, 600), duration: .75, ease: IN }, at);
-      if (ag) c.fromTo(ag, { y: 56 }, { y: 0, duration: 1, ease: IN }, at);
+      if (ag && !held) c.fromTo(ag, { y: 56 }, { y: 0, duration: 1, ease: IN }, at);
       fadeUp(c, $$(cd, '.ld-k,.ld-v,.ld-n,.ld-t'), at + .24, { y: 12, d: .5, s: .04 });
       countUp(c, $(cd, '.ld-v'), at + .28, .7);
     });
@@ -1590,7 +1647,8 @@ SCREENS.rosters = {
 /* ---------- Casters : deux cadres 16:9 transparents pour les webcams, noms dessous ----------
    Dans OBS, placer chaque caméra SOUS la source navigateur : 800×450 en x 120, y 332 et en x 1000, y 332 */
 const CAMS = [[120, 332], [1000, 332]], CAM_W = 800, CAM_H = 450;
-const camHoles = () => `path(evenodd,"M0 0H1920V1080H0Z${CAMS.map(([x, y]) => `M${x} ${y}h${CAM_W}v${CAM_H}h-${CAM_W}Z`).join('')}")`;
+const camHoles = (p = 1) => `path(evenodd,"M0 0H1920V1080H0Z${CAMS.map(([x, y]) => { const w = CAM_W * p, h = CAM_H * p;
+  return `M${(x + (CAM_W - w) / 2).toFixed(1)} ${(y + (CAM_H - h) / 2).toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h-${w.toFixed(1)}Z`; }).join('')}")`;
 SCREENS.casters = {
   assets: () => [],
   build(r) {
@@ -1696,14 +1754,14 @@ const ENGINE = {
     const old = [...SCREEN.children];
     // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
     const tr = !ONPHONE && !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
-      && TRANS.find(t => t.from === old[0].dataset.s && t.to === name && (!t.can || t.can(old[0])));
+      && (TRANS.find(t => t.from === old[0].dataset.s && t.to === name && (!t.can || t.can(old[0]))) || (sameBg(old[0].dataset.s, name) && FOND));
     this.kill(); this.cur = name; this.dirty = false;
     if (tr) {
       const o = old[0];
       this.custom = true;
       this.stgTl = tr.run(o, {
         mount: () => this.mount(name),
-        start: n => { const t = SCREENS[name].in(n, { cut: true, still: !!tr.still }); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return t; },
+        start: (n, x) => { const t = SCREENS[name].in(n, Object.assign({ cut: true, still: !!tr.still }, x)); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return t; },
         drop: () => drop(o)
       });
       this.stgTl.eventCallback('onComplete', () => { this.custom = false; if (this.dirty) { this.dirty = false; this.refresh(); } });
