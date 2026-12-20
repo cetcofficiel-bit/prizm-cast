@@ -46,20 +46,24 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .grp{font-size:14px;color:var(--t3);margin:0 0 8px}
 .grp+.screens{margin-bottom:16px}
 .screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.sbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:68px;padding:10px 14px;background:var(--p2);border:1px solid var(--line);text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.sbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:68px;padding:10px 14px 10px 54px;background:var(--p2);border:1px solid var(--line);text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
 .sbtn b{font:700 22px/1.05 var(--disp)}
 .sbtn span{font-size:13px;color:var(--t3)}
-.sbtn kbd{position:absolute;right:10px;top:8px;font:500 12px var(--lab);color:var(--t3)}
+.sbtn kbd{position:absolute;right:10px;top:8px;min-width:20px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;font:600 12px/16px var(--lab);text-align:center;color:var(--t3)}
+.sbtn .ord{position:absolute;left:0;top:0;bottom:0;width:44px;display:grid;place-items:center;font:700 28px/1 var(--disp);font-style:normal;color:var(--t2);border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sbtn.free .ord{color:var(--t3)}
+.sbtn.on .ord{color:var(--on-acc);border-right-color:rgba(255,255,255,.35)}
 .sbtn:hover{background:var(--p3)}
 .sbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .sbtn.on span,.sbtn.on kbd{color:var(--on-acc);opacity:.8}
+.sbtn.on kbd{border-color:rgba(255,255,255,.5)}
 .actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;background:var(--p2);border:1px solid var(--line);font:600 15px var(--lab)}
 .btn:hover{background:var(--p3)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .btn.game{font:700 20px var(--disp)}
 .btn.game.on{background:var(--p3);border-color:var(--t3)}
-@media (pointer:coarse){.sbtn kbd,.card>h2 small.kb{display:none}}
+@media (pointer:coarse){.sbtn kbd{display:none}}
 
 /* aperçu */
 .pv{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border:1px solid var(--line)}
@@ -68,6 +72,7 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-temp
 .pv.off::after{content:"Aperçu masqué";position:absolute;inset:0;display:grid;place-items:center;padding:0 24px;text-align:center;color:var(--t3);font-size:14px}
 .pv.off.phone::after{content:"Aperçu coupé par défaut sur téléphone pour garder la régie légère. L'overlay dans OBS n'est pas concerné"}
 .pvbar{display:flex;gap:8px;margin-top:8px}
+.pv-open{width:100%;text-decoration:none;color:var(--t1)}
 .pvbar .btn{min-height:36px;font-size:14px}
 
 /* champs */
@@ -269,29 +274,29 @@ details.set>div{padding:4px 0 16px}
 <main>
   <div class="col col-l">
     <section class="card" data-tab="ecrans">
-      <h2>À l'écran <small class="kb">raccourcis clavier sur chaque bouton</small></h2>
+      <h2>À l'écran <small>dans l'ordre de la soirée</small></h2>
       <p class="grp">Avant le match</p>
       <div class="screens">
-        <button class="sbtn" data-s="soon"><kbd>A</kbd><b>Attente</b><span>Compte à rebours</span></button>
-        <button class="sbtn" data-s="intro"><kbd>P</kbd><b>Présentation</b><span>Les deux équipes</span></button>
-        <button class="sbtn" data-s="veto"><kbd>V</kbd><b>Veto des maps</b><span>Bans et picks</span></button>
-        <button class="sbtn" data-s="rosters"><kbd>L</kbd><b>Compositions</b><span>Les 10 joueurs</span></button>
-        <button class="sbtn" data-s="casters"><kbd>C</kbd><b>Casters</b><span>Cadres webcam</span></button>
-        <button class="sbtn" data-s="pause"><kbd>T</kbd><b>Pause technique</b><span>Pendant la map</span></button>
+        <button class="sbtn" data-s="soon"><i class="ord">1</i><kbd>A</kbd><b>Attente</b><span>Compte à rebours</span></button>
+        <button class="sbtn" data-s="casters"><i class="ord">2</i><kbd>C</kbd><b>Casters</b><span>Cadres webcam</span></button>
+        <button class="sbtn" data-s="intro"><i class="ord">3</i><kbd>P</kbd><b>Présentation</b><span>Les deux équipes</span></button>
+        <button class="sbtn" data-s="veto"><i class="ord">4</i><kbd>V</kbd><b>Veto des maps</b><span>Bans et picks</span></button>
+        <button class="sbtn" data-s="rosters"><i class="ord">5</i><kbd>L</kbd><b>Compositions</b><span>Les 10 joueurs</span></button>
+        <button class="sbtn free" data-s="pause"><i class="ord">–</i><kbd>T</kbd><b>Pause technique</b><span>À tout moment</span></button>
       </div>
-      <p class="grp">Après la map</p>
+      <p class="grp">Après chaque map</p>
       <div class="screens">
-        <button class="sbtn" data-s="winner"><kbd>1</kbd><b>Vainqueur map</b><span>Équipe et score</span></button>
-        <button class="sbtn" data-s="scoreboard"><kbd>2</kbd><b>Scoreboard</b><span>Les 10 joueurs</span></button>
-        <button class="sbtn" data-s="mvp"><kbd>3</kbd><b>MVP</b><span>Meilleur joueur</span></button>
-        <button class="sbtn" data-s="teamstats"><kbd>4</kbd><b>Stats d'équipes</b><span>Face à face</span></button>
-        <button class="sbtn" data-s="leaders"><kbd>5</kbd><b>Meilleurs joueurs</b><span>Les 4 leaders</span></button>
+        <button class="sbtn" data-s="winner"><i class="ord">6</i><kbd>1</kbd><b>Vainqueur map</b><span>Équipe et score</span></button>
+        <button class="sbtn" data-s="scoreboard"><i class="ord">7</i><kbd>2</kbd><b>Scoreboard</b><span>Les 10 joueurs</span></button>
+        <button class="sbtn" data-s="mvp"><i class="ord">8</i><kbd>3</kbd><b>MVP</b><span>Meilleur joueur</span></button>
+        <button class="sbtn" data-s="teamstats"><i class="ord">9</i><kbd>4</kbd><b>Stats d'équipes</b><span>Face à face</span></button>
+        <button class="sbtn" data-s="leaders"><i class="ord">10</i><kbd>5</kbd><b>Meilleurs joueurs</b><span>Les 4 leaders</span></button>
       </div>
-      <p class="grp">Série</p>
+      <p class="grp">Fin de la série</p>
       <div class="screens">
-        <button class="sbtn" data-s="maps"><kbd>6</kbd><b>Résumé série</b><span>Toutes les maps</span></button>
-        <button class="sbtn" data-s="series"><kbd>7</kbd><b>Vainqueur série</b><span>Fin du BO</span></button>
-        <button class="sbtn" data-s="next"><kbd>8</kbd><b>Match suivant</b><span>À suivre</span></button>
+        <button class="sbtn" data-s="maps"><i class="ord">11</i><kbd>6</kbd><b>Résumé série</b><span>Toutes les maps</span></button>
+        <button class="sbtn" data-s="series"><i class="ord">12</i><kbd>7</kbd><b>Vainqueur série</b><span>Fin du BO</span></button>
+        <button class="sbtn" data-s="next"><i class="ord">13</i><kbd>8</kbd><b>Match suivant</b><span>À suivre</span></button>
       </div>
       <div class="actions" style="margin-top:12px">
         <button class="btn game" data-s="none">Retour au jeu <span class="mute" style="font:500 13px var(--lab)">0</span></button>
@@ -763,12 +768,21 @@ $('#imp').addEventListener('change', e => {
 });
 $('#reset').addEventListener('click', () => { if (!confirm('Remplacer toutes les données par l\u2019exemple ?')) return; const scr = S.screen; S = prizmMerge(structuredClone(DEFAULT_STATE)); S.screen = scr; commit(); render(); });
 
-/* ---------- aperçu : l'overlay complet, en demi-résolution ; coupé par défaut sur téléphone ---------- */
+/* ---------- aperçu : l'overlay complet, en demi-résolution.
+   Sur téléphone et tablette, jamais dans la page : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent
+   est survenu »), et l'overlay animé (images en grand, deux écrans pendant les transitions) suffit à le faire déborder.
+   L'aperçu s'ouvre alors dans un onglet à part : s'il plante, la régie continue. ---------- */
 const pv = $('#pv'), pvf = $('#pvf');
 const PHONE = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+if (PHONE) {
+  pv.remove(); $('#pvCard .pvbar').remove();
+  $('#pvCard').insertAdjacentHTML('beforeend', `<a class="btn pv-open" href="overlay.html?preview=1&lite=1" target="_blank" rel="noopener">Ouvrir l’aperçu dans un nouvel onglet</a>
+    <p class="hint">Sur téléphone, l’aperçu ne tourne pas dans la régie : l’overlay animé est trop lourd pour le navigateur du téléphone. Dans son propre onglet, il suit la régie en direct, et s’il plante, la régie, elle, ne bouge pas</p>`);
+}
 const pvStored = localStorage.getItem('prizm.pvon.v3');
 let pvBg = localStorage.getItem('prizm.pvbg') !== '0', pvOn = pvStored === null ? !PHONE : pvStored !== '0';
 function setPv() {
+  if (PHONE) return;
   pv.classList.toggle('off', !pvOn); pv.classList.toggle('phone', PHONE);
   $('#pvToggle').textContent = pvOn ? 'Masquer' : 'Afficher';
   $('#pvBg').textContent = 'Fond de jeu : ' + (pvBg ? 'oui' : 'non');
@@ -776,8 +790,8 @@ function setPv() {
   if (pvOn && !pvf.src.endsWith(src)) pvf.src = src;
   if (!pvOn) pvf.removeAttribute('src');
 }
-$('#pvToggle').addEventListener('click', () => { pvOn = !pvOn; localStorage.setItem('prizm.pvon.v3', pvOn ? '1' : '0'); setPv(); });
-$('#pvBg').addEventListener('click', () => { pvBg = !pvBg; localStorage.setItem('prizm.pvbg', pvBg ? '1' : '0'); pvf.removeAttribute('src'); setPv(); });
+if (!PHONE) $('#pvToggle').addEventListener('click', () => { pvOn = !pvOn; localStorage.setItem('prizm.pvon.v3', pvOn ? '1' : '0'); setPv(); });
+if (!PHONE) $('#pvBg').addEventListener('click', () => { pvBg = !pvBg; localStorage.setItem('prizm.pvbg', pvBg ? '1' : '0'); pvf.removeAttribute('src'); setPv(); });
 // sur téléphone, l'aperçu passe en bas de page
 if (PHONE) document.querySelector('main > .col:last-child').appendChild($('#pvCard'));
 

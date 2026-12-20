@@ -68,7 +68,7 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 Sur téléphone et tablette, la régie n'est plus une longue liste : une barre en bas donne cinq onglets (Écrans, Avant, Match, Joueurs, Réglages) et n'affiche qu'une section à la fois. Au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. Sur ordinateur, tout reste sur une page en deux colonnes.
 
-- **À l'écran** (onglet Écrans) : les écrans dans l'ordre de la soirée : avant le match, après la map, série, et l'aperçu.
+- **À l'écran** (onglet Écrans) : les écrans numérotés dans l'ordre de la soirée. Avant le match : 1 Attente, 2 Casters, 3 Présentation, 4 Veto, 5 Compositions (la pause technique, sans numéro, se lance à tout moment). Après chaque map : 6 Vainqueur map, 7 Scoreboard, 8 MVP, 9 Stats d'équipes, 10 Meilleurs joueurs. Fin de la série : 11 Résumé, 12 Vainqueur série, 13 Match suivant. Sur ordinateur, la petite touche en haut à droite de chaque bouton est son raccourci clavier.
 - **Avant le match** (repliable une fois la partie lancée) : l'heure de début ou un raccourci « dans 5, 10, 15 min » pour le compte à rebours ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; les deux casters ; le message de pause.
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
@@ -100,7 +100,7 @@ L'overlay marche aussi en local (double-clic sur le fichier), mais la liaison av
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
-Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution ; sur téléphone il reste coupé par défaut (bouton « Afficher »).
+Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution sur ordinateur. **Sur téléphone et tablette, la régie ne fait jamais tourner l'overlay** : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent est survenu »), et l'overlay animé y suffisait. Le bouton « Ouvrir l'aperçu dans un nouvel onglet » l'ouvre à part, en mode léger (images au tiers, sans animations d'ambiance ni transitions à deux écrans) : il suit la régie en direct, et s'il plante, la régie continue.
 
 ## Options d'URL de l'overlay
 

@@ -542,8 +542,10 @@ function fit(el, max, big, small, vertical) {
    Chacune est décodée une seule fois, une à la fois, recadrée à la taille où elle est affichée, puis libérée.
    Les écrans copient ces petits canvas, et les canvas d'un écran retiré sont vidés tout de suite
    (Safari sur iPhone plante quand la mémoire des canvas s'accumule). */
-const LITE = qp.has('embed') || qp.has('lite');   // aperçu dans la régie : demi-résolution
-const RES = LITE ? .5 : 1;
+// sur téléphone (aperçu ouvert depuis la régie) : images au tiers, pas d'animations d'ambiance ni de transitions à deux écrans
+const ONPHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const LITE = ONPHONE || qp.has('embed') || qp.has('lite');   // aperçu dans la régie : demi-résolution
+const RES = ONPHONE ? .35 : LITE ? .5 : 1;
 const CROPS = new Map(), CDONE = new Set();
 let imgQ = Promise.resolve();
 const loadImg = url => new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = url; });
@@ -572,7 +574,7 @@ function getCrop(url, s) {
     img.src = ''; CDONE.add(key); return c;
   }).catch(() => null);
   CROPS.set(key, p);
-  while (CROPS.size > 36) { const [k0, v0] = CROPS.entries().next().value; CROPS.delete(k0); CDONE.delete(k0); v0.then(c => { if (c) c.width = c.height = 0; }); }
+  while (CROPS.size > (ONPHONE ? 10 : 36)) { const [k0, v0] = CROPS.entries().next().value; CROPS.delete(k0); CDONE.delete(k0); v0.then(c => { if (c) c.width = c.height = 0; }); }
   return p;
 }
 /* balise canvas qui sera remplie par paint() */
@@ -1636,6 +1638,7 @@ SCREENS.maps.assets = () => { const L = mpLayout(); return [].concat(S.maps.slic
    Toutes calées sur une horloge commune : un écran remonté (donnée modifiée dans la régie) reprend au même point, sans saut. */
 const AMB0 = performance.now();
 function ambient(r) {
+  if (ONPHONE) return [];
   const T = (performance.now() - AMB0) / 1000, out = [];
   const go = (t, off) => { t.totalTime(Math.max(0, T + (off || 0))); out.push(t); };
   const dr = $(r, '.bx-dr');
@@ -1692,7 +1695,7 @@ const ENGINE = {
     if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children];
     // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
-    const tr = !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
+    const tr = !ONPHONE && !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
       && TRANS.find(t => t.from === old[0].dataset.s && t.to === name && (!t.can || t.can(old[0])));
     this.kill(); this.cur = name; this.dirty = false;
     if (tr) {
