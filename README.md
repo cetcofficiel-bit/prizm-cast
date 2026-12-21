@@ -27,6 +27,8 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `overlay.html` | L'overlay à mettre dans OBS (fond transparent) |
 | `control.html` | La régie (PC ou téléphone) |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
+| `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
+| `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 
 ## Les écrans
 
@@ -49,7 +51,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `7` | Vainqueur série | Une vraie célébration : un faisceau se charge sur la diagonale, flash, deux portes s'ouvrent, le logo du vainqueur s'écrase au centre (onde de choc, éclats, l'écran tremble), puis son nom, le score de la série et le résultat de chaque map. Tant qu'il reste à l'antenne : confettis aux couleurs du vainqueur, rayons qui tournent lentement, reflet sur le nom |
 | `8` | Match suivant | « Up next », phase, les deux équipes, la date et l'heure |
 | **Toujours** | | |
-| `0` | Retour au jeu | Overlay transparent |
+| `0` | Retour au jeu | Overlay transparent, avec le bandeau en jeu s'il est activé |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
 Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (environ 2 s) couvre le changement toute seule. Si tu changes encore d'écran pendant qu'elle se ferme, elle continue et atterrit directement sur le dernier choisi.
@@ -78,15 +80,22 @@ Sur téléphone et tablette, la régie n'est plus une longue liste : une barre e
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
 - **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier. **« Remplir depuis une photo du tableau »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
+- **Garde-fou** : « Vainqueur map » demande confirmation tant que la map n'est pas finie (13 rounds et pas d'égalité), « Vainqueur série » tant que la série n'est pas finie. Sinon l'écran annoncerait le mauvais vainqueur.
+- **Stats par map** : chaque map garde ses stats de joueurs. Changer de map (boutons Map 1, 2, 3… ou « Passer à la map suivante ») range celles de la map quittée et ramène celles de la map choisie. Dans « Joueurs », « MVP et meilleurs joueurs calculés sur » : la map en cours, ou toute la série (kills, morts, assists, first bloods additionnés ; ACS pondéré par les rounds joués). Les écrans MVP et Meilleurs joueurs suivent ce choix.
+- **Bandeau pendant le jeu** (onglet Écrans) : sur « Retour au jeu », un petit bandeau avec les logos, les tags, le score de la série, le format et la map en cours. Masqué par défaut ; position au choix dans les quatre coins.
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
-- **Match suivant** : les deux équipes, la phase, la date et l'heure, pour l'écran « Up next ».
-- **Réglages** (repliés) : équipes et logos, événement et couleur, liaison téléphone, sauvegarde.
+- **Match suivant** : les deux équipes, leurs logos (facultatifs), la phase, la date et l'heure, pour l'écran « Up next ».
+- **Réglages** (repliés) : équipes, logos et couleurs d'équipe ; événement, couleur d'accent, fond, langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
 
 Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
 
-## Couleur
+## Couleurs, langue et son
 
-La couleur d'accent se choisit dans « Réglages → Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation.
+La couleur d'accent se choisit dans « Réglages → Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation. Chaque équipe a aussi sa couleur (« Réglages → Équipes ») : bleu et rouge par défaut, à changer si une équipe porte d'autres couleurs.
+
+Les textes des écrans sont en anglais par défaut, ou en français (« Réglages → Événement → Langue des écrans »).
+
+« Son des transitions » ajoute un souffle aux volets et aux entrées d'écran, et un impact sur la victoire de série. Le son est synthétisé dans le navigateur (aucun fichier). Il est coupé dans l'aperçu de la régie. Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume.
 
 ## Mise en ligne (GitHub Pages)
 
@@ -101,7 +110,23 @@ L'overlay marche aussi en local (double-clic sur le fichier), mais la liaison av
 2. Le QR code de liaison s'affiche sur l'overlay. Scanne-le avec ton téléphone : la régie s'ouvre déjà liée.
 3. Une fois le téléphone connecté, le QR disparaît. Touche `P` (clic droit sur la source → Interagir) pour le réafficher.
 
-**Ne montre jamais le code de salle à l'écran pendant le live.** Toute personne qui le connaît peut piloter ton overlay. En cas de doute, change de salle dans « Réglages → Liaison téléphone » de la régie.
+**Ne montre jamais le code de salle à l'écran pendant le live.** Toute personne qui le connaît peut piloter ton overlay. En cas de doute, change de salle dans « Réglages → Liaison téléphone » de la régie. L'écran du QR ne s'affiche tout seul que si OBS n'est ni en direct ni en enregistrement, se retire au bout de 2 minutes, et disparaît dès que le direct ou l'enregistrement démarre. Le QR est aussi dans la régie (« Réglages → Liaison téléphone »).
+
+L'overlay garde le dernier état du match et le renvoie à chaque régie qui se connecte. Une régie neuve (autre téléphone, navigation privée, ou Safari qui a vidé ses données après 7 jours sans visite) récupère donc le match au lieu de l'écraser avec les données d'exemple.
+
+### Changer de scène tout seul (webcams)
+
+Pendant le jeu, l'overlay est transparent : des webcams placées dessous se verraient par-dessus la partie. L'overlay peut changer de scène lui-même :
+
+1. Fais deux scènes : « Jeu » (capture du jeu + overlay) et « Écrans » (webcams + overlay). Ajoute **la même** source navigateur dans les deux (« Ajouter une source existante »), et décoche « Arrêter la source quand elle n'est pas visible ».
+2. Dans les propriétés de la source navigateur : « Permissions de la page » sur **Accès avancé**.
+3. Dans la régie, « Réglages → OBS » : « Change de scène », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
+
+Dès qu'un écran s'affiche, OBS passe sur la scène des écrans ; au retour au jeu, une fois l'écran sorti, sur la scène du jeu.
+
+### Si la liaison ne marche plus
+
+La liaison passe par un projet Supabase en offre gratuite. Supabase met en pause les projets gratuits sans activité de base de données pendant 7 jours (la liaison seule n'en crée pas). Si le projet n'a pas d'autre activité, ouvre-le dans le tableau de bord Supabase quelques jours avant un match. Si la régie affiche « La liaison ne répond pas depuis 20 s », vérifie internet puis le tableau de bord Supabase (« Resume project » si le projet est en pause). La régie et OBS sur le même PC continuent de se synchroniser sans internet.
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
@@ -116,6 +141,16 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 | `?clear=1` | Avec `preview`, enlève le faux fond |
 | `?screen=scoreboard` | Écran affiché au chargement (`soon`, `intro`, `veto`, `rosters`, `casters`, `pause`, `winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`) |
 | `?debug=mvp&t=in` | Animation en pause, pour capturer des images (`t=out` pour la sortie) |
+
+## Tests
+
+```
+python3 -m http.server 8765 &
+npm install --no-save playwright && npx playwright install chromium
+node tests/run.js
+```
+
+Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map et le bandeau en jeu. GitHub les lance à chaque push (onglet Actions).
 
 ## Sauvegarde
 

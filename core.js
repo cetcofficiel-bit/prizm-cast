@@ -18,14 +18,19 @@ const DEFAULT_STATE = {
   ts: 0,
   screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', bg: 'prism', bgAgent: 'Jett' },  // bg : fond des écrans sans map
-  teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '' },
-  teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '' },
+  /* bg : fond des écrans sans map · lang : langue des écrans (en, fr) · sound : son des transitions · scope : stats du MVP et des meilleurs joueurs (map, series) */
+  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
+  teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '', color: '#3fa2ff' },
+  teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '', color: '#ff4655' },
   series: { format: 3 },
   /* feuille de la série : une ligne par map (pick : A, B, D pour decider, ou vide). map.num = la map en cours */
   maps: [M('Summit', 13, 9, 'A', 7, 5, 'A', 1, 1), M('Lotus', 11, 13, 'B', 5, 7, 'B', 0, 2), M('Bind', 13, 7, 'D', 8, 4, 'A', 2, 0), M('', 0, 0, ''), M('', 0, 0, '')],
   map: { num: 3 },
-  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', date: '2026-12-21', time: '21:00' },  // date : AAAA-MM-JJ
+  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', date: '2026-12-21', time: '21:00', logoA: '', logoB: '' },  // date : AAAA-MM-JJ
+  /* bandeau en jeu (affiché quand l'overlay est sur « Retour au jeu ») : pos = tl, tr, bl, br */
+  bug: { on: false, pos: 'tl' },
+  /* scènes OBS changées par l'overlay (page autorisée en « Accès avancé » dans OBS) */
+  obs: { on: false, game: '', screens: '' },
   /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
   pre: { at: 0, pause: 'We will be right back', bg: '' },
   /* veto : une map par étape, dans l'ordre de vetoSteps() ; first = l'équipe qui commence */
@@ -81,7 +86,16 @@ function prizmLoad() {
 function prizmMerge(s) {
   const d = structuredClone(DEFAULT_STATE);
   const out = Object.assign(d, s);
-  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre', 'bug', 'obs'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  // logos : uniquement de vraies images (data:image/…), jamais de texte qui finirait dans la page
+  Object.keys(LOGO_SLOTS).forEach(k => setLogo(out, k, safeLogo(getLogo(out, k))));
+  ['A', 'B'].forEach(k => { const t = teamOf(out, k); t.color = safeHex(t.color, DEFAULT_STATE['team' + k].color); });
+  out.brand.accent = safeHex(out.brand.accent, DEFAULT_STATE.brand.accent);
+  out.brand.lang = out.brand.lang === 'fr' ? 'fr' : 'en';
+  out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
+  out.brand.sound = !!out.brand.sound;
+  out.bug = { on: !!out.bug.on, pos: ['tl', 'tr', 'bl', 'br'].includes(out.bug.pos) ? out.bug.pos : 'tl' };
+  out.obs = { on: !!out.obs.on, game: String(out.obs.game || '').slice(0, 80), screens: String(out.obs.screens || '').slice(0, 80) };
   // anciennes sauvegardes : une seule map (map.name/a/b) et un score de série saisi à la main
   let maps = Array.isArray(s.maps) ? s.maps : null;
   if (!maps) { maps = []; if (s.map && 'name' in s.map) maps[(num(s.map.num) || 1) - 1] = M(s.map.name, s.map.a, s.map.b, ''); }
@@ -98,7 +112,18 @@ function fixRoster(r, k) {
   const base = DEFAULT_STATE.players[k];
   return base.map((p, i) => Object.assign({}, p, (r && r[i]) || {}));
 }
-function prizmSave(S) { try { localStorage.setItem(PRIZM_KEY, JSON.stringify(S)); } catch (e) {} }
+/* renvoie false si le navigateur a refusé d'enregistrer (mémoire pleine, navigation privée…) */
+function prizmSave(S) { try { localStorage.setItem(PRIZM_KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
+/* horodatage d'une modification : jamais en arrière, même si l'horloge de cet appareil retarde sur celle d'un autre */
+function stamp(S) { S.ts = Math.max(Date.now(), num(S.ts) + 1); return S.ts; }
+
+/* ---------- logos : équipes du match et du match suivant ---------- */
+const LOGO_SLOTS = { A: ['teamA', 'logo'], B: ['teamB', 'logo'], NA: ['next', 'logoA'], NB: ['next', 'logoB'] };
+const getLogo = (S, k) => { const [o, f] = LOGO_SLOTS[k]; return (S[o] && S[o][f]) || ''; };
+const setLogo = (S, k, v) => { const [o, f] = LOGO_SLOTS[k]; if (S[o]) S[o][f] = v; };
+const LOGO_RE = /^data:image\/(?:png|jpe?g|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
+function safeLogo(d) { return typeof d === 'string' && d.length < 3e6 && LOGO_RE.test(d) ? d : ''; }
+function safeHex(h, def) { return /^#[0-9a-f]{6}$/i.test(String(h || '')) ? String(h).toLowerCase() : def; }
 
 /* ---------- calculs ---------- */
 const num = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : 0; };
@@ -137,37 +162,73 @@ function mapHalves(m) {
   return { h1: [num(m.h1a), num(m.h1b)], h2: [Math.max(0, ra - num(m.h1a)), Math.max(0, rb - num(m.h1b))], ot: ot ? [a - 12, b - 12] : null };
 }
 /* date du match suivant (AAAA-MM-JJ) en anglais : « Sunday 21 December » */
-function fmtDate(d) {
+function fmtDate(d, lang) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); if (!m) return '';
-  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const t = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return lang === 'fr' ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 /* stats d'équipe et meilleurs joueurs, calculés depuis les joueurs */
 function teamTotals(S, k) {
   const ps = S.players[k], sum = f => ps.reduce((t, p) => t + num(p[f]), 0);
   return { acs: Math.round(sum('acs') / ps.length), k: sum('k'), d: sum('d'), a: sum('a'), fb: sum('fb'), pl: sum('pl'), df: sum('df') };
 }
-function leader(S, f) {
-  let best = null;
-  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => { if (!best || num(p[f]) > num(best.p[f])) best = { k, i, p }; }));
+function leader(S, f, P) {
+  P = P || S.players; let best = null;
+  ['A', 'B'].forEach(k => P[k].forEach((p, i) => { if (!best || num(p[f]) > num(best.p[f])) best = { k, i, p }; }));
   return best;
 }
 function teamOf(S, k) { return k === 'A' ? S.teamA : S.teamB; }
-function mvpRef(S) {
+/* stats d'une map rangées avec elle (map.ps), pour les retrouver et faire les totaux de la série */
+const STAT_F = ['k', 'd', 'a', 'acs', 'fb', 'pl', 'df', 'adr', 'hs'];
+function snapPlayers(P) { return { A: P.A.map(p => Object.assign({}, p)), B: P.B.map(p => Object.assign({}, p)) }; }
+/* joueurs de la série : kills, morts, assists, first bloods, plants et defuses additionnés ; ACS, ADR et headshots pondérés par les rounds joués */
+function seriesPlayers(S) {
+  const f = num(S.series.format) || 3, cur = num(S.map.num) || 1, sets = [];
+  S.maps.slice(0, f).forEach((m, i) => {
+    const P = i === cur - 1 ? S.players : m.ps; if (!P || !P.A) return;
+    if (i !== cur - 1 && !mapDone(m)) return;
+    sets.push({ P, r: Math.max(1, num(m.a) + num(m.b)) });
+  });
+  const out = { A: [], B: [] };
+  ['A', 'B'].forEach(k => S.players[k].forEach((base, i) => {
+    const o = { name: base.name, agent: base.agent, maps: 0 }, w = { acs: 0, adr: 0, hs: 0 }, wr = { acs: 0, adr: 0, hs: 0 };
+    ['k', 'd', 'a', 'fb', 'pl', 'df'].forEach(x => { o[x] = 0; });
+    sets.forEach(({ P, r }) => {
+      const p = P[k] && P[k][i]; if (!p) return; o.maps++;
+      ['k', 'd', 'a', 'fb', 'pl', 'df'].forEach(x => { o[x] += num(p[x]); });
+      ['acs', 'adr', 'hs'].forEach(x => { if (p[x] !== undefined && p[x] !== '') { w[x] += num(p[x]) * r; wr[x] += r; } });
+    });
+    o.acs = wr.acs ? Math.round(w.acs / wr.acs) : 0;
+    if (wr.adr) o.adr = Math.round(w.adr / wr.adr);
+    if (wr.hs) o.hs = Math.round(w.hs / wr.hs);
+    out[k].push(o);
+  }));
+  return out;
+}
+/* joueurs à utiliser pour le MVP et les meilleurs joueurs : la map en cours, ou toute la série */
+const statScope = S => S.brand.scope === 'series' ? 'series' : 'map';
+const statSet = S => statScope(S) === 'series' ? seriesPlayers(S) : S.players;
+function mvpRef(S, P) {
+  P = P || statSet(S);
   if (S.mvp && S.mvp !== 'auto' && /^[AB][0-4]$/.test(S.mvp)) return { k: S.mvp[0], i: +S.mvp[1] };
-  const k = mapWinner(S); let best = 0;
-  S.players[k].forEach((p, i) => { if (num(p.acs) > num(S.players[k][best].acs)) best = i; });
+  const k = statScope(S) === 'series' ? seriesWinner(S) : mapWinner(S); let best = 0;
+  P[k].forEach((p, i) => { if (num(p.acs) > num(P[k][best].acs)) best = i; });
   return { k, i: best };
 }
 
 /* ---------- valorant-api.com ---------- */
 const VAPI = { agents: null, maps: null };
 const VAPI_TTL = 3 * 24 * 3600 * 1000;
-function vapiCached(key) { try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < VAPI_TTL) return c.data; } catch (e) {} return null; }
+function vapiCached(key, stale) { try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.data && (stale || Date.now() - c.at < VAPI_TTL)) return c.data; } catch (e) {} return null; }
+/* cache de 3 jours ; si valorant-api ne répond pas, on garde l'ancienne liste, même périmée */
 async function vapiFetch(key, url, map) {
   const c = vapiCached(key); if (c) return c;
-  const r = await fetch(url); const j = await r.json(); const data = map(j.data || []);
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (e) {}
-  return data;
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status); const j = await r.json(); const data = map(j.data || []);
+    if (!Object.keys(data).length) throw new Error('vide');
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (e) {}
+    return data;
+  } catch (e) { const old = vapiCached(key, true); if (old) return old; throw e; }
 }
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 async function vapiLoad() {
@@ -195,7 +256,31 @@ function newRoom() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; cr
 function cleanRoom(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); }
 function logoId(d) { if (!d) return ''; let h = 5381; for (let i = 0; i < d.length; i += 7) h = ((h << 5) + h + d.charCodeAt(i)) | 0; return d.length.toString(36) + '-' + (h >>> 0).toString(36); }
 /* l'état part sans les logos (envoyés à part, une seule fois) */
-function packState(S) { const st = JSON.parse(JSON.stringify(S)); const logos = { A: logoId(S.teamA.logo), B: logoId(S.teamB.logo) }; st.teamA.logo = ''; st.teamB.logo = ''; return { state: st, logos, ts: S.ts || 0 }; }
+function packState(S) {
+  const st = JSON.parse(JSON.stringify(S)), logos = {};
+  Object.keys(LOGO_SLOTS).forEach(k => { logos[k] = logoId(getLogo(S, k)); setLogo(st, k, ''); });
+  return { state: st, logos, ts: S.ts || 0, now: Date.now() };
+}
+/* remet les logos dans un état reçu : depuis le cache, sinon garde l'ancien en attendant ; renvoie true s'il en manque */
+function unpackLogos(st, logos, cache, cur) {
+  let need = false;
+  Object.keys(LOGO_SLOTS).forEach(k => {
+    const id = logos && logos[k];
+    if (!id) setLogo(st, k, '');
+    else if (cache[id]) setLogo(st, k, cache[id]);
+    else { need = true; setLogo(st, k, getLogo(cur, k)); }
+  });
+  return need;
+}
+/* envoie les logos (réduits) puis l'état ; sent : ids déjà envoyés (sauf force) */
+async function sendPack(LNK, S, sent, force) {
+  for (const k of Object.keys(LOGO_SLOTS)) {
+    const d = getLogo(S, k); if (!d) continue; const id = logoId(d);
+    if (!force && sent.has(id)) continue; sent.add(id);
+    const data = safeLogo(await shrinkLogo(d)); if (data) LNK.send('logo', { id, data });
+  }
+  LNK.send('state', packState(S));
+}
 /* réduit un logo trop lourd pour le réseau (~250 Ko max par message) */
 function shrinkLogo(d) {
   return new Promise(res => {
@@ -219,7 +304,7 @@ function PrizmLink(role, room, h) {
   const client = window.supabase.createClient(LINK_URL, LINK_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   ch = client.channel('prizmpost:' + room, { config: { broadcast: { self: false }, presence: { key: role + ':' + me } } });
   const on = (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload && payload.from !== me) fn(payload); });
-  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p));
+  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p));
   ch.on('presence', { event: 'sync' }, () => { const r = { overlay: 0, control: 0 }; Object.keys(ch.presenceState()).forEach(k => { const x = k.split(':')[0]; if (x in r) r[x]++; }); h.onPeers && h.onPeers(r); });
   ch.subscribe(async s => {
     ok = s === 'SUBSCRIBED';

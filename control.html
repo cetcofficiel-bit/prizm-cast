@@ -7,7 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- bibliothèques copiées dans vendor/ (versions fixées) ; jsDelivr en secours si le fichier manque -->
+<script src="vendor/supabase.js"></script>
+<script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
+<script src="vendor/qrcode.js"></script>
+<script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js"></script>
 <script src="presets.js"></script>
 <style>
@@ -263,6 +268,14 @@ details.set>div{padding:4px 0 16px}
 .pre-l button span{font-size:13px;color:var(--t3)}
 .toast{position:fixed;left:50%;bottom:96px;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(12px);opacity:0;background:var(--t1);color:#000;padding:10px 16px;font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
+#bugPos button,#scopeSeg button,#obsSeg button{font-size:16px;padding:0 4px}
+.nlogos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nlogos .nl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--t3);min-width:0}
+.tcol{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t3)}
+.tcol input[type=color]{width:48px;height:36px;padding:2px;background:var(--bg);border:1px solid var(--line)}
+.qr{width:200px;height:200px;background:#fff;padding:12px}
+.qr svg{display:block;width:100%;height:100%}
+.qr.off{display:none}
 </style>
 </head>
 <body>
@@ -303,6 +316,9 @@ details.set>div{padding:4px 0 16px}
         <button class="btn game" data-s="none">Retour au jeu <span class="mute" style="font:500 13px var(--lab)">0</span></button>
         <button class="btn" id="replay">Rejouer</button>
       </div>
+      <p class="sub">Bandeau pendant le jeu <span class="mute" style="font-weight:500">équipes et score de la série, par-dessus la partie</span></p>
+      <div class="seg" id="bugSeg"><button data-bug="0">Masqué</button><button data-bug="1">Affiché</button></div>
+      <div class="seg" id="bugPos" style="margin-top:8px"><button data-bugpos="tl">Haut gauche</button><button data-bugpos="tr">Haut droite</button><button data-bugpos="bl">Bas gauche</button><button data-bugpos="br">Bas droite</button></div>
     </section>
 
     <section class="card" id="pvCard" data-tab="ecrans">
@@ -364,6 +380,9 @@ details.set>div{padding:4px 0 16px}
       <div class="tabs"><button class="tab on" data-t="A" id="tabA">Équipe A</button><button class="tab" data-t="B" id="tabB">Équipe B</button></div>
       <div class="plist" id="plist"></div>
       <label class="f" style="margin-top:12px"><span>MVP</span><select id="mvpSel"></select></label>
+      <p class="sub">MVP et meilleurs joueurs calculés sur</p>
+      <div class="seg" id="scopeSeg"><button data-scope="map">La map en cours</button><button data-scope="series">Toute la série</button></div>
+      <p class="hint">Les stats de chaque map sont gardées avec elle : « Toute la série » additionne les maps finies et la map en cours (ACS pondéré par les rounds joués)</p>
     </section>
 
     <section class="card" data-tab="plus">
@@ -375,6 +394,8 @@ details.set>div{padding:4px 0 16px}
         <label class="f"><span>Date</span><input type="date" data-k="next.date"></label>
         <label class="f"><span>Heure</span><input type="text" data-k="next.time" maxlength="12" placeholder="21:00"></label>
       </div>
+      <p class="sub">Logos</p>
+      <div class="nlogos" id="nextLogos"></div>
     </section>
 
     <section class="card" data-tab="plus">
@@ -400,6 +421,11 @@ details.set>div{padding:4px 0 16px}
           <button data-bg="plain"><b>Sobre</b><span>Juste le logo</span></button>
         </div>
         <label class="f" id="bgAgentF" style="margin-top:10px"><span>Agent du fond</span><input type="text" list="agents" data-k="brand.bgAgent" placeholder="Jett"></label>
+        <p class="sub">Langue des écrans</p>
+        <div class="seg" id="langSeg"><button data-lang="en">English</button><button data-lang="fr">Français</button></div>
+        <p class="sub">Son des transitions</p>
+        <div class="seg" id="sndSeg"><button data-snd="0">Coupé</button><button data-snd="1">Activé</button></div>
+        <p class="hint">Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume</p>
       </div></details>
       <details class="set"><summary>Liaison téléphone <small id="sumRoom"></small></summary><div>
         <div class="mute" style="font-size:14px">Code de salle</div><div class="code" id="roomCode">——</div>
@@ -409,6 +435,18 @@ details.set>div{padding:4px 0 16px}
           <button class="btn" id="roomGo" style="flex:0 0 auto">Changer</button>
         </div>
         <p class="hint">Toute personne qui connaît ce code peut piloter ton overlay : ne le montre pas en stream</p>
+        <p class="sub">Ouvrir cette régie sur un téléphone</p>
+        <div class="qr" id="ctlQr"></div>
+        <p class="hint" id="linkHelp"></p>
+      </div></details>
+      <details class="set"><summary>OBS <small id="sumObs"></small></summary><div>
+        <p class="hint" style="margin-top:0">L'overlay peut changer de scène tout seul : la scène du jeu au retour au jeu (les webcams n'y sont pas), la scène des écrans dès qu'un écran s'affiche. Dans OBS, propriétés de la source navigateur : « Permissions de la page » sur « Accès avancé ». Mets la même source navigateur dans les deux scènes</p>
+        <div class="seg" id="obsSeg" style="margin-top:10px"><button data-obs="0">Ne change pas de scène</button><button data-obs="1">Change de scène</button></div>
+        <div class="grid g2" style="margin-top:10px">
+          <label class="f"><span>Scène du jeu</span><input type="text" list="obsScenes" data-k="obs.game" maxlength="80" placeholder="Jeu"></label>
+          <label class="f"><span>Scène des écrans</span><input type="text" list="obsScenes" data-k="obs.screens" maxlength="80" placeholder="Écrans"></label>
+        </div>
+        <p class="hint" id="obsInfo">Les noms des scènes s'affichent ici quand l'overlay est ouvert dans OBS</p>
       </div></details>
       <details class="set"><summary>Matchs de test <small>vrais matchs 2026</small></summary><div>
         <div class="pre-l" id="presets"></div>
@@ -460,6 +498,7 @@ details.set>div{padding:4px 0 16px}
   </div>
 </div>
 <datalist id="maps"></datalist>
+<datalist id="obsScenes"></datalist>
 <datalist id="agents"></datalist>
 <div class="toast" id="toast"></div>
 
@@ -480,8 +519,10 @@ const tagOf = k => { const t = teamOf(S, k); return t.tag || t.name || k; };
 
 /* ---------- diffusion ---------- */
 let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state' && (e.data.state.ts || 0) > (S.ts || 0)) { S = prizmMerge(e.data.state); render(); } }; } catch (e) {}
+let saveWarned = 0;
 function commit() {
-  S.ts = Date.now(); prizmSave(S);
+  stamp(S);
+  if (!prizmSave(S) && Date.now() - saveWarned > 20000) { saveWarned = Date.now(); toast('Sauvegarde impossible dans ce navigateur (mémoire pleine ?) : exporte tes données'); }
   if (bc) bc.postMessage({ type: 'state', state: S });
   pushRemote();
   renderLive();
@@ -492,32 +533,62 @@ let ROOM = cleanRoom(qp.get('room')) || cleanRoom(localStorage.getItem(ROOM_KEY)
 try { localStorage.setItem(ROOM_KEY, ROOM); } catch (e) {}
 if (qp.get('room')) { const u = new URL(location.href); u.searchParams.delete('room'); try { history.replaceState(null, '', u); } catch (e) {} }
 let LNK = null, pushT = null; const sentLogo = new Set(); const logoCache = {};
-[S.teamA.logo, S.teamB.logo].forEach(d => { if (d) logoCache[logoId(d)] = d; });
-async function sendLogos(force) {
-  for (const t of [S.teamA, S.teamB]) { if (!t.logo) continue; const id = logoId(t.logo); if (!force && sentLogo.has(id)) continue; sentLogo.add(id); LNK.send('logo', { id, data: await shrinkLogo(t.logo) }); }
-}
+Object.keys(LOGO_SLOTS).forEach(k => { const d = getLogo(S, k); if (d) logoCache[logoId(d)] = d; });
+/* une régie neuve (jamais modifiée sur cet appareil : Safari a vidé ses données, autre téléphone, navigation privée)
+   n'envoie rien tant qu'elle n'a pas récupéré l'état de l'overlay, ou 4 s sans réponse : elle ne peut plus écraser le vrai match avec les données d'exemple */
+const FRESH = !(S.ts > 1);
+let syncing = true, gotState = false, lastTaken = null;
 function pushRemote(force) {
-  if (!LNK || !LNK.ok || !(S.ts > 0)) return;
-  clearTimeout(pushT); pushT = setTimeout(async () => { await sendLogos(force); LNK.send('state', packState(S)); }, force ? 0 : 80);
+  if (!LNK || !LNK.ok || !(S.ts > 1) || syncing) return;
+  clearTimeout(pushT); pushT = setTimeout(() => sendPack(LNK, S, sentLogo, force), force ? 0 : 80);
 }
 function adopt(p) {
-  if (!p || !p.state || !p.state.teamA || (p.ts || 0) <= (S.ts || 0)) return;
-  const st = JSON.parse(JSON.stringify(p.state)); let need = false;
-  [['A', st.teamA], ['B', st.teamB]].forEach(([k, t]) => { const id = p.logos && p.logos[k]; if (!id) { t.logo = ''; return; } if (logoCache[id]) t.logo = logoCache[id]; else { need = true; t.logo = teamOf(S, k).logo || ''; } });
-  S = prizmMerge(st); prizmSave(S); if (bc) bc.postMessage({ type: 'state', state: S }); render();
-  if (need) LNK.send('hello', { need: 1 });
+  if (!p || !p.state || !p.state.teamA) return;
+  const fromOverlay = p.role === 'overlay';
+  // l'overlay a le dernier mot pour une régie neuve, même si l'horloge de ce téléphone avance
+  const take = (p.ts || 0) > (S.ts || 0) || (FRESH && fromOverlay && !gotState && (p.ts || 0) > 1);
+  if (fromOverlay) gotState = true;
+  if (take) {
+    lastTaken = p;
+    const st = JSON.parse(JSON.stringify(p.state)); const need = unpackLogos(st, p.logos, logoCache, S);
+    S = prizmMerge(st); prizmSave(S); if (bc) bc.postMessage({ type: 'state', state: S }); render();
+    if (need) LNK.send('hello', { need: 1 });
+  }
+  if (syncing && fromOverlay) endSync();
 }
+function endSync() { if (!syncing) return; syncing = false; pushRemote(true); }
 function connect() {
   $('#roomCode').textContent = ROOM; $('#sumRoom').textContent = 'salle ' + ROOM;
   const pill = $('#pill'), pt = $('#pillT');
   LNK = PrizmLink('control', ROOM, {
     onState: adopt,
-    onLogo: p => { if (p && p.id && p.data) logoCache[p.id] = p.data; },
-    onHello: () => pushRemote(true),
+    onLogo: p => {
+      const d = p && p.id && safeLogo(p.data); if (!d) return; logoCache[p.id] = d;
+      // le logo attendu par le dernier état reçu arrive : on le pose
+      if (lastTaken && lastTaken.ts === S.ts && Object.values(lastTaken.logos || {}).includes(p.id)) {
+        const st = JSON.parse(JSON.stringify(lastTaken.state)); unpackLogos(st, lastTaken.logos, logoCache, S);
+        S = prizmMerge(st); prizmSave(S); if (bc) bc.postMessage({ type: 'state', state: S }); render();
+      }
+    },
+    onHello: p => { if (!syncing) pushRemote(true); },
+    onObs: p => { if (p && Array.isArray(p.scenes)) { $('#obsScenes').innerHTML = p.scenes.slice(0, 60).map(n => `<option value="${esc(n)}">`).join(''); $('#obsInfo').textContent = p.level >= 3 ? 'OBS a donné l\u2019accès : l\u2019overlay peut changer de scène' : 'OBS n\u2019autorise pas encore le changement de scène : « Permissions de la page » sur « Accès avancé » dans la source navigateur'; } },
     onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay non connecté'; },
-    onStatus: st => { pill.classList.toggle('err', st === 'err' || st === 'off'); if (st === 'off') pt.textContent = 'Liaison indisponible'; else if (st === 'err') pt.textContent = 'Reconnexion…'; else if (st === 'wait') pt.textContent = 'Connexion…'; },
-    onReady: () => { LNK.send('hello', {}); pushRemote(true); }
+    onStatus: st => {
+      pill.classList.toggle('err', st === 'err' || st === 'off');
+      if (st === 'off') pt.textContent = 'Liaison indisponible'; else if (st === 'err') pt.textContent = 'Reconnexion…'; else if (st === 'wait') pt.textContent = 'Connexion…';
+      clearTimeout(linkT);
+      if (st === 'on') $('#linkHelp').textContent = '';
+      else linkT = setTimeout(() => { $('#linkHelp').textContent = 'La liaison ne répond pas depuis 20 s. Vérifie la connexion internet ; si ça dure, le serveur Supabase est peut-être en pause : réactive le projet dans le tableau de bord Supabase (voir le README)'; }, 20000);
+    },
+    onReady: () => { LNK.send('hello', {}); if (syncing) setTimeout(endSync, 4000); else pushRemote(true); }
   });
+}
+let linkT = null;
+function renderQr() {
+  const box = $('#ctlQr');
+  if (location.protocol === 'file:' || !window.qrcode) { box.classList.add('off'); return; }
+  const u = new URL('control.html', location.href); u.search = '?room=' + ROOM;
+  try { const q = qrcode(0, 'M'); q.addData(u.href); q.make(); box.innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { box.classList.add('off'); }
 }
 
 /* ---------- rendu ---------- */
@@ -590,14 +661,13 @@ function renderPlayers() {
     </div></div>`).join('');
   fillBound(); renderLive();
 }
-function renderTeams() {
-  $('#teams').innerHTML = ['A', 'B'].map(k => {
-    const t = teamOf(S, k);
-    return `<div class="team"><div class="drop${t.logo ? ' has' : ''}" data-drop="${k}">${t.logo ? `<img src="${t.logo}" alt="">` : 'Logo'}<input type="file" accept="image/*"><button class="x" title="Retirer le logo" data-unlogo="${k}">×</button></div>
-      <div class="grid"><label class="f"><span>Équipe ${k === 'A' ? 'de gauche' : 'de droite'}</span><input type="text" data-k="team${k}.name" maxlength="40"></label>
-      <label class="f"><span>Tag (3 à 5 lettres)</span><input type="text" data-k="team${k}.tag" maxlength="6"></label></div></div>`;
-  }).join('');
-  $$('.drop').forEach(d => {
+/* case de logo : k = A, B (équipes du match), NA, NB (match suivant) */
+function dropHTML(k) {
+  const d = getLogo(S, k);
+  return `<div class="drop${d ? ' has' : ''}" data-drop="${k}">${d ? `<img src="${esc(d)}" alt="">` : 'Logo'}<input type="file" accept="image/*"><button class="x" title="Retirer le logo" data-unlogo="${k}">×</button></div>`;
+}
+function bindDrops(root) {
+  $$(root + ' .drop').forEach(d => {
     const k = d.dataset.drop, inp = d.querySelector('input');
     d.addEventListener('click', e => { if (e.target.closest('.x')) return; inp.click(); });
     inp.addEventListener('change', () => inp.files[0] && readLogo(k, inp.files[0]));
@@ -605,12 +675,26 @@ function renderTeams() {
     d.addEventListener('dragleave', () => d.classList.remove('over'));
     d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readLogo(k, f); });
   });
-  $$('[data-unlogo]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); teamOf(S, b.dataset.unlogo).logo = ''; commit(); renderTeams(); }));
+  $$(root + ' [data-unlogo]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLogo(S, b.dataset.unlogo, ''); commit(); renderTeams(); renderNext(); }));
+}
+function renderTeams() {
+  $('#teams').innerHTML = ['A', 'B'].map(k => `<div class="team">${dropHTML(k)}
+      <div class="grid"><label class="f"><span>Équipe ${k === 'A' ? 'de gauche' : 'de droite'}</span><input type="text" data-k="team${k}.name" maxlength="40"></label>
+      <label class="f"><span>Tag (3 à 5 lettres)</span><input type="text" data-k="team${k}.tag" maxlength="6"></label>
+      <label class="tcol"><input type="color" data-k="team${k}.color"> Couleur de l'équipe <button type="button" class="btn" data-tcol="${k}" style="min-height:32px;padding:0 10px;font-size:13px">${k === 'A' ? 'Bleu' : 'Rouge'} par défaut</button></label></div></div>`).join('');
+  bindDrops('#teams');
   fillBound();
+}
+function renderNext() {
+  $('#nextLogos').innerHTML = [['NA', 'next.a'], ['NB', 'next.b']].map(([k, f]) => `<div class="nl">${dropHTML(k)}<span>${esc(getK(S, f) || (k === 'NA' ? 'Équipe 1' : 'Équipe 2'))}</span></div>`).join('');
+  bindDrops('#nextLogos');
 }
 function readLogo(k, f) {
   const r = new FileReader();
-  r.onload = async () => { const d = await shrinkLogo(r.result); teamOf(S, k).logo = d; logoCache[logoId(d)] = d; commit(); renderTeams(); };
+  r.onload = async () => {
+    const d = safeLogo(await shrinkLogo(r.result)); if (!d) return toast('Image illisible : choisis un PNG, JPEG ou WebP');
+    setLogo(S, k, d); logoCache[logoId(d)] = d; commit(); renderTeams(); renderNext();
+  };
   r.readAsDataURL(f);
 }
 function renderSw() {
@@ -622,6 +706,7 @@ function renderSw() {
 function renderMvpSel() {
   const sel = $('#mvpSel'), cur = S.mvp || 'auto';
   const auto = (() => { const m = mvpRef(Object.assign({}, S, { mvp: 'auto' })); return S.players[m.k][m.i].name || ''; })();
+  sel.previousElementSibling.textContent = statScope(S) === 'series' ? 'MVP de la série' : 'MVP de la map';
   sel.innerHTML = `<option value="auto">Automatique (${esc(auto)})</option>` + ['A', 'B'].map(k => `<optgroup label="${esc(teamOf(S, k).name)}">${S.players[k].map((p, i) => `<option value="${k}${i}">${esc(p.name || 'Joueur ' + (i + 1))} · ${esc(p.agent || '')}</option>`).join('')}</optgroup>`).join('');
   sel.value = cur;
 }
@@ -645,6 +730,14 @@ function renderLive() {
   sr.textContent = ss.done ? `${teamOf(S, seriesWinner(S)).name} gagne la série ${ss.a}–${ss.b}` : `Série en cours ${ss.a}–${ss.b} · premier à ${ss.need}`;
   // joueurs
   const mv = mvpRef(S);
+  $$('#scopeSeg button').forEach(b => b.classList.toggle('on', b.dataset.scope === statScope(S)));
+  $$('#bugSeg button').forEach(b => b.classList.toggle('on', b.dataset.bug === (S.bug.on ? '1' : '0')));
+  $$('#bugPos button').forEach(b => b.classList.toggle('on', b.dataset.bugpos === S.bug.pos));
+  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
+  $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? '1' : '0')));
+  $$('#obsSeg button').forEach(b => b.classList.toggle('on', b.dataset.obs === (S.obs.on ? '1' : '0')));
+  $('#sumObs').textContent = S.obs.on ? 'changement de scène activé' : 'désactivé';
+  ['A', 'B'].forEach(k => document.documentElement.style.setProperty('--t' + k.toLowerCase(), teamOf(S, k).color));
   $$('.pl').forEach(el => {
     const i = +el.dataset.pl, p = S.players[tab][i];
     el.classList.toggle('mvp', mv.k === tab && mv.i === i);
@@ -682,7 +775,7 @@ async function loadPreset(id) {
   [la, lb].forEach(d => { if (d) logoCache[logoId(d)] = d; });
   commit(); render(); toast('Match de test chargé');
 }
-function render() { renderPresets(); renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderSw(); fillBound(); renderLive(); }
+function render() { renderPresets(); renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderNext(); renderSw(); fillBound(); renderLive(); }
 
 /* ---------- saisie ---------- */
 document.addEventListener('input', e => {
@@ -694,6 +787,7 @@ document.addEventListener('input', e => {
   $$(`[data-k="${el.dataset.k}"]`).forEach(o => { if (o !== el) o.value = v; });
   commit();
   if (/^team[AB]\.(tag|name)$/.test(el.dataset.k)) renderSheet();
+  if (/^next\.[ab]$/.test(el.dataset.k)) renderNext();
 });
 document.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.k) { setK(S, el.dataset.k, el.value); commit(); } });
 document.addEventListener('click', e => {
@@ -702,7 +796,14 @@ document.addEventListener('click', e => {
   if (t.dataset.acc) { S.brand.accent = t.dataset.acc; commit(); renderSw(); return; }
   if (t.dataset.bg) { S.brand.bg = t.dataset.bg; commit(); renderLive(); return; }
   if (t.dataset.preset) { loadPreset(t.dataset.preset); return; }
-  if (t.dataset.m) { S.map.num = +t.dataset.m; commit(); renderMap(); renderLive(); return; }
+  if (t.dataset.m) { switchMap(+t.dataset.m); return; }
+  if (t.dataset.scope) { S.brand.scope = t.dataset.scope; commit(); return; }
+  if (t.dataset.bug) { S.bug.on = t.dataset.bug === '1'; commit(); return; }
+  if (t.dataset.bugpos) { S.bug.pos = t.dataset.bugpos; commit(); return; }
+  if (t.dataset.lang) { S.brand.lang = t.dataset.lang; commit(); return; }
+  if (t.dataset.snd) { S.brand.sound = t.dataset.snd === '1'; commit(); return; }
+  if (t.dataset.obs) { S.obs.on = t.dataset.obs === '1'; commit(); return; }
+  if (t.dataset.tcol) { const tm = teamOf(S, t.dataset.tcol); tm.color = DEFAULT_STATE['team' + t.dataset.tcol].color; commit(); fillBound(); return; }
   if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderVeto(); return; }
   if (t.dataset.atk) { const m = S.maps[num(S.map.num) - 1]; m.atk = m.atk === t.dataset.atk ? '' : t.dataset.atk; commit(); return; }
   if (t.dataset.first) { S.veto.first = t.dataset.first; commit(); renderVeto(); return; }
@@ -725,16 +826,37 @@ $('#vetoCopy').addEventListener('click', () => {
   commit(); renderMap(); renderSheet(); renderLive(); toast('Maps de la série remplies');
 });
 $$('.tab').forEach(t => t.addEventListener('click', () => { tab = t.dataset.t; openPl = -1; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); renderPlayers(); }));
-function go(s) { S.screen = s; commit(); }
+/* garde-fou : pas de vainqueur à l'écran tant que la map (ou la série) n'est pas finie, sauf confirmation */
+function go(s) {
+  if (s === 'winner' && s !== S.screen) {
+    const m = curMap(S);
+    if (!mapDone(m) && !confirm(`La map ${m.num} n'est pas finie (${tagOf('A')} ${num(m.a)}–${num(m.b)} ${tagOf('B')}). L'écran annoncera ${teamOf(S, mapWinner(S)).name} vainqueur. L'afficher quand même ?`)) return;
+  }
+  if (s === 'series' && s !== S.screen) {
+    const ss = seriesScore(S);
+    if (!ss.done && !confirm(`La série n'est pas finie (${tagOf('A')} ${ss.a}–${ss.b} ${tagOf('B')}, premier à ${ss.need}). L'écran annoncera ${teamOf(S, seriesWinner(S)).name} vainqueur de la série. L'afficher quand même ?`)) return;
+  }
+  S.screen = s; commit();
+}
+/* changer de map : les stats de la map quittée restent rangées avec elle, celles de la map choisie reviennent (ou zéro) */
+function switchMap(n) {
+  const cur = num(S.map.num) || 1; if (n === cur) return;
+  S.maps[cur - 1].ps = snapPlayers(S.players);
+  const ps = S.maps[n - 1] && S.maps[n - 1].ps;
+  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => {
+    const o = ps && ps[k] && ps[k][i];
+    STAT_F.forEach(f => { if (f === 'adr' || f === 'hs') { if (o && o[f] !== undefined) p[f] = o[f]; else delete p[f]; } else p[f] = o ? num(o[f]) : 0; });
+    if (o && o.agent) p.agent = o.agent;
+  }));
+  S.map.num = n; S.mvp = 'auto'; commit(); render();
+}
 const replay = () => { S.replay = (S.replay || 0) + 1; commit(); };
 $('#replay').addEventListener('click', replay); $('#dockReplay').addEventListener('click', replay);
 $('#dockHide').addEventListener('click', () => go('none'));
 $('#nextMap').addEventListener('click', () => {
   const ss = seriesScore(S); if (num(S.map.num) >= ss.format) return;
-  if (!confirm('Passer à la map ' + (num(S.map.num) + 1) + ' ? Les stats des joueurs seront remises à zéro (pseudos et agents gardés)')) return;
-  S.map.num = num(S.map.num) + 1;
-  ['A', 'B'].forEach(k => S.players[k].forEach(p => { p.k = p.d = p.a = p.acs = p.fb = p.pl = p.df = 0; }));
-  S.mvp = 'auto'; commit(); render(); toast('Map ' + S.map.num + ' prête');
+  if (!confirm('Passer à la map ' + (num(S.map.num) + 1) + ' ? Les stats de cette map sont gardées avec elle (pour les totaux de la série), la feuille des joueurs repart de zéro (pseudos et agents gardés)')) return;
+  switchMap(num(S.map.num) + 1); toast('Map ' + S.map.num + ' prête');
 });
 addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || !$('#scan').hidden) return;
@@ -837,7 +959,7 @@ function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('script')); document.head.appendChild(el); });
 }
 async function tess() {
-  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   if (!tessW) tessW = Tesseract.createWorker('eng', 1, { logger: m => {
     if (m.status === 'recognizing text') scanStatus('Lecture du tableau', .25 + m.progress * .75);
     else if (/load|initializ/.test(m.status)) scanStatus('Préparation de la lecture (une seule fois)', (m.progress || 0) * .25);
@@ -1010,7 +1132,7 @@ vapiLoad().then(() => {
   if (VAPI.agents) $('#agents').innerHTML = Object.values(VAPI.agents).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
   if (VAPI.maps) $('#maps').innerHTML = Object.values(VAPI.maps).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
 });
-render(); setPv(); connect();
+render(); setPv(); connect(); renderQr();
 if (!S.ts) { S.ts = 1; prizmSave(S); }
 </script>
 </body>

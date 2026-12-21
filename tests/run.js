@@ -1,0 +1,128 @@
+/* Tests de PRIZM Cast dans Chromium (Playwright).
+   Lancer depuis la racine du dépôt : python3 -m http.server 8765 & node tests/run.js
+   La liaison Supabase est remplacée par un faux relais (même API) qui passe les messages entre les pages. */
+'use strict';
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'];
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* faux supabase-js : channel().on/subscribe/send/track/presenceState, messages relayés par node */
+const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
+  const key = cfg.config.presence.key, hs = [], pres = {}; pres[key] = [{}];
+  const ch = {
+    on(type, f, cb) { hs.push({ type, ev: f.event, cb }); return ch; },
+    subscribe(cb) { window.__fakeRecv = m => {
+        if (m.kind === 'join') { pres[m.key] = [{}]; if (!m.echo) window.__relay({ kind: 'join', key, echo: true }); hs.filter(h => h.type === 'presence').forEach(h => h.cb()); return; }
+        hs.filter(h => h.type === 'broadcast' && h.ev === m.event).forEach(h => h.cb({ payload: m.payload })); };
+      setTimeout(() => { cb('SUBSCRIBED'); window.__relay({ kind: 'join', key }); }, 50); return ch; },
+    async track() {}, presenceState() { return pres; },
+    send(m) { if (window.__block) return; window.__relay({ kind: 'msg', event: m.event, payload: m.payload }); }
+  }; return ch; } }; } };`;
+
+(async () => {
+  const b = await chromium.launch();
+  const pages = [];
+  async function ctxPage(url, vp) {
+    const c = await b.newContext({ viewport: vp || { width: 1920, height: 1080 } });
+    await c.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    await c.exposeBinding('__relay', ({ page }, m) => { pages.filter(p => p !== page && !p.isClosed()).forEach(p => p.evaluate(x => window.__fakeRecv && window.__fakeRecv(x), m).catch(() => {})); });
+    const p = await c.newPage(); p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message));
+    p.on('dialog', d => { p.lastDialog = d.message(); d.dismiss(); });
+    pages.push(p); await p.goto(BASE + url); return p;
+  }
+
+  // 1. chaque écran s'affiche sans erreur, en anglais et en français
+  for (const lang of ['en', 'fr']) {
+    const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(l => { const s = JSON.parse(localStorage.getItem('prizm.post.v1') || 'null'); if (!s) { localStorage.setItem('prizm.post.v1', JSON.stringify({ teamA: { name: 'NOVA ESPORTS', tag: 'NOVA' }, brand: { lang: l } })); } }, lang);
+    for (const s of SCREENS) {
+      await p.goto(`${BASE}overlay.html?preview=1&screen=${s}`); await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
+      await wait(400);
+      const n = await p.evaluate(() => document.getElementById('screen').children.length);
+      ok(n === 1 && !errs.length, `écran ${s} (${lang})${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
+    }
+    if (lang === 'fr') ok(await p.evaluate(() => document.body.innerText.includes('À SUIVRE') || document.body.innerText.includes('À suivre')), 'textes en français');
+    await c.close();
+  }
+
+  // 1 bis. retour au jeu depuis chaque écran posé (un écran au fond PRIZM restait à l'antenne)
+  {
+    const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(BASE + 'overlay.html?preview=1'); await p.waitForFunction(() => window.ready);
+    for (const s of SCREENS) {
+      await p.evaluate(s => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = s; S.ts = Date.now(); window.PRIZM.apply(S); }, s);
+      await wait(5000);
+      await p.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'none'; S.ts = Date.now(); window.PRIZM.apply(S); });
+      await wait(2500);
+      const n = await p.evaluate(() => document.getElementById('screen').children.length);
+      ok(n === 0 && !errs.length, `retour au jeu depuis ${s}${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
+    }
+    await c.close();
+  }
+
+  // 2. overlay (OBS) + régie A ; puis une régie neuve B doit récupérer le match depuis l'overlay, sans l'écraser
+  const ov = await ctxPage('overlay.html?room=TEST');
+  await ov.waitForFunction(() => window.ready);
+  const A = await ctxPage('control.html?room=TEST', { width: 1400, height: 900 });
+  await wait(1500);
+  await A.evaluate(() => { const i = document.querySelector('[data-k="teamA.name"]'); i.value = 'ALPHA SQUAD'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await wait(4600);
+  ok(await ov.evaluate(() => window.PRIZM.S.teamA.name) === 'ALPHA SQUAD', 'la régie A pilote l\'overlay');
+  await A.close();
+  const B = await ctxPage('control.html?room=TEST', { width: 390, height: 844 });
+  await wait(2500);
+  ok(await B.evaluate(() => JSON.parse(localStorage.getItem('prizm.post.v1')).teamA.name) === 'ALPHA SQUAD', 'une régie neuve récupère le match depuis l\'overlay');
+  await B.evaluate(() => { const i = document.querySelector('[data-k="teamB.name"]'); i.value = 'BRAVO'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await wait(800);
+  const st = await ov.evaluate(() => ({ a: window.PRIZM.S.teamA.name, b: window.PRIZM.S.teamB.name }));
+  ok(st.a === 'ALPHA SQUAD' && st.b === 'BRAVO', 'la régie neuve modifie sans écraser le reste (' + JSON.stringify(st) + ')');
+
+  // 3. logo piégé refusé par l'overlay
+  await ov.evaluate(() => window.__fakeRecv({ kind: 'msg', event: 'logo', payload: { from: 'x', id: 'evil', data: 'x" onerror="window.__pwned=1' } }));
+  await ov.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.ts = Date.now() + 5000; S.teamA.logo = ''; window.__fakeRecv({ kind: 'msg', event: 'state', payload: { from: 'x', role: 'control', state: S, logos: { A: 'evil' }, ts: S.ts } }); });
+  await ov.evaluate(() => window.__fakeRecv({ kind: 'msg', event: 'state', payload: { from: 'x', role: 'control', state: Object.assign(JSON.parse(JSON.stringify(window.PRIZM.S)), { screen: 'intro', ts: Date.now() + 9000 }), logos: { A: 'evil' }, ts: Date.now() + 9000 } }));
+  await wait(3500);
+  ok(!(await ov.evaluate(() => window.__pwned)) && !(await ov.evaluate(() => !!document.querySelector('img[onerror]'))), 'un logo piégé ne s\'exécute pas');
+  ok(await ov.evaluate(() => window.PRIZM.S.teamA.logo === ''), 'un logo qui n\'est pas une image est ignoré');
+
+  // 4. garde-fou : vainqueur de map avec une map pas finie
+  await B.evaluate(() => { document.querySelector('[data-go="match"]').click(); });
+  await B.evaluate(() => { const S = JSON.parse(localStorage.getItem('prizm.post.v1')); });
+  await B.evaluate(() => { const i = document.querySelector('#score input[data-k$=".a"]'); i.value = '5'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  B.lastDialog = '';
+  await B.evaluate(() => document.querySelector('[data-s="winner"]').click());
+  ok(/pas finie/.test(B.lastDialog || '') && await B.evaluate(() => JSON.parse(localStorage.getItem('prizm.post.v1')).screen) !== 'winner', 'vainqueur map refusé tant que la map n\'est pas finie');
+
+  // 5. stats gardées par map et totaux de série
+  const C = B;
+  await C.evaluate(() => { const S = JSON.parse(localStorage.getItem('prizm.post.v1')); });
+  const r5 = await C.evaluate(async () => {
+    const q = s => document.querySelector(s);
+    const setv = (k, v) => { const i = q(`[data-k="${k}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+    q('[data-go="joueurs"]').click(); await new Promise(r => setTimeout(r, 50));
+    q('[data-open="0"]').click(); setv('players.A.0.k', '30');
+    const before = JSON.parse(localStorage.getItem('prizm.post.v1'));
+    q('[data-go="match"]').click(); q('[data-m="2"]').click();
+    const mid = JSON.parse(localStorage.getItem('prizm.post.v1'));
+    q('[data-m="' + before.map.num + '"]').click();
+    const after = JSON.parse(localStorage.getItem('prizm.post.v1'));
+    return { k0: before.players.A[0].k, mapNum: before.map.num, kMid: mid.players.A[0].k, kAfter: after.players.A[0].k };
+  });
+  ok(r5.k0 === 30 && r5.kAfter === 30 && (r5.mapNum === 2 || r5.kMid !== 30), 'les stats d\'une map reviennent quand on y retourne ' + JSON.stringify(r5));
+
+  // 6. bandeau en jeu
+  await ov.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'none'; S.bug = { on: true, pos: 'bl' }; S.ts = Date.now() + 20000; window.__fakeRecv({ kind: 'msg', event: 'state', payload: { from: 'x', role: 'control', state: S, logos: {}, ts: S.ts } }); });
+  await wait(3000);
+  ok(await ov.evaluate(() => getComputedStyle(document.getElementById('bug')).visibility === 'visible' && /–/.test(document.getElementById('bug').textContent)), 'bandeau affiché pendant le jeu');
+
+  pages.forEach(p => ok(!p.errs.length, 'pas d\'erreur JS dans ' + p.url().split('/').pop() + (p.errs.length ? ' : ' + p.errs.join(' | ') : '')));
+  await b.close();
+  console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon');
+  process.exit(fails ? 1 : 0);
+})();

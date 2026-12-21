@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>PRIZM Cast · Overlay</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=block" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<!-- bibliothèques copiées dans vendor/ (versions fixées) : l'overlay ne dépend plus de jsDelivr ; jsDelivr reste en secours si un fichier manque -->
+<script src="vendor/gsap.min.js"></script>
+<script>window.gsap || document.write('<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"><\/script>')</script>
+<script src="vendor/supabase.js"></script>
+<script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
+<script src="vendor/qrcode.js"></script>
+<script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js"></script>
 <style>
 /* Direction
@@ -361,6 +366,13 @@ svg{display:block}
 .nx-name.b{left:1100px}
 .nx-vs{position:absolute;left:0;right:0;top:520px;text-align:center;font:600 72px/1 var(--display);color:var(--t3)}
 .nx-time{position:absolute;left:0;right:0;top:772px;text-align:center}
+/* logos du match suivant : posés en haut de la dalle, le nom descend dessous */
+.nx-logo{position:absolute;top:446px;width:600px;height:120px;display:grid;place-items:center}
+.nx-logo.a{left:220px}
+.nx-logo.b{left:1100px}
+.nx-logo img{max-width:120px;max-height:120px;object-fit:contain}
+.nx.lgs .nx-name{top:572px;height:132px}
+.nx.lgs .nx-vs{top:540px}
 .nx-time span{display:block;font:600 34px/1 var(--label);color:var(--t2)}
 .nx-time b{display:block;font:700 96px/1 var(--display);margin-top:12px}
 
@@ -446,6 +458,22 @@ svg{display:block}
 .cs-plate .nm{font:700 64px/1 var(--display);text-transform:uppercase;white-space:nowrap}
 .cs-plate .hn{font:500 26px/1 var(--label);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ================= BANDEAU EN JEU : équipes et score de la série par-dessus la partie ================= */
+#bug{position:absolute;z-index:30;display:flex;align-items:stretch;height:52px;background:rgba(10,12,16,.92);border:1px solid var(--line);visibility:hidden;pointer-events:none}
+#bug.tl{left:32px;top:32px}
+#bug.tr{right:32px;top:32px}
+#bug.bl{left:32px;bottom:32px}
+#bug.br{right:32px;bottom:32px}
+#bug .bg-t{display:flex;align-items:center;gap:10px;padding:0 14px;font:700 28px/1 var(--display);text-transform:uppercase;white-space:nowrap}
+#bug .bg-t.a{border-left:5px solid var(--ta)}
+#bug .bg-t.b{border-right:5px solid var(--tb)}
+#bug .lg{width:32px;height:32px;display:grid;place-items:center;flex:none}
+#bug .lg img{width:100%;height:100%;object-fit:contain}
+#bug .lg .mono{font-size:12px;background:none;border:0}
+#bug .bg-sc{display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--acc);color:var(--on-acc);font:700 34px/1 var(--display)}
+#bug .bg-sc i{font-style:normal;opacity:.6;font-size:26px}
+#bug .bg-m{display:flex;align-items:center;padding:0 16px;font:600 18px/1 var(--label);color:var(--t2);border-left:1px solid var(--line);white-space:nowrap}
+
 /* ================= LIAISON (QR) ================= */
 #pair{position:absolute;inset:0;z-index:60;overflow:hidden;display:none;background:var(--bg)}
 #pair.on{display:block}
@@ -474,6 +502,8 @@ svg{display:block}
     <div class="s-rule"></div>
     <div class="s-sub"><span id="stgSub">PRIZM CUP</span></div>
   </div>
+
+  <div id="bug"></div>
 
   <div id="pair">
     <div class="pr-in">
@@ -511,6 +541,9 @@ const IN = 'power3.out', OUT = 'power2.in';
 
 let S = prizmLoad();
 setAccent(document.documentElement, S.brand.accent);
+setTeamColors();
+let CLK = 0;        // avance de cette horloge sur celle de la régie qui a réglé le compte à rebours (ms)
+let QUIET = false;  // pas de son quand un écran est remonté sans animation
 const SCREEN = document.getElementById('screen');
 const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
 
@@ -520,7 +553,30 @@ document.getElementById('prK').innerHTML = prizmLogo('', false);
 
 /* ---------- aides ---------- */
 function mono(t) { return `<div class="mono"><span>${esc((t.tag || t.name || '?').slice(0, 4).toUpperCase())}</span></div>`; }
-function logo(t) { return t.logo ? `<img src="${t.logo}" alt="">` : mono(t); }
+function logo(t) { const d = safeLogo(t.logo); return d ? `<img src="${esc(d)}" alt="">` : mono(t); }
+/* couleurs des équipes (régie › Équipes) : A et B, avec leurs variantes rgb pour les dégradés */
+function setTeamColors() {
+  const st = document.documentElement.style;
+  [['ta', S.teamA.color], ['tb', S.teamB.color]].forEach(([v, h]) => { st.setProperty('--' + v, h); st.setProperty('--' + v + '-rgb', hexRgb(h).join(',')); });
+}
+/* ---------- langue des écrans (régie › Événement) ---------- */
+const FR = {
+  'Wins the map': 'Remporte la map', 'Wins the series': 'Remporte la série', 'Series score': 'Score de la série', 'Final score': 'Score final',
+  'Series result': 'Résultat de la série', 'Series winner': 'Vainqueur de la série', 'WINNER': 'VAINQUEUR', 'Victory': 'Victoire', 'Defeat': 'Défaite',
+  'Won by': 'Gagnée par', 'Scoreboard': 'Tableau des scores', 'Most valuable player': 'Meilleur joueur de la map', 'Series MVP': 'Meilleur joueur de la série',
+  'First bloods': 'First bloods', 'Headshots': 'Headshots', 'Plants': 'Spikes posés', 'Defuses': 'Désamorçages',
+  'Attack rounds won': 'Rounds gagnés en attaque', 'Defense rounds won': 'Rounds gagnés en défense', 'First half': '1re mi-temps', 'Second half': '2e mi-temps',
+  'Pistol rounds won': 'Rounds pistolet gagnés', 'K/D ratio': 'Ratio K/D', 'Average combat score': 'ACS moyen', 'Top performer': 'Meilleur joueur',
+  'Most kills': 'Le plus de kills', 'Highest ACS': 'Meilleur ACS', 'Most first bloods': 'Le plus de first bloods', 'Most assists': 'Le plus d\u2019assists',
+  'MATCH LEADERS': 'MEILLEURS JOUEURS', 'SERIES LEADERS': 'MEILLEURS DE LA SÉRIE', 'Match leaders': 'Meilleurs joueurs', 'All maps': 'Toutes les maps',
+  'Pick': 'Pick', 'Decider': 'Decider', 'Not played': 'Non jouée', 'In progress': 'En cours', 'Up next': 'À suivre', 'To be played': 'À jouer', 'TBD': 'À VENIR',
+  'Maps won': 'Maps gagnées', 'Next match': 'Match suivant', 'Starts at': 'Début à', 'Starts in': 'Début dans', 'TECHNICAL PAUSE': 'PAUSE TECHNIQUE',
+  'STARTING SOON': 'DÉBUT IMMINENT', 'Technical pause': 'Pause technique', 'Starting soon': 'Début imminent', 'Pre-match': 'Avant-match', 'Ban': 'Ban',
+  'Last map': 'Dernière map', 'MAP VETO': 'VETO DES MAPS', 'Map veto': 'Veto des maps', 'Starting lineup': 'Composition', 'Lineups': 'Compositions',
+  'YOUR CASTERS': 'VOS CASTERS', 'Series': 'Série'
+};
+const T = s => (S.brand.lang === 'fr' && FR[s]) || s;
+const bestOf = n => S.brand.lang === 'fr' ? `BO${n}` : `Best of ${n}`;
 /* rétrécit un texte jusqu'à tenir dans la place, puis coupe avec « … » */
 function fit(el, max, big, small, vertical) {
   if (!el) return;
@@ -737,6 +793,7 @@ const STG = {
       .set(el, { visibility: 'hidden' });
     if (onCover) tl.call(onCover, null, C);
     if (onReveal) tl.call(onReveal, null, R + .2);
+    tl.call(() => sfx('whoosh', .7), null, R + .1);
     return tl;
   }
 };
@@ -889,7 +946,7 @@ const mapsToSeries = (o, E) => {
 };
 
 /* MVP → Meilleurs joueurs : le portrait du MVP rétrécit jusqu'à sa carte de leader (même recadrage, il s'y pose exactement) */
-const mvpLeaderIdx = () => { const mv = mvpRef(S), p = S.players[mv.k][mv.i]; return LD_CATS.findIndex(([, f]) => leader(S, f).p === p); };
+const mvpLeaderIdx = () => { const P = statSet(S), mv = mvpRef(S, P); return LD_CATS.findIndex(([, f]) => { const L = leader(S, f, P); return L.k === mv.k && L.i === mv.i; }); };
 const mvpToLeaders = (o, E) => {
   const n = E.mount(), tl = gsap.timeline(), i = mvpLeaderIdx(), card = $$(n, '.ld-card')[i], ag = $(o, '.mv-art .ag'), tg = card && $(card, '.ag');
   TX.under(o, n, KEEP_CHR);
@@ -948,7 +1005,7 @@ const TRANS = [
   { from: 'winner', to: 'teamstats', still: true, run: winToBoard },
   { from: 'mvp', to: 'leaders', still: true, can: () => mvpLeaderIdx() >= 0, run: mvpToLeaders },
   { from: 'intro', to: 'rosters', still: true, run: introToRosters },
-  { from: 'maps', to: 'series', still: true, can: () => !!seriesWinner(S), run: mapsToSeries }
+  { from: 'maps', to: 'series', still: true, run: mapsToSeries }
 ];
 const FOND = { still: true, run: fondRun };
 
@@ -960,7 +1017,7 @@ function winnerScreen(series) {
   return {
     build(r) {
       const k = series ? seriesWinner(S) : mapWinner(S), t = teamOf(S, k);
-      const name = vName(t.name || t.tag || 'WINNER');
+      const name = vName(t.name || t.tag || T('WINNER'));
       const ss = seriesScore(S), cm = CM(), sa = series ? ss.a : num(cm.a), sb = series ? ss.b : num(cm.b);
       const side = kk => { const tt = teamOf(S, kk), lose = k === kk ? '' : ' lose';
         const lg = `<div class="lg">${logo(tt)}</div>`, tg = `<div class="tg${lose}">${esc(vName(tt.tag || tt.name))}</div>`;
@@ -970,17 +1027,17 @@ function winnerScreen(series) {
         <div class="wn-slab"></div>
         <div class="wn-logo">${logo(t)}</div>
         <div class="wn-txt">
-          <div class="kick">${series ? `${esc(S.brand.stage || S.brand.event)} · Best of ${ss.format}` : mapLine()}</div>
+          <div class="kick">${series ? `${esc(S.brand.stage || S.brand.event)} · ${bestOf(ss.format)}` : mapLine()}</div>
           <div class="wn-name">${chars(name)}</div>
-          <div class="wn-wins">${series ? 'Wins the series' : 'Wins the map'}</div>
+          <div class="wn-wins">${T(series ? 'Wins the series' : 'Wins the map')}</div>
           <div class="wn-strip">
             ${side('A')}
             <div class="sc num sa${k === 'A' ? ' w' : ' lose'}" data-v="${sa}">${sa}</div><div class="dash">–</div><div class="sc num sbb${k === 'B' ? ' w' : ' lose'}" data-v="${sb}">${sb}</div>
             ${side('B')}
           </div>
-          <div class="wn-meta">${series ? 'Series score' : 'Final score'}</div>
+          <div class="wn-meta">${T(series ? 'Series score' : 'Final score')}</div>
         </div>
-        ${chromeHTML(series ? 'Series result' : mapLine())}
+        ${chromeHTML(series ? T('Series result') : mapLine())}
       </div>`;
       fit($(r, '.wn-name'), 944, 184, 90);
       r._ready = paint(r);
@@ -1025,7 +1082,7 @@ SCREENS.series = {
     const tc = k === 'A' ? 'var(--ta)' : 'var(--tb)', cols = [tc, 'var(--win)', '#f2f4f7', tc, 'var(--win)'];
     const shards = Array.from({ length: 34 }, (_, i) => `<i style="background:${cols[i % 5]}"></i>`).join('');
     const conf = Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 467) % 1880 + 20}px;background:${cols[(i * 3) % 5]};${i % 3 ? '' : 'width:8px;height:30px;'}"></i>`).join('');
-    const name = vName(t.name || t.tag || 'WINNER');
+    const name = vName(t.name || t.tag || T('WINNER'));
     r.innerHTML = `<div class="sw">
       ${bgHTML(null)}
       <div class="sw-stage">
@@ -1034,7 +1091,7 @@ SCREENS.series = {
         <div class="sw-wave"></div><div class="sw-wave w2"></div><div class="sw-wave"></div>
         <div class="sw-sh">${shards}</div>
         <div class="sw-logo">${logo(t)}</div>
-        <div class="sw-kick">${esc(S.brand.stage || S.brand.event)} · Series winner</div>
+        <div class="sw-kick">${esc(S.brand.stage || S.brand.event)} · ${T('Series winner')}</div>
         <div class="sw-name">${chars(name)}</div><div class="sw-gl">${esc(name)}</div>
         <div class="sw-rule"></div>
         <div class="sw-score">${side('A')}
@@ -1044,7 +1101,7 @@ SCREENS.series = {
       </div>
       <div class="sw-cf">${conf}</div>
       <div class="sw-door l"></div><div class="sw-door r"></div><i class="sw-beam"></i><div class="sw-flash"></div>
-      ${chromeHTML(`Best of ${ss.format}`)}
+      ${chromeHTML(bestOf(ss.format))}
     </div>`;
     const gl = $(r, '.sw-gl'); gl.style.fontSize = fit($(r, '.sw-name'), 1700, 176, 80) + 'px'; gl.textContent = $(r, '.sw-name').textContent;
     r._ready = paint(r);
@@ -1065,7 +1122,8 @@ SCREENS.series = {
       .fromTo($(r, '.sw-logo'), { autoAlpha: 0, scale: 3.2 }, { autoAlpha: 1, scale: 1, duration: HIT - .42, ease: 'power4.in' }, .42)
       .set(stage, { x: 0, y: 0 }, 0).to(stage, { keyframes: [{ x: -16, y: 9, duration: .05 }, { x: 13, y: -7, duration: .06 }, { x: -9, y: 5, duration: .07 }, { x: 6, y: -3, duration: .08 }, { x: -3, y: 1, duration: .09 }, { x: 0, y: 0, duration: .1 }], ease: 'none' }, HIT)
       .fromTo($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: 'expo.out' }, HIT)
-      .fromTo($(r, '.sw-rays'), { autoAlpha: 0, rotation: -20 }, { autoAlpha: 1, rotation: 0, duration: 1.6, ease: 'power2.out' }, HIT);
+      .fromTo($(r, '.sw-rays'), { autoAlpha: 0, rotation: -20 }, { autoAlpha: 1, rotation: 0, duration: 1.6, ease: 'power2.out' }, HIT)
+      .call(() => sfx('hit'), null, HIT - .02);
     $$(r, '.sw-wave').forEach((w, i) => c.fromTo(w, { autoAlpha: 1, scale: 1, skewX: -20 }, { autoAlpha: 0, scale: 2.1 + i * .5, duration: .9 + i * .15, ease: 'power2.out', immediateRender: false }, HIT + i * .09));
     $$(r, '.sw-sh i').forEach((sh, i) => {
       const a = (i / 34) * Math.PI * 2 + (i % 3) * .21, d = 380 + ((i * 137) % 9) * 70;
@@ -1115,7 +1173,7 @@ SCREENS.series = {
 const CARD_W = 146, CARD_GAP = 12, CARD_CLIP = 'polygon(0px 28px,146px 0px,146px 644px,0px 644px)', CARD_CLIP0 = 'polygon(0px 644px,146px 644px,146px 644px,0px 644px)';
 SCREENS.scoreboard = {
   build(r) {
-    const win = mapWinner(S), mv = mvpRef(S), cm = CM();
+    const win = mapWinner(S), mv = mvpRef(S), cm = CM();   // MVP de la map, ou de la série selon la régie (même joueur que l'écran MVP)
     const card = (k, p, i, x) => {
       const isM = mv.k === k && mv.i === i;
       return `<div class="card${isM ? ' mvp' : ''}" data-side="${k}" style="left:${x}px">
@@ -1131,7 +1189,7 @@ SCREENS.scoreboard = {
     const side = CARD_W * 5 + CARD_GAP * 4, rightX = 1920 - 96 - side;
     const cardsA = S.players.A.map((p, i) => card('A', p, i, 96 + i * (CARD_W + CARD_GAP))).join('');
     const cardsB = S.players.B.map((p, i) => card('B', p, i, rightX + i * (CARD_W + CARD_GAP))).join('');
-    const team = (k, t) => `<div class="sb-team ${k.toLowerCase()}${win === k ? ' win' : ''}"><div class="lg">${logo(t)}</div><div><div class="nm">${esc(vName(t.name))}</div><div class="rs">${win === k ? 'Victory' : 'Defeat'}</div></div></div>`;
+    const team = (k, t) => `<div class="sb-team ${k.toLowerCase()}${win === k ? ' win' : ''}"><div class="lg">${logo(t)}</div><div><div class="nm">${esc(vName(t.name))}</div><div class="rs">${T(win === k ? 'Victory' : 'Defeat')}</div></div></div>`;
     const wt = teamOf(S, win);
     r.innerHTML = `<div class="sb">
       ${bgHTML()}
@@ -1143,8 +1201,8 @@ SCREENS.scoreboard = {
       ${cardsA}${cardsB}
       <div class="sb-map">${splashOf(cm.name) ? cropTag(splashOf(cm.name), { w: 124, h: 684, fx: .5 }, 'mi') : ''}<div class="md"></div>
         <div class="mk">Map ${cm.num}</div><div class="mn">${esc(vName(cm.name))}</div>
-        <div class="mw">Won by<b>${esc(vName(wt.tag || wt.name))}</b></div><div class="ed"></div></div>
-      ${chromeHTML('Scoreboard')}
+        <div class="mw">${T('Won by')}<b>${esc(vName(wt.tag || wt.name))}</b></div><div class="ed"></div></div>
+      ${chromeHTML(T('Scoreboard'))}
     </div>`;
     $$(r, '.sb-team .nm').forEach(s => fit(s, 460, 64, 36));
     $$(r, '.card .pn').forEach(n => fit(n, 122, 32, 20));
@@ -1188,21 +1246,23 @@ SCREENS.scoreboard = {
 /* ---------- MVP ---------- */
 SCREENS.mvp = {
   build(r) {
-    const mv = mvpRef(S), t = teamOf(S, mv.k), p = S.players[mv.k][mv.i];
-    const pm = num(p.k) - num(p.d);
+    const P = statSet(S), ser = statScope(S) === 'series', mv = mvpRef(S, P), t = teamOf(S, mv.k), p = P[mv.k][mv.i];
+    const pm = num(p.k) - num(p.d), ss = seriesScore(S);
     const stats = [['K / D / A', `${num(p.k)}/${num(p.d)}/${num(p.a)}`, 0, 0], ['ACS', num(p.acs), 1, 1], ['+/−', (pm > 0 ? '+' : pm < 0 ? '−' : '') + Math.abs(pm), 0, 0],
-      ['First bloods', num(p.fb), 1, 0]].concat(p.adr !== undefined && p.adr !== ''
-        ? [['ADR', num(p.adr), 1, 0], ['Headshots', num(p.hs) + '%', 0, 0]]
-        : [['Plants', num(p.pl), 1, 0], ['Defuses', num(p.df), 1, 0]]);
+      [T('First bloods'), num(p.fb), 1, 0]].concat(p.adr !== undefined && p.adr !== ''
+        ? [['ADR', num(p.adr), 1, 0], [T('Headshots'), num(p.hs) + '%', 0, 0]]
+        : [[T('Plants'), num(p.pl), 1, 0], [T('Defuses'), num(p.df), 1, 0]]);
+    const foot = ser ? `${T('Series')} · ${bestOf(ss.format)} · <b>${esc(vName(S.teamA.tag))} ${ss.a}–${ss.b} ${esc(vName(S.teamB.tag))}</b>`
+      : `${mapLine()} · <b>${esc(vName(S.teamA.tag))} ${num(CM().a)}–${num(CM().b)} ${esc(vName(S.teamB.tag))}</b>`;
     r.innerHTML = `<div class="mv">
       ${bgHTML()}
       <div class="mv-art">${agentTag(p.agent, MVP_SPEC, 'ag')}<div class="mv-top"></div></div><div class="mv-fade"></div>
       <div class="mv-r">
-        <div class="kick">Most valuable player</div>
+        <div class="kick">${T(ser ? 'Series MVP' : 'Most valuable player')}</div>
         <div class="mv-name">${chars(vName(p.name))}</div>
         <div class="mv-team"><i class="sd ${mv.k}"></i><div class="lg">${logo(t)}</div><span>${esc(t.name)}</span><em>· ${esc(p.agent || '')}</em></div>
         <div class="mv-stats">${stats.map(s => `<div class="mv-st${s[3] ? ' hi' : ''}"><div class="lb">${s[0]}</div><div class="vl num"${s[2] ? ` data-v="${s[1]}"` : ''}>${s[1]}</div></div>`).join('')}</div>
-        <div class="mv-foot">${mapLine()} · <b>${esc(vName(S.teamA.tag))} ${num(CM().a)}–${num(CM().b)} ${esc(vName(S.teamB.tag))}</b></div>
+        <div class="mv-foot">${foot}</div>
       </div>
       ${chromeHTML('MVP')}
     </div>`;
@@ -1263,10 +1323,10 @@ function tsRows() {
   const cm = CM(), H = mapHalves(cm), A = teamTotals(S, 'A'), B = teamTotals(S, 'B'), rows = [];
   if (H && (cm.atk === 'A' || cm.atk === 'B')) {
     const aAtk = cm.atk === 'A';
-    rows.push(['Attack rounds won', aAtk ? H.h1[0] : H.h2[0], aAtk ? H.h2[1] : H.h1[1]], ['Defense rounds won', aAtk ? H.h2[0] : H.h1[0], aAtk ? H.h1[1] : H.h2[1]]);
-  } else if (H) rows.push(['First half', H.h1[0], H.h1[1]], ['Second half', H.h2[0], H.h2[1]]);
-  if (cm.pa !== '' || cm.pb !== '') rows.push(['Pistol rounds won', num(cm.pa), num(cm.pb)]);
-  rows.push(['First bloods', A.fb, B.fb], ['K/D ratio', kd(A), kd(B), 2], ['Average combat score', A.acs, B.acs]);
+    rows.push([T('Attack rounds won'), aAtk ? H.h1[0] : H.h2[0], aAtk ? H.h2[1] : H.h1[1]], [T('Defense rounds won'), aAtk ? H.h2[0] : H.h1[0], aAtk ? H.h1[1] : H.h2[1]]);
+  } else if (H) rows.push([T('First half'), H.h1[0], H.h1[1]], [T('Second half'), H.h2[0], H.h2[1]]);
+  if (cm.pa !== '' || cm.pb !== '') rows.push([T('Pistol rounds won'), num(cm.pa), num(cm.pb)]);
+  rows.push([T('First bloods'), A.fb, B.fb], [T('K/D ratio'), kd(A), kd(B), 2], [T('Average combat score'), A.acs, B.acs]);
   return rows;
 }
 const RO_ICON = { w: 72, h: 72 }, TP_ICON = { w: 80, h: 80 };
@@ -1280,11 +1340,11 @@ SCREENS.teamstats = {
     const rows = tsRows().slice(0, 6), tpTop = 300 + rows.length * 84 + 24;
     const tp = k => { const p = topOf(k), u = iconOf(p.agent);
       return `<div class="tp ${k.toLowerCase()}" style="top:${tpTop}px">${u ? cropTag(u, TP_ICON, 'ic') : '<div class="ic"></div>'}
-        <div class="who"><div class="k">Top performer · ${esc(vName(teamOf(S, k).tag || teamOf(S, k).name))}</div><div class="n">${esc(vName(p.name))}<em>${esc(p.agent || '')}</em></div></div>
+        <div class="who"><div class="k">${T('Top performer')} · ${esc(vName(teamOf(S, k).tag || teamOf(S, k).name))}</div><div class="n">${esc(vName(p.name))}<em>${esc(p.agent || '')}</em></div></div>
         <div class="st"><div><span>ACS</span><b class="num">${num(p.acs)}</b></div><div><span>K / D / A</span><b class="num">${num(p.k)}/${num(p.d)}/${num(p.a)}</b></div></div></div>`; };
     r.innerHTML = `<div class="sb">
       ${bgHTML()}
-      ${headHTML(win, cm.a, cm.b, k => win === k ? 'Victory' : 'Defeat')}
+      ${headHTML(win, cm.a, cm.b, k => T(win === k ? 'Victory' : 'Defeat'))}
       <div class="ts-rows">${rows.map(([l, a, b, d]) => {
         const m = Math.max(a, b) || 1;
         return `<div class="ts-row">
@@ -1327,16 +1387,17 @@ SCREENS.teamstats = {
 const LD_CATS = [['Most kills', 'k'], ['Highest ACS', 'acs'], ['Most first bloods', 'fb'], ['Most assists', 'a']];
 SCREENS.leaders = {
   build(r) {
+    const P = statSet(S), ser = statScope(S) === 'series';
     r.innerHTML = `<div class="ld">
       ${bgHTML()}
-      <div class="ld-head"><div class="kick">${mapLine()}</div><div class="ld-title">${chars('MATCH LEADERS')}</div></div>
+      <div class="ld-head"><div class="kick">${ser ? `${T('All maps')} · ${bestOf(seriesScore(S).format)}` : mapLine()}</div><div class="ld-title">${chars(T(ser ? 'SERIES LEADERS' : 'MATCH LEADERS'))}</div></div>
       ${LD_CATS.map(([l, f], i) => {
-        const L = leader(S, f), t = teamOf(S, L.k);
+        const L = leader(S, f, P), t = teamOf(S, L.k);
         return `<div class="ld-card" data-side="${L.k}" style="left:${96 + i * 438}px">${agentTag(L.p.agent, LEAD_SPEC, 'ag')}<div class="shade"></div>
-          <div class="inf"><div class="ld-k">${l}</div><div class="ld-v num" data-v="${num(L.p[f])}">${num(L.p[f])}</div>
+          <div class="inf"><div class="ld-k">${T(l)}</div><div class="ld-v num" data-v="${num(L.p[f])}">${num(L.p[f])}</div>
           <div class="ld-n">${esc(vName(L.p.name))}</div><div class="ld-t"><b class="tc${L.k}">${esc(t.tag || t.name)}</b> · ${esc(L.p.agent || '')}</div></div><div class="side"></div><div class="edge"></div></div>`;
       }).join('')}
-      ${chromeHTML('Match leaders')}
+      ${chromeHTML(T('Match leaders'))}
     </div>`;
     $$(r, '.ld-n').forEach(n => fit(n, 358, 48, 28));
     r._ready = paint(r);
@@ -1380,24 +1441,24 @@ SCREENS.maps = {
     let nextShown = false;
     const tiles = S.maps.slice(0, L.f).map((m, i) => {
       const done = mapDone(m), wA = num(m.a) > num(m.b), sp = splashOf(m.name);
-      const pick = m.pick === 'A' ? `Pick ${esc(tA)}` : m.pick === 'B' ? `Pick ${esc(tB)}` : m.pick === 'D' ? 'Decider' : '';
+      const pick = m.pick === 'A' ? `${T('Pick')} ${esc(tA)}` : m.pick === 'B' ? `${T('Pick')} ${esc(tB)}` : m.pick === 'D' ? T('Decider') : '';
       let foot;
       if (done) foot = `<div class="rs"><span class="tg${wA ? '' : ' l'}">${esc(tA)}</span><b class="num${wA ? ' w' : ' l'}">${num(m.a)}</b><i>–</i><b class="num${wA ? ' l' : ' w'}">${num(m.b)}</b><span class="tg${wA ? ' l' : ''}">${esc(tB)}</span></div>`;
-      else if (ss.done) foot = `<div class="st">Not played</div>`;
-      else if (num(m.a) + num(m.b) > 0) { foot = `<div class="st nx">In progress · ${num(m.a)}–${num(m.b)}</div>`; nextShown = true; }
-      else if (!nextShown) { foot = `<div class="st nx">Up next</div>`; nextShown = true; }
-      else foot = `<div class="st">To be played</div>`;
+      else if (ss.done) foot = `<div class="st">${T('Not played')}</div>`;
+      else if (num(m.a) + num(m.b) > 0) { foot = `<div class="st nx">${T('In progress')} · ${num(m.a)}–${num(m.b)}</div>`; nextShown = true; }
+      else if (!nextShown) { foot = `<div class="st nx">${T('Up next')}</div>`; nextShown = true; }
+      else foot = `<div class="st">${T('To be played')}</div>`;
       return `<div class="mp-tile${done ? '' : ' up'}${i + 1 === cur && done ? ' cur' : ''}" style="left:${L.x(i)}px;width:${L.w}px;clip-path:${cutClip(L.w, 620)}">
         ${sp ? cropTag(sp, mpSpec(L.w), 'im') : ''}<div class="sh"></div>
         ${pick ? `<div class="pk">${pick}</div>` : ''}
-        <div class="inf"><div class="no">Map ${i + 1}</div><div class="nm">${esc(vName(m.name || 'TBD'))}</div>${foot}</div>
+        <div class="inf"><div class="no">Map ${i + 1}</div><div class="nm">${esc(vName(m.name || T('TBD')))}</div>${foot}</div>
         <div class="edge"></div></div>`;
     }).join('');
     r.innerHTML = `<div class="sb">
       ${bgHTML(null)}
-      ${headHTML(win, ss.a, ss.b, k => ss.done ? (win === k ? 'Wins the series' : 'Defeat') : 'Maps won')}
+      ${headHTML(win, ss.a, ss.b, k => T(ss.done ? (win === k ? 'Wins the series' : 'Defeat') : 'Maps won'))}
       ${tiles}
-      ${chromeHTML(`Best of ${ss.format}`)}
+      ${chromeHTML(bestOf(ss.format))}
     </div>`;
     $$(r, '.sb-team .nm').forEach(n => fit(n, 460, 64, 36));
     $$(r, '.mp-tile .nm').forEach(n => fit(n, L.w - 56, 88, 40));
@@ -1428,16 +1489,17 @@ SCREENS.maps = {
 /* ---------- Match suivant ---------- */
 SCREENS.next = {
   build(r) {
-    const n = S.next;
-    r.innerHTML = `<div class="nx">
+    const n = S.next, la = safeLogo(n.logoA), lb = safeLogo(n.logoB), lg = d => d ? `<img src="${esc(d)}" alt="">` : '';
+    r.innerHTML = `<div class="nx${la || lb ? ' lgs' : ''}">
       ${bgHTML(null)}
-      <div class="nx-top"><div class="kick">Up next</div><div class="nx-stage">${chars(vName(n.stage || S.brand.stage || 'Next match'))}</div></div>
+      <div class="nx-top"><div class="kick">${T('Up next')}</div><div class="nx-stage">${chars(vName(n.stage || S.brand.stage || T('Next match')))}</div></div>
       <div class="nx-slab a"></div><div class="nx-slab b"></div>
-      <div class="nx-name a">${chars(vName(n.a || 'TBD'))}</div>
+      ${la || lb ? `<div class="nx-logo a">${lg(la)}</div><div class="nx-logo b">${lg(lb)}</div>` : ''}
+      <div class="nx-name a">${chars(vName(n.a || T('TBD')))}</div>
       <div class="nx-vs">vs</div>
-      <div class="nx-name b">${chars(vName(n.b || 'TBD'))}</div>
-      ${n.time || n.date ? `<div class="nx-time"><span>${esc(fmtDate(n.date) || 'Starts at')}</span><b class="num">${esc(n.time || '')}</b></div>` : ''}
-      ${chromeHTML('Up next')}
+      <div class="nx-name b">${chars(vName(n.b || T('TBD')))}</div>
+      ${n.time || n.date ? `<div class="nx-time"><span>${esc(fmtDate(n.date, S.brand.lang) || T('Starts at'))}</span><b class="num">${esc(n.time || '')}</b></div>` : ''}
+      ${chromeHTML(T('Up next'))}
     </div>`;
     fit($(r, '.nx-stage'), 1500, 96, 56);
     $$(r, '.nx-name').forEach(e => fit(e, 560, 112, 52));
@@ -1449,6 +1511,7 @@ SCREENS.next = {
     riseChars(c, $(r, '.nx-stage'), .06);
     c.fromTo($(r, '.nx-slab.a'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, .2)
       .fromTo($(r, '.nx-slab.b'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, .32);
+    const nl = $$(r, '.nx-logo'); if (nl.length) c.fromTo(nl, { autoAlpha: 0, scale: .92, y: 12 }, { autoAlpha: 1, scale: 1, y: 0, duration: .7, ease: IN, stagger: .1 }, .36);
     riseChars(c, $(r, '.nx-name.a'), .34);
     riseChars(c, $(r, '.nx-name.b'), .46);
     fadeUp(c, $(r, '.nx-vs'), .5, { y: 12 });
@@ -1458,7 +1521,7 @@ SCREENS.next = {
   },
   out(r) {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
-      .to($$(r, '.nx-top,.nx-name,.nx-vs,.nx-time'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
+      .to($$(r, '.nx-top,.nx-logo,.nx-name,.nx-vs,.nx-time'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
       .to($$(r, '.nx-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .35, stagger: .05 }, .06);
     bgOut(tl, r, .3); return tl;
   }
@@ -1466,7 +1529,7 @@ SCREENS.next = {
 
 /* ================= AVANT LE MATCH ================= */
 const bgA = n => [splashOf(n), BG_SPEC];
-const matchKick = () => esc([S.brand.stage, 'Best of ' + seriesScore(S).format].filter(Boolean).join(' · '));
+const matchKick = () => esc([S.brand.stage, bestOf(seriesScore(S).format)].filter(Boolean).join(' · '));
 
 /* ---------- Attente (compte à rebours) et pause technique : même mise en page ---------- */
 function holdScreen(pause) {
@@ -1479,20 +1542,20 @@ function holdScreen(pause) {
         return `<div class="tm ${k.toLowerCase()}">${k === 'A' ? lg + tg : tg + lg}</div>`; };
       const mid = pause ? `<div class="sc num sa">${num(cm.a)}</div><div class="dash">–</div><div class="sc num sbb">${num(cm.b)}</div>` : '<div class="vs">vs</div>';
       const sub = pause ? (S.pre.pause ? `<div class="hd-msg">${esc(S.pre.pause)}</div>` : '')
-        : (S.pre.at ? `<div class="hd-cd"><span>Starts in</span><b class="num">${countdown(S.pre.at) || '00:00'}</b></div>` : '');
+        : (S.pre.at ? `<div class="hd-cd"><span>${T('Starts in')}</span><b class="num">${countdown(S.pre.at, Date.now() - CLK) || '00:00'}</b></div>` : '');
       r.innerHTML = `<div class="hd">
         ${bgHTML(bgName())}
         <div class="hd-txt">
           <div class="kick">${pause ? mapLine() : matchKick()}</div>
-          <div class="hd-title">${chars(pause ? 'TECHNICAL PAUSE' : 'STARTING SOON')}</div>
+          <div class="hd-title">${chars(T(pause ? 'TECHNICAL PAUSE' : 'STARTING SOON'))}</div>
           ${sub}
           <div class="wn-strip">${side('A')}${mid}${side('B')}</div>
         </div>
-        ${chromeHTML(pause ? 'Technical pause' : 'Starting soon')}
+        ${chromeHTML(T(pause ? 'Technical pause' : 'Starting soon'))}
       </div>`;
       fit($(r, '.hd-title'), 1500, 208, 120);
       // le compte à rebours : seul le texte change, une fois par seconde
-      const b = $(r, '.hd-cd b'); if (b) r._iv = setInterval(() => { b.textContent = countdown(S.pre.at) || '00:00'; }, 1000);
+      const b = $(r, '.hd-cd b'); if (b) r._iv = setInterval(() => { b.textContent = countdown(S.pre.at, Date.now() - CLK) || '00:00'; }, 1000);
       r._ready = paint(r);
     },
     in(r, o) {
@@ -1521,12 +1584,12 @@ SCREENS.intro = {
   build(r) {
     r.innerHTML = `<div class="nx">
       ${bgHTML(null)}
-      <div class="nx-top"><div class="kick">Best of ${seriesScore(S).format}</div><div class="nx-stage">${chars(vName(S.brand.stage || S.brand.event || 'Match'))}</div></div>
+      <div class="nx-top"><div class="kick">${bestOf(seriesScore(S).format)}</div><div class="nx-stage">${chars(vName(S.brand.stage || S.brand.event || 'Match'))}</div></div>
       <div class="in-slab a"></div><div class="in-slab b"></div>
       <div class="in-logo a">${logo(S.teamA)}</div><div class="in-logo b">${logo(S.teamB)}</div>
       <div class="in-vs">vs</div>
       <div class="in-name a">${chars(vName(S.teamA.name))}</div><div class="in-name b">${chars(vName(S.teamB.name))}</div>
-      ${chromeHTML('Pre-match')}
+      ${chromeHTML(T('Pre-match'))}
     </div>`;
     fit($(r, '.nx-stage'), 1500, 96, 56);
     $$(r, '.in-name').forEach(e => fit(e, 660, 96, 48));
@@ -1566,17 +1629,17 @@ SCREENS.veto = {
       return `<div class="vt-tile ${ban ? 'ban' : st.act === 'pick' ? 'pk' : 'dc'}" style="left:${vtX(i)}px;clip-path:${cutClip(VT_W, VT_H)}">
         ${sp ? cropTag(sp, vtSpec(ban), 'im') : ''}<div class="sh"></div>
         <div class="n num">${i + 1}</div>${ban ? '<i class="x"></i>' : ''}
-        <div class="inf"><div class="ac">${ban ? 'Ban' : st.act === 'pick' ? 'Pick' : 'Decider'}</div>
-          <div class="nm">${esc(vName(st.map || 'TBD'))}</div>
-          <div class="tm">${t ? `<div class="lg">${logo(t)}</div>` : 'Last map'}</div>
+        <div class="inf"><div class="ac">${T(ban ? 'Ban' : st.act === 'pick' ? 'Pick' : 'Decider')}</div>
+          <div class="nm">${esc(vName(st.map || T('TBD')))}</div>
+          <div class="tm">${t ? `<div class="lg">${logo(t)}</div>` : T('Last map')}</div>
           <div class="mp">${ban ? '&nbsp;' : `Map ${++pn}`}</div></div>
         <div class="edge"></div></div>`;
     }).join('');
     r.innerHTML = `<div class="ld">
       ${bgHTML(null)}
-      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title">${chars('MAP VETO')}</div></div>
+      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title">${chars(T('MAP VETO'))}</div></div>
       ${tiles}
-      ${chromeHTML('Map veto')}
+      ${chromeHTML(T('Map veto'))}
     </div>`;
     $$(r, '.vt-tile .nm').forEach(n => fit(n, VT_W - 40, 60, 32));
     r._ready = paint(r);
@@ -1609,7 +1672,7 @@ SCREENS.rosters = {
   assets: () => [].concat(['A', 'B'].flatMap(k => S.players[k].map(p => [iconOf(p.agent), RO_ICON]))),
   build(r) {
     const head = k => { const t = teamOf(S, k);
-      return `<div class="ro-team ${k.toLowerCase()}"><div class="lg">${logo(t)}</div><div><div class="nm">${esc(vName(t.name))}</div><div class="rs">Starting lineup</div></div></div>`; };
+      return `<div class="ro-team ${k.toLowerCase()}"><div class="lg">${logo(t)}</div><div><div class="nm">${esc(vName(t.name))}</div><div class="rs">${T('Starting lineup')}</div></div></div>`; };
     const rows = k => S.players[k].map((p, i) => { const u = iconOf(p.agent);
       return `<div class="ro-row ${k.toLowerCase()}" style="top:${324 + i * 112}px">${u ? cropTag(u, RO_ICON, 'ic') : `<div class="ic ic0">${i + 1}</div>`}
         <div class="pn">${esc(vName(p.name))}</div><div class="pa">${esc(p.agent || '')}</div></div>`; }).join('');
@@ -1617,7 +1680,7 @@ SCREENS.rosters = {
       ${bgHTML(null)}
       ${head('A')}${head('B')}<div class="ro-rule"></div>
       ${rows('A')}${rows('B')}
-      ${chromeHTML('Lineups')}
+      ${chromeHTML(T('Lineups'))}
     </div>`;
     $$(r, '.ro-team .nm').forEach(n => fit(n, 700, 72, 40));
     $$(r, '.ro-row .pn').forEach(n => fit(n, 520, 56, 32));
@@ -1654,7 +1717,7 @@ SCREENS.casters = {
   build(r) {
     r.innerHTML = `<div class="ld">
       ${bgHTML(null)}
-      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title cs-title">${chars('YOUR CASTERS')}</div></div>
+      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title cs-title">${chars(T('YOUR CASTERS'))}</div></div>
       ${S.casters.map((c, i) => { const [x, y] = CAMS[i];
         return `<div class="cs-frame" style="left:${x - 1}px;top:${y - 4}px">${PREVIEW ? `<div class="cs-ph">Caméra ${i + 1} · ${CAM_W}×${CAM_H} · x ${x}, y ${y}</div>` : ''}</div>
         <div class="cs-plate" style="left:${x}px;top:${y + CAM_H + 16}px"><div class="nm">${esc(vName(c.name || 'Caster'))}</div>${c.handle ? `<div class="hn">${esc(c.handle)}</div>` : ''}</div>`; }).join('')}
@@ -1686,8 +1749,8 @@ SCREENS.casters = {
 SCREENS.winner.assets = () => [bgA(CM().name)];
 SCREENS.next.assets = () => [];
 SCREENS.scoreboard.assets = () => [bgA(CM().name), [splashOf(CM().name), { w: 124, h: 684, fx: .5 }]].concat(S.players.A.concat(S.players.B).map(p => [portraitOf(p.agent), CARD_SPEC]));
-SCREENS.mvp.assets = () => { const mv = mvpRef(S); return [bgA(CM().name), [portraitOf(S.players[mv.k][mv.i].agent), MVP_SPEC]]; };
-SCREENS.leaders.assets = () => [bgA(CM().name)].concat(LD_CATS.map(([, f]) => [portraitOf(leader(S, f).p.agent), LEAD_SPEC]));
+SCREENS.mvp.assets = () => { const P = statSet(S), mv = mvpRef(S, P); return [bgA(CM().name), [portraitOf(P[mv.k][mv.i].agent), MVP_SPEC]]; };
+SCREENS.leaders.assets = () => { const P = statSet(S); return [bgA(CM().name)].concat(LD_CATS.map(([, f]) => [portraitOf(leader(S, f, P).p.agent), LEAD_SPEC])); };
 SCREENS.maps.assets = () => { const L = mpLayout(); return [].concat(S.maps.slice(0, L.f).map(m => [splashOf(m.name), mpSpec(L.w)])); };
 
 /* ================= AMBIANCE =================
@@ -1730,6 +1793,61 @@ function ambient(r) {
   return out;
 }
 
+/* ================= SON (régie › Événement) =================
+   Synthétisé dans le navigateur, sans fichier : un souffle filtré pour les volets et les entrées, un impact grave pour la victoire de série.
+   Coupé dans l'aperçu de la régie. Dans OBS, « Contrôler l'audio via OBS » règle son volume. */
+let NOISE = null;
+function sfx(kind, vol) {
+  if (!S.brand.sound || QUIET || LITE || DEBUG) return;
+  try {
+    const C = sfx.c || (sfx.c = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume();
+    if (!NOISE) { NOISE = C.createBuffer(1, C.sampleRate * 1.2, C.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = C.currentTime, g = C.createGain(); g.connect(C.destination);
+    if (kind === 'hit') {
+      const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .55);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.7 * (vol || 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
+      o.connect(g); o.start(t); o.stop(t + 1);
+    }
+    const n = C.createBufferSource(), f = C.createBiquadFilter(), ng = C.createGain(), d = kind === 'hit' ? .5 : .6;
+    n.buffer = NOISE; f.type = kind === 'hit' ? 'lowpass' : 'bandpass'; f.Q.value = kind === 'hit' ? .7 : 1.2;
+    f.frequency.setValueAtTime(kind === 'hit' ? 1800 : 500, t); f.frequency.exponentialRampToValueAtTime(kind === 'hit' ? 200 : 3200, t + d * .55); if (kind !== 'hit') f.frequency.exponentialRampToValueAtTime(700, t + d);
+    ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.32 * (vol || 1), t + d * .45); ng.gain.exponentialRampToValueAtTime(.0001, t + d);
+    n.connect(f); f.connect(ng); ng.connect(C.destination); n.start(t); n.stop(t + d + .05);
+  } catch (e) {}
+}
+
+/* ================= SCÈNES OBS (régie › Réglages › OBS) =================
+   Seulement dans OBS, et si la source navigateur a « Permissions de la page » sur « Accès avancé » */
+function obsScene(name) {
+  if (!S.obs.on || !name || PREVIEW || !window.obsstudio || typeof obsstudio.setCurrentScene !== 'function') return;
+  try { obsstudio.setCurrentScene(name); } catch (e) {}
+}
+
+/* ================= BANDEAU EN JEU =================
+   Affiché seulement sur « Retour au jeu », s'il est activé dans la régie : logos, tags, score de la série, format et map en cours */
+const BUG = { el: document.getElementById('bug'), on: false, key: '', tl: null };
+function bugHTML() {
+  const ss = seriesScore(S), cm = CM(), tg = t => esc(vName(t.tag || t.name));
+  return `<div class="bg-t a"><div class="lg">${logo(S.teamA)}</div>${tg(S.teamA)}</div><div class="bg-sc num">${ss.a}<i>–</i>${ss.b}</div><div class="bg-t b">${tg(S.teamB)}<div class="lg">${logo(S.teamB)}</div></div>`
+    + `<div class="bg-m">${bestOf(ss.format)}${cm.name ? ` · ${esc(cm.name)}` : ''}</div>`;
+}
+function updateBug(delay) {
+  const want = !!S.bug.on && S.screen === 'none', el = BUG.el, html = bugHTML(), key = S.bug.pos + '|' + html;
+  if (want) {
+    if (BUG.on && BUG.key === key) return;
+    if (BUG.on) { el.className = S.bug.pos; el.innerHTML = html; BUG.key = key; return; }
+    BUG.on = true; BUG.key = key; el.className = S.bug.pos; el.innerHTML = html;
+    if (BUG.tl) BUG.tl.kill();
+    BUG.tl = gsap.timeline({ delay: delay || 0 }).set(el, { visibility: 'visible' })
+      .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .6, ease: IN })
+      .fromTo(el.children, { autoAlpha: 0, x: -12 }, { autoAlpha: 1, x: 0, duration: .4, ease: IN, stagger: .05 }, .15);
+  } else if (BUG.on) {
+    BUG.on = false; BUG.key = '';
+    if (BUG.tl) BUG.tl.kill();
+    BUG.tl = gsap.timeline().to(el, { clipPath: 'inset(0% 0% 0% 100%)', duration: .3, ease: OUT }).set(el, { visibility: 'hidden' });
+  }
+}
+
 /* ================= MOTEUR =================
    none → écran : entrée propre de l'écran
    écran → écran : stinger, l'écran suivant est monté sous la couverture
@@ -1751,9 +1869,12 @@ const ENGINE = {
     if (!SCREENS[name]) name = 'none';
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
     if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
-    const old = [...SCREEN.children];
+    const old = [...SCREEN.children], wasNone = this.cur === 'none';
+    if (name !== 'none' && wasNone) obsScene(S.obs.screens);
+    if (name !== this.cur || opts.fresh) sfx('whoosh', name === 'none' ? .6 : 1);
     // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
-    const tr = !ONPHONE && !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
+    // jamais vers « Retour au jeu » : ce n'est pas un écran (le prendre pour un écran au même fond plantait et laissait l'écran à l'antenne)
+    const tr = name !== 'none' && !ONPHONE && !opts.fresh && old.length === 1 && !(this.tl && this.tl.progress() < 1) && !(this.stgTl && this.stgTl.progress() < 1)
       && (TRANS.find(t => t.from === old[0].dataset.s && t.to === name && (!t.can || t.can(old[0]))) || (sameBg(old[0].dataset.s, name) && FOND));
     this.kill(); this.cur = name; this.dirty = false;
     if (tr) {
@@ -1768,9 +1889,10 @@ const ENGINE = {
       return this.stgTl;
     }
     if (name === 'none') {
-      if (!old.length) return;
+      if (!old.length) { obsScene(S.obs.game); return; }
       const o = old.pop(); old.forEach(drop);
-      this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => drop(o));
+      // la scène du jeu (sans les webcams) une fois l'écran sorti
+      this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => { drop(o); if (this.cur === 'none') obsScene(S.obs.game); });
       return this.tl;
     }
     if (!old.length || opts.fresh) {
@@ -1796,7 +1918,7 @@ const ENGINE = {
     const old = [...SCREEN.children];
     if (this.loopTl) { this.loopTl.kill(); this.loopTl = null; }
     const r = this.mount(this.cur);
-    const t = SCREENS[this.cur].in(r, { cut: true }); t.progress(1).kill();
+    QUIET = true; const t = SCREENS[this.cur].in(r, { cut: true }); t.progress(1).kill(); QUIET = false;
     old.forEach(drop);
     this.startLoop(r);
   }
@@ -1810,15 +1932,18 @@ function preload() {
   const list = [bgA(CM().name)].concat(bs && bs[1] ? [bs] : [], d && d.assets ? d.assets() : []);
   list.forEach(([u, sp]) => { if (u) getCrop(u, sp); });
 }
-function apply(ns, force) {
+/* again : même état, mais un logo attendu vient d'arriver : on remonte l'écran */
+function apply(ns, force, again) {
   // le même état arrive souvent deux fois (BroadcastChannel et stockage local) : on l'ignore
-  if (!force && ns && ns.ts && ns.ts === S.ts && ns.screen === S.screen && ns.replay === S.replay) return;
+  if (!force && !again && ns && ns.ts && ns.ts === S.ts && ns.screen === S.screen && ns.replay === S.replay) return;
   const prev = S; S = prizmMerge(ns);
-  setAccent(document.documentElement, S.brand.accent);
+  setAccent(document.documentElement, S.brand.accent); setTeamColors();
   preload();
+  const toGame = S.screen === 'none' && ENGINE.cur !== 'none';
   if (S.screen !== ENGINE.cur) ENGINE.show(S.screen);
   else if (S.replay !== prev.replay || force) ENGINE.show(S.screen, { fresh: true });
   else ENGINE.refresh();
+  updateBug(toGame ? 1 : 0);
 }
 let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state') apply(e.data.state); }; } catch (e) {}
 addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try { apply(JSON.parse(e.newValue)); } catch (_) {} } });
@@ -1827,7 +1952,7 @@ addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try 
 const REMOTE_KEY = 'prizm.remote.v1';
 let ROOM = '', LNK = null, lastPack = null;
 const logoCache = {};
-[S.teamA.logo, S.teamB.logo].forEach(d => { if (d) logoCache[logoId(d)] = d; });
+Object.keys(LOGO_SLOTS).forEach(k => { const d = getLogo(S, k); if (d) logoCache[logoId(d)] = d; });
 if (!PREVIEW) {
   ROOM = cleanRoom(qp.get('room')) || cleanRoom(localStorage.getItem(ROOM_KEY)) || newRoom();
   try { localStorage.setItem(ROOM_KEY, ROOM); } catch (e) {}
@@ -1835,13 +1960,18 @@ if (!PREVIEW) {
 }
 let persistT = null;
 function persist() { clearTimeout(persistT); persistT = setTimeout(() => { try { localStorage.setItem(REMOTE_KEY, JSON.stringify({ room: ROOM, S })); } catch (e) {} }, 300); }
-function applyPack(p) {
-  const st = JSON.parse(JSON.stringify(p.state)); let need = false;
-  [['A', st.teamA], ['B', st.teamB]].forEach(([k, t]) => { const id = p.logos && p.logos[k]; if (!id) { t.logo = ''; return; } if (logoCache[id]) t.logo = logoCache[id]; else { need = true; t.logo = teamOf(S, k).logo || ''; } });
+function applyPack(p, again) {
+  const st = JSON.parse(JSON.stringify(p.state)), need = unpackLogos(st, p.logos, logoCache, S);
   if (need && LNK) LNK.send('hello', { need: 1 });
-  apply(st); persist();
+  apply(st, false, again); persist();
 }
-function remoteState(p) { if (!p || !p.state || !p.state.teamA) return; const t = p.ts || 0; if (!t || t < (S.ts || 0)) return; if (lastPack && t === lastPack.ts && t === (S.ts || 0)) return; lastPack = p; applyPack(p); }
+function remoteState(p) {
+  if (!p || !p.state || !p.state.teamA) return; const t = p.ts || 0; if (!t || t < (S.ts || 0)) return;
+  if (lastPack && t === lastPack.ts && t === (S.ts || 0)) return;
+  // horloge de la régie : le compte à rebours suit son heure de début même si les deux horloges ne sont pas à la même heure
+  if (p.role === 'control' && p.now) { const off = Date.now() - p.now; CLK = Math.abs(off) > 1500 ? off : 0; }
+  lastPack = p; applyPack(p);
+}
 const pairEl = document.getElementById('pair');
 const pairKey = () => 'prizm.paired.' + ROOM;
 const setPair = on => pairEl.classList.toggle('on', on);
@@ -1852,22 +1982,43 @@ function buildPair() {
   const url = new URL('control.html', location.href); url.search = '?room=' + ROOM;
   try { const qr = qrcode(0, 'M'); qr.addData(url.href); qr.make(); box.innerHTML = qr.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { box.classList.add('nofile'); box.textContent = url.href; }
 }
+/* OBS en direct ou en enregistrement ? (API de la source navigateur ; hors OBS : non) */
+function obsLive() {
+  return new Promise(res => {
+    setTimeout(() => res(false), 800);
+    try { if (window.obsstudio && typeof obsstudio.getStatus === 'function') obsstudio.getStatus(st => res(!!(st && (st.streaming || st.recording)))); else res(false); } catch (e) { res(false); }
+  });
+}
+let pairT = null;
 if (!PREVIEW) {
   const u = new URL(location.href); if (u.searchParams.get('room') !== ROOM) { u.searchParams.set('room', ROOM); try { history.replaceState(null, '', u); } catch (e) {} }
   buildPair();
-  if (!localStorage.getItem(pairKey())) setPair(true);
-  addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P') setPair(!pairEl.classList.contains('on')); });
+  // le QR et le code ne s'affichent tout seuls que hors direct, et repartent au bout de 2 min : le code de salle ne doit pas finir en stream
+  if (!localStorage.getItem(pairKey())) obsLive().then(live => { if (live) return; setPair(true); pairT = setTimeout(() => setPair(false), 120000); });
+  ['obsStreamingStarting', 'obsStreamingStarted', 'obsRecordingStarting', 'obsRecordingStarted'].forEach(ev => addEventListener(ev, () => { clearTimeout(pairT); setPair(false); }));
+  addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P') { clearTimeout(pairT); setPair(!pairEl.classList.contains('on')); } });
   const stEl = document.getElementById('prState');
+  let helloT = null; const sentLogo = new Set();
   LNK = PrizmLink('overlay', ROOM, {
     onState: remoteState,
-    onLogo: p => { if (!p || !p.id || !p.data) return; logoCache[p.id] = p.data; if (lastPack && lastPack.logos && (lastPack.logos.A === p.id || lastPack.logos.B === p.id)) applyPack(lastPack); },
+    onLogo: p => { const d = p && p.id && safeLogo(p.data); if (!d) return; logoCache[p.id] = d; if (lastPack && Object.values(lastPack.logos || {}).includes(p.id)) applyPack(lastPack, true); },
+    // une régie arrive : l'overlay lui renvoie le match en cours et ses logos (il a le dernier état, la régie n'a peut-être rien)
+    onHello: p => { if (!p || p.role !== 'control' || !(S.ts > 1)) return; clearTimeout(helloT); helloT = setTimeout(() => { sentLogo.clear(); sendPack(LNK, S, sentLogo, true); sendObs(); }, 120); },
     onPeers: r => {
       stEl.textContent = r.control ? 'Régie connectée' : 'En attente du téléphone';
       if (r.control) { try { localStorage.setItem(pairKey(), '1'); } catch (e) {} if (pairEl.classList.contains('on')) gsap.to(pairEl, { opacity: 0, duration: .4, onComplete: () => { setPair(false); gsap.set(pairEl, { opacity: 1 }); } }); }
     },
     onStatus: st => { stEl.textContent = st === 'off' ? 'Liaison indisponible (pas d’internet ?)' : st === 'err' ? 'Connexion perdue, nouvel essai…' : st === 'wait' ? 'Connexion…' : stEl.textContent; },
-    onReady: () => LNK.send('hello', {})
+    onReady: () => { LNK.send('hello', {}); sendObs(); }
   });
+}
+/* noms des scènes OBS et niveau d'accès, pour la régie */
+function sendObs() {
+  if (!LNK || !window.obsstudio) return;
+  try {
+    const lv = cb => typeof obsstudio.getControlLevel === 'function' ? obsstudio.getControlLevel(cb) : cb(0);
+    lv(level => { if (typeof obsstudio.getScenes === 'function' && level >= 2) obsstudio.getScenes(sc => LNK.send('obs', { scenes: sc || [], level })); else LNK.send('obs', { scenes: [], level }); });
+  } catch (e) {}
 }
 
 /* ---------- mise à l'échelle : 1:1 dans OBS, réduit dans un navigateur plus petit ---------- */
@@ -1905,6 +2056,7 @@ addEventListener('resize', fitStage);
   }
   if (qp.get('screen')) S.screen = qp.get('screen');
   ENGINE.show(S.screen);
+  updateBug(.3);
   window.ready = true;
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
