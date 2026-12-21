@@ -42,7 +42,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `L` | Compositions | Les 5 joueurs de chaque équipe avec l'icône de leur agent |
 | `T` | Pause technique | « TECHNICAL PAUSE », ton message, la map et le score en cours |
 | **Après la map** | | |
-| `1` | Vainqueur map | Logo de l'équipe sur une dalle inclinée, nom qui monte lettre par lettre, « WINS THE MAP », bandeau de score |
+| `1` | Vainqueur map | Une ombre noire puis une dalle à la couleur du vainqueur entrent par la droite, bord déchiré le long de la pente ; à l'impact, éclair blanc et secousse. Score géant compté, nom lettre par lettre, étiquettes noires penchées « MAP 3 · BIND » et « WINS THE MAP ». À gauche, le logo dans un double cadre incliné et l'étiquette « WINNER ». Le texte de la dalle passe en noir ou en blanc selon la couleur de l'équipe. Tant qu'il reste à l'antenne : hachures qui dérivent, tag géant en filigrane, reflet toutes les 6 s |
 | `2` | Stats d'équipes | Manches gagnées en attaque et en défense, pistols, first bloods, ratio K/D, ACS moyen, puis le meilleur joueur de chaque équipe. Les trois premières lignes n'apparaissent que si la mi-temps, le côté de départ et les pistols sont saisis dans la régie |
 | `3` | Scoreboard | Équipes et score en tête, 10 cartes joueurs (portrait de l'agent, ACS, K/D/A), étiquette MVP, map au centre |
 | `4` | MVP | Grand portrait de l'agent, nom, équipe, 6 stats (K/D/A, ACS, +/-, first bloods, puis ADR et headshots si on les a, sinon plants et defuses). Lancé depuis le scoreboard, il a sa propre transition : la caméra plonge sur la carte du MVP, le reste du tableau sort du cadre, un flash, et l'écran MVP s'ouvre depuis la carte |
