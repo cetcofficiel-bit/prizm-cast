@@ -298,19 +298,72 @@ function shrinkLogo(d) {
     img.onerror = () => res(''); img.src = d;
   });
 }
+/* limites du plan gratuit Supabase Realtime (pour tout le projet, pas seulement cette salle) */
+const LINK_LIMITS = { size: 256 * 1024, rate: 100, conns: 200, month: 2e6 };
+/* traduit une erreur de Supabase en phrase claire */
+function linkErrText(e) {
+  const m = String((e && (e.message || e.reason)) || e || '');
+  if (!m) return '';
+  if (/too_many_connections|ConnectionRateLimit|connections? limit/i.test(m)) return 'Trop de connexions en même temps sur le projet Supabase (limite gratuite : 200). Ferme les onglets régie ou overlay en trop';
+  if (/too_many_joins|ChannelRateLimit|JoinRateLimit/i.test(m)) return 'Trop d\u2019ouvertures de salle en peu de temps (limite : 100 par seconde). Attends quelques secondes';
+  if (/tenant_events|too many (messages|events)|MessagePerSecond|rate.?limit/i.test(m)) return 'Trop de messages par seconde sur le projet Supabase (limite gratuite : 100 par seconde). Les modifications reprendront d\u2019elles-mêmes';
+  if (/too_many_channels/i.test(m)) return 'Trop de salles ouvertes en même temps sur cet appareil';
+  if (/too.?large|payload_size|PayloadTooLarge/i.test(m)) return 'Message trop lourd pour Supabase (limite : 256 Ko par message)';
+  if (/paused|\b540\b|unavailable/i.test(m)) return 'Le projet Supabase semble en pause : réactive-le dans le tableau de bord Supabase (voir le README)';
+  if (m === 'refused') return 'Supabase a refusé un message : souvent trop de messages par seconde ou un message trop lourd';
+  return 'Erreur de Supabase : ' + m.slice(0, 160);
+}
+/* le serveur Supabase répond-il ? (un projet gratuit inactif est mis en pause) */
+async function linkHealth() {
+  const t0 = performance.now();
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(LINK_URL + '/auth/v1/health', { headers: { apikey: LINK_KEY }, signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(to);
+    return { ok: r.ok, code: r.status, ms: Math.round(performance.now() - t0), paused: r.status === 540 || r.status === 503 };
+  } catch (e) { return { ok: false, code: 0, ms: 0, paused: false, down: true }; }
+}
+function byteSize(o) { try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch (e) { return 0; } }
 function PrizmLink(role, room, h) {
   const me = Math.random().toString(36).slice(2, 10); let ch = null, ok = false;
-  if (!window.supabase || !room) { setTimeout(() => h.onStatus && h.onStatus('off')); return { send() {}, get ok() { return false; }, me }; }
+  /* compteurs pour la vérification : messages envoyés, pic par seconde, plus gros message, erreurs */
+  const stats = { sent: 0, bytes: 0, peak: 0, times: [], big: {}, blocked: 0, fails: 0, err: '', errAt: 0, peers: { overlay: 0, control: 0 }, since: Date.now() };
+  const fail = (e) => { const t = linkErrText(e); if (!t) return; stats.err = t; stats.errAt = Date.now(); h.onError && h.onError(t); };
+  if (!window.supabase || !room) { setTimeout(() => h.onStatus && h.onStatus('off')); return { send() {}, get ok() { return false; }, me, stats, ping: async () => [] }; }
   const client = window.supabase.createClient(LINK_URL, LINK_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   ch = client.channel('prizmpost:' + room, { config: { broadcast: { self: false }, presence: { key: role + ':' + me } } });
   const on = (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload && payload.from !== me) fn(payload); });
   on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p));
-  ch.on('presence', { event: 'sync' }, () => { const r = { overlay: 0, control: 0 }; Object.keys(ch.presenceState()).forEach(k => { const x = k.split(':')[0]; if (x in r) r[x]++; }); h.onPeers && h.onPeers(r); });
-  ch.subscribe(async s => {
+  /* test de la liaison : chaque page répond toute seule à un ping */
+  const pongs = {};
+  on('ping', p => { if (p && p.id) send('pong', { id: p.id, to: p.from }); });
+  on('pong', p => { if (p && p.to === me && pongs[p.id]) pongs[p.id](p); });
+  ch.on('presence', { event: 'sync' }, () => { const r = { overlay: 0, control: 0 }; Object.keys(ch.presenceState()).forEach(k => { const x = k.split(':')[0]; if (x in r) r[x]++; }); stats.peers = r; h.onPeers && h.onPeers(r); });
+  ch.subscribe(async (s, e) => {
     ok = s === 'SUBSCRIBED';
     h.onStatus && h.onStatus(ok ? 'on' : (s === 'CLOSED' || s === 'TIMED_OUT' || s === 'CHANNEL_ERROR') ? 'err' : 'wait');
+    if (s === 'CHANNEL_ERROR' && e) fail(e);
     if (ok) { try { await ch.track({ role, at: Date.now() }); } catch (e) {} h.onReady && h.onReady(); }
   });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ok) h.onReady && h.onReady(); });
-  return { send(ev, p) { if (ok) ch.send({ type: 'broadcast', event: ev, payload: Object.assign({ from: me, role }, p) }); }, get ok() { return ok; }, me };
+  function send(ev, p) {
+    if (!ok) return;
+    const msg = { type: 'broadcast', event: ev, payload: Object.assign({ from: me, role }, p) };
+    const size = byteSize(msg);
+    if (size > LINK_LIMITS.size) { stats.blocked++; fail('payload too large'); return; }
+    const now = Date.now(); stats.sent++; stats.bytes += size; stats.big[ev] = Math.max(stats.big[ev] || 0, size);
+    stats.times.push(now); while (stats.times.length && stats.times[0] < now - 1000) stats.times.shift();
+    stats.peak = Math.max(stats.peak, stats.times.length);
+    try { Promise.resolve(ch.send(msg)).then(r => { if (r === 'error' || r === 'timed out') { stats.fails++; if (r === 'error') fail('refused'); } }, e => { stats.fails++; fail(e); }); } catch (e) { stats.fails++; fail(e); }
+  }
+  /* envoie un ping et récolte les réponses pendant `wait` ms : [{ role, ms }] */
+  function ping(wait) {
+    return new Promise(res => {
+      const id = Math.random().toString(36).slice(2, 10), t0 = performance.now(), got = [];
+      pongs[id] = p => got.push({ role: p.role, ms: Math.round(performance.now() - t0) });
+      send('ping', { id });
+      setTimeout(() => { delete pongs[id]; res(got); }, wait || 2000);
+    });
+  }
+  return { send, get ok() { return ok; }, me, stats, ping };
 }

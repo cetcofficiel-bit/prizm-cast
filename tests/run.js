@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'];
-let fails = 0;
+let fails = 0, HEALTH = 200;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -17,9 +17,10 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     subscribe(cb) { window.__fakeRecv = m => {
         if (m.kind === 'join') { pres[m.key] = [{}]; if (!m.echo) window.__relay({ kind: 'join', key, echo: true }); hs.filter(h => h.type === 'presence').forEach(h => h.cb()); return; }
         hs.filter(h => h.type === 'broadcast' && h.ev === m.event).forEach(h => h.cb({ payload: m.payload })); };
+      window.__fakeErr = msg => cb('CHANNEL_ERROR', new Error(msg));
       setTimeout(() => { cb('SUBSCRIBED'); window.__relay({ kind: 'join', key }); }, 50); return ch; },
     async track() {}, presenceState() { return pres; },
-    send(m) { if (window.__block) return; window.__relay({ kind: 'msg', event: m.event, payload: m.payload }); }
+    send(m) { if (window.__block) return Promise.resolve('ok'); window.__relay({ kind: 'msg', event: m.event, payload: m.payload }); return Promise.resolve('ok'); }
   }; return ch; } }; } };`;
 
 (async () => {
@@ -28,6 +29,8 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   async function ctxPage(url, vp) {
     const c = await b.newContext({ viewport: vp || { width: 1920, height: 1080 } });
     await c.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    // santé du serveur Supabase simulée (200 actif, 540 en pause)
+    await c.route('**/auth/v1/health', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : HEALTH, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{}' }));
     await c.exposeBinding('__relay', ({ page }, m) => { pages.filter(p => p !== page && !p.isClosed()).forEach(p => p.evaluate(x => window.__fakeRecv && window.__fakeRecv(x), m).catch(() => {})); });
     const p = await c.newPage(); p.errs = [];
     p.on('pageerror', e => p.errs.push(e.message));
@@ -120,6 +123,23 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   await ov.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'none'; S.bug = { on: true, pos: 'bl' }; S.ts = Date.now() + 20000; window.__fakeRecv({ kind: 'msg', event: 'state', payload: { from: 'x', role: 'control', state: S, logos: {}, ts: S.ts } }); });
   await wait(3000);
   ok(await ov.evaluate(() => getComputedStyle(document.getElementById('bug')).visibility === 'visible' && /–/.test(document.getElementById('bug').textContent)), 'bandeau affiché pendant le jeu');
+
+  // 7. vérification de la liaison dans la régie
+  {
+    const test = async () => { await C.evaluate(() => { document.querySelector('#linkTest').closest('details').open = true; document.querySelector('#linkTest').click(); }); await wait(3500); return C.evaluate(() => document.querySelector('#linkChk').innerText); };
+    const t = await test();
+    ok(/Serveur Supabase\s*Actif/.test(t), 'vérification : serveur actif');
+    ok(/Overlay\s*Répond · aller-retour \d+ ms/.test(t), 'vérification : l\'overlay répond au ping');
+    ok(/Taille du match\s*[\d,]+ Ko sur 256 Ko/.test(t) && /Débit de cette régie\s*Pic : \d+ messages? par seconde sur 100/.test(t), 'vérification : taille et débit face aux limites');
+    ok(/Erreurs\s*Aucune/.test(t), 'vérification : aucune erreur');
+    HEALTH = 540;
+    ok(/Serveur Supabase\s*En pause/.test(await test()), 'vérification : projet en pause détecté');
+    HEALTH = 200;
+    await C.evaluate(() => window.__fakeErr('{"reason":"too_many_connections"}'));
+    await wait(200);
+    ok(/Trop de connexions.*200/.test(await C.evaluate(() => document.querySelector('#linkHelp').textContent)), 'erreur de limite Supabase traduite en clair');
+    ok(/Trop de connexions/.test(await test()), 'vérification : erreur de limite listée');
+  }
 
   pages.forEach(p => ok(!p.errs.length, 'pas d\'erreur JS dans ' + p.url().split('/').pop() + (p.errs.length ? ' : ' + p.errs.join(' | ') : '')));
   await b.close();

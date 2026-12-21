@@ -128,6 +128,18 @@ Dès qu'un écran s'affiche, OBS passe sur la scène des écrans ; au retour au 
 
 La liaison passe par un projet Supabase en offre gratuite. Supabase met en pause les projets gratuits sans activité de base de données pendant 7 jours (la liaison seule n'en crée pas). Si le projet n'a pas d'autre activité, ouvre-le dans le tableau de bord Supabase quelques jours avant un match. Si la régie affiche « La liaison ne répond pas depuis 20 s », vérifie internet puis le tableau de bord Supabase (« Resume project » si le projet est en pause). La régie et OBS sur le même PC continuent de se synchroniser sans internet.
 
+**Vérifier avant un match** : Réglages › Liaison téléphone › « Tester la liaison ». La régie affiche, avec un point vert, orange ou rouge :
+
+- le serveur Supabase : actif, en pause ou injoignable, et son temps de réponse ;
+- la salle : connectée ou non ;
+- l'overlay : s'il répond, et en combien de temps (un overlay connecté qui ne répond pas a une ancienne version : « Actualiser » la source dans OBS) ;
+- les autres régies ouvertes dans la salle ;
+- la taille du match et du logo le plus lourd, face à la limite de 256 Ko par message ;
+- le pic de messages par seconde envoyés par cette régie, face à la limite de 100 par seconde ;
+- la dernière erreur de Supabase, en clair (trop de connexions, trop de messages, projet en pause…).
+
+Les limites affichées sont celles du plan gratuit, pour tout le projet Supabase. Le total de messages du mois (2 millions en gratuit) n'est visible que dans le tableau de bord Supabase : le lire depuis le site demanderait une clé d'administration, qui ne doit jamais être dans une page publique.
+
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
 Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution sur ordinateur. **Sur téléphone et tablette, la régie ne fait jamais tourner l'overlay** : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent est survenu »), et l'overlay animé y suffisait. Le bouton « Ouvrir l'aperçu dans un nouvel onglet » l'ouvre à part, en mode léger (images au tiers, sans animations d'ambiance ni transitions à deux écrans) : il suit la régie en direct, et s'il plante, la régie continue.

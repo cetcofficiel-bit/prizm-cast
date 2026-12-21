@@ -276,6 +276,16 @@ details.set>div{padding:4px 0 16px}
 .qr{width:200px;height:200px;background:#fff;padding:12px}
 .qr svg{display:block;width:100%;height:100%}
 .qr.off{display:none}
+.chk{margin-top:10px;border-top:1px solid var(--line)}
+.chk:empty{display:none}
+.chk>div{display:grid;grid-template-columns:12px 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk i{width:10px;height:10px;border-radius:50%;background:#4a505c;margin-top:6px}
+.chk .ok i{background:var(--ok)}
+.chk .warn i{background:var(--warn)}
+.chk .bad i{background:var(--tb)}
+.chk b{font-weight:600;color:var(--t1)}
+.chk span{display:block;color:var(--t2);font-size:14px}
+.chk small{display:block;color:var(--t3);font-size:13px}
 </style>
 </head>
 <body>
@@ -438,6 +448,10 @@ details.set>div{padding:4px 0 16px}
         <p class="sub">Ouvrir cette régie sur un téléphone</p>
         <div class="qr" id="ctlQr"></div>
         <p class="hint" id="linkHelp"></p>
+        <p class="sub">Vérification de la liaison</p>
+        <button class="btn" id="linkTest" style="width:100%">Tester la liaison</button>
+        <div class="chk" id="linkChk" aria-live="polite"></div>
+        <p class="hint">Limites du plan gratuit Supabase, pour tout le projet : 256 Ko par message, 100 messages par seconde, 200 connexions en même temps, 2 millions de messages par mois. Le total du mois n’est visible que dans le tableau de bord Supabase</p>
       </div></details>
       <details class="set"><summary>OBS <small id="sumObs"></small></summary><div>
         <p class="hint" style="margin-top:0">L'overlay peut changer de scène tout seul : la scène du jeu au retour au jeu (les webcams n'y sont pas), la scène des écrans dès qu'un écran s'affiche. Dans OBS, propriétés de la source navigateur : « Permissions de la page » sur « Accès avancé ». Mets la même source navigateur dans les deux scènes</p>
@@ -572,18 +586,73 @@ function connect() {
     },
     onHello: p => { if (!syncing) pushRemote(true); },
     onObs: p => { if (p && Array.isArray(p.scenes)) { $('#obsScenes').innerHTML = p.scenes.slice(0, 60).map(n => `<option value="${esc(n)}">`).join(''); $('#obsInfo').textContent = p.level >= 3 ? 'OBS a donné l\u2019accès : l\u2019overlay peut changer de scène' : 'OBS n\u2019autorise pas encore le changement de scène : « Permissions de la page » sur « Accès avancé » dans la source navigateur'; } },
+    onError: t => { $('#linkHelp').textContent = t; },
     onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay non connecté'; },
     onStatus: st => {
       pill.classList.toggle('err', st === 'err' || st === 'off');
       if (st === 'off') pt.textContent = 'Liaison indisponible'; else if (st === 'err') pt.textContent = 'Reconnexion…'; else if (st === 'wait') pt.textContent = 'Connexion…';
       clearTimeout(linkT);
       if (st === 'on') $('#linkHelp').textContent = '';
+      else if (LNK && LNK.stats && LNK.stats.err && Date.now() - LNK.stats.errAt < 60000) $('#linkHelp').textContent = LNK.stats.err;
       else linkT = setTimeout(() => { $('#linkHelp').textContent = 'La liaison ne répond pas depuis 20 s. Vérifie la connexion internet ; si ça dure, le serveur Supabase est peut-être en pause : réactive le projet dans le tableau de bord Supabase (voir le README)'; }, 20000);
     },
     onReady: () => { LNK.send('hello', {}); if (syncing) setTimeout(endSync, 4000); else pushRemote(true); }
   });
 }
 let linkT = null;
+/* vérification de la liaison : serveur, salle, overlay, tailles et débit face aux limites du plan gratuit */
+const ko = n => n < 1024 ? n + ' o' : (n / 1024).toFixed(n < 10240 ? 1 : 0).replace('.', ',') + ' Ko';
+function chkRow(lvl, label, val, note) { return `<div class="${lvl}"><i></i><div><b>${esc(label)}</b><span>${esc(val)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`; }
+async function linkTest() {
+  const btn = $('#linkTest'), box = $('#linkChk');
+  if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Test en cours…';
+  box.innerHTML = chkRow('', 'Test en cours', 'Quelques secondes…');
+  const L = LINK_LIMITS, rows = [];
+  const [hl, pongs, logos] = await Promise.all([
+    linkHealth(),
+    LNK && LNK.ok ? LNK.ping(2500) : Promise.resolve(null),
+    Promise.all(Object.keys(LOGO_SLOTS).map(async k => { const d = getLogo(S, k); if (!d) return null; const out = safeLogo(await shrinkLogo(d)); return { k, size: out ? byteSize({ type: 'broadcast', event: 'logo', payload: { from: 'xxxxxxxx', role: 'control', id: logoId(d), data: out } }) : 0, bad: !out }; }))
+  ]);
+  // 1. serveur
+  if (hl.ok) rows.push(chkRow(hl.ms > 1500 ? 'warn' : 'ok', 'Serveur Supabase', `Actif · répond en ${hl.ms} ms`));
+  else if (hl.paused) rows.push(chkRow('bad', 'Serveur Supabase', 'En pause', 'Réactive le projet dans le tableau de bord Supabase (voir le README) : la liaison reprendra toute seule'));
+  else if (hl.down) rows.push(chkRow('bad', 'Serveur Supabase', 'Injoignable', 'Vérifie la connexion internet de cet appareil. Si elle marche, le projet est peut-être en pause'));
+  else rows.push(chkRow('warn', 'Serveur Supabase', `Répond mal (code ${hl.code})`, 'Réessaie dans une minute ; si ça dure, regarde le tableau de bord Supabase'));
+  // 2. salle
+  const st = LNK && LNK.stats;
+  if (!LNK || !st) rows.push(chkRow('bad', 'Salle ' + ROOM, 'Liaison indisponible', 'La bibliothèque Supabase n\u2019a pas pu se charger : recharge la page'));
+  else if (!LNK.ok) rows.push(chkRow('bad', 'Salle ' + ROOM, 'Pas connectée', st.err || 'Reconnexion en cours'));
+  else rows.push(chkRow('ok', 'Salle ' + ROOM, 'Connectée'));
+  // 3. overlay et autres régies
+  if (pongs) {
+    const ov = st.peers.overlay, ctl = Math.max(0, st.peers.control - 1);
+    const po = pongs.filter(p => p.role === 'overlay'), pc = pongs.filter(p => p.role === 'control');
+    const best = a => Math.min(...a.map(p => p.ms));
+    if (po.length) { const ms = best(po); rows.push(chkRow(ms > 1000 ? 'warn' : 'ok', 'Overlay', `${po.length > 1 ? po.length + ' overlays répondent' : 'Répond'} · aller-retour ${ms} ms`, ms > 1000 ? 'Lent : les changements mettront un moment à s\u2019afficher' : '')); }
+    else if (ov) rows.push(chkRow('warn', 'Overlay', `${ov > 1 ? ov + ' connectés' : 'Connecté'} mais ne répond pas au test`, 'Il a sans doute une ancienne version : clic droit sur la source dans OBS, « Actualiser »'));
+    else rows.push(chkRow('warn', 'Overlay', 'Aucun overlay dans cette salle', 'Ouvre le lien de l\u2019overlay (bouton « Copier le lien ») dans la source navigateur d\u2019OBS'));
+    rows.push(chkRow('ok', 'Autres régies', ctl ? `${ctl} ouverte${ctl > 1 ? 's' : ''}${pc.length ? ' · ' + best(pc) + ' ms' : ''}` : 'Aucune', ctl ? 'Elles pilotent le même overlay que toi' : ''));
+  }
+  // 4. tailles des messages
+  const stSize = byteSize({ type: 'broadcast', event: 'state', payload: Object.assign({ from: 'xxxxxxxx', role: 'control' }, packState(S)) });
+  const pct = n => Math.round(n / L.size * 100);
+  rows.push(chkRow(stSize > L.size * .8 ? 'bad' : stSize > L.size * .5 ? 'warn' : 'ok', 'Taille du match', `${ko(stSize)} sur ${ko(L.size)} (${pct(stSize)} %)`, 'Envoyé à chaque modification, sans les logos'));
+  const lg = logos.filter(Boolean);
+  if (lg.length) {
+    const names = { A: S.teamA.tag || S.teamA.name || 'équipe A', B: S.teamB.tag || S.teamB.name || 'équipe B', NA: 'match suivant A', NB: 'match suivant B' };
+    const top = lg.reduce((a, b) => b.size > a.size ? b : a), bad = lg.filter(x => x.bad);
+    rows.push(chkRow(bad.length || top.size > L.size * .9 ? 'bad' : top.size > L.size * .7 ? 'warn' : 'ok', 'Logos', `${lg.length} logo${lg.length > 1 ? 's' : ''} · le plus lourd : ${ko(top.size)} sur ${ko(L.size)} (${names[top.k]})`, bad.length ? 'Un logo n\u2019a pas pu être préparé : remplace-le par un PNG ou JPG' : 'Réduits automatiquement avant l\u2019envoi, une seule fois par logo'));
+  }
+  // 5. débit et erreurs de cette régie
+  if (st) {
+    const mins = Math.max(1, Math.round((Date.now() - st.since) / 60000));
+    rows.push(chkRow(st.peak > L.rate * .5 ? 'warn' : 'ok', 'Débit de cette régie', `Pic : ${st.peak} message${st.peak > 1 ? 's' : ''} par seconde sur ${L.rate}`, `${st.sent} message${st.sent > 1 ? 's' : ''} envoyé${st.sent > 1 ? 's' : ''} en ${mins} min (${ko(st.bytes)})`));
+    const recent = st.err && Date.now() - st.errAt < 10 * 60000;
+    rows.push(chkRow(recent ? 'bad' : st.blocked || st.fails ? 'warn' : 'ok', 'Erreurs', recent ? st.err : st.blocked || st.fails ? `${st.blocked + st.fails} message${st.blocked + st.fails > 1 ? 's' : ''} non passé${st.blocked + st.fails > 1 ? 's' : ''} depuis l\u2019ouverture` : 'Aucune', recent ? 'Il y a ' + Math.max(1, Math.round((Date.now() - st.errAt) / 60000)) + ' min' : ''));
+  }
+  box.innerHTML = rows.join('');
+  btn.disabled = false; btn.textContent = 'Tester à nouveau';
+}
 function renderQr() {
   const box = $('#ctlQr');
   if (location.protocol === 'file:' || !window.qrcode) { box.classList.add('off'); return; }
@@ -870,6 +939,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- liaison : boutons ---------- */
+$('#linkTest').addEventListener('click', linkTest);
 $('#copyLink').addEventListener('click', async () => {
   const u = new URL('overlay.html', location.href); u.search = '?room=' + ROOM;
   try { await navigator.clipboard.writeText(u.href); toast('Lien copié'); } catch (e) { prompt('Lien de l\u2019overlay', u.href); }
