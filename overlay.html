@@ -135,37 +135,15 @@ svg{display:block}
 
 /* ================= VAINQUEUR (map / série) ================= */
 .wn{position:absolute;inset:0;overflow:hidden}
-/* vainqueur de map : une dalle à la couleur du vainqueur entre par la droite, bord déchiré en biais, une ombre noire la précède ;
-   texte à l'encre (noir ou blanc selon la couleur) le long de la pente, score géant, étiquettes noires penchées */
-.wn-sh,.wn-slab{position:absolute;inset:0;will-change:clip-path}
-.wn-sh{background:#07080b}
-.wn-slab{background:var(--wc);overflow:hidden}
-.wn-slab::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.22) 100%)}
-.wn-hatch{position:absolute;inset:-60px;background:repeating-linear-gradient(110deg,rgba(0,0,0,.075) 0 3px,rgba(0,0,0,0) 3px 30px)}
-.wn-mark{position:absolute;right:-40px;bottom:-96px;font:700 560px/1 var(--display);text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:3px var(--wink);opacity:.14;visibility:hidden}
-.wn-shine{position:absolute;top:0;bottom:0;left:0;width:220px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0));transform:skewX(-20deg) translateX(-400px)}
-.wn-flash{position:absolute;inset:0;background:#fff;opacity:0}
-.wn-logo{position:absolute;left:190px;top:330px;width:380px;height:380px;display:grid;place-items:center}
+.wn-slab{position:absolute;left:224px;top:200px;width:520px;height:680px;transform:skewX(-20deg);background:rgba(17,20,26,.76);border:1px solid var(--line);border-top:4px solid var(--acc)}
+.wn-logo{position:absolute;left:284px;top:340px;width:400px;height:400px;display:grid;place-items:center}
 .wn-logo img{width:100%;height:100%;object-fit:contain}
-.wn-logo .mono{font-size:170px;background:none;border:0}
-.wn-fr{position:absolute;left:150px;top:290px;width:460px;height:460px;transform:skewX(-20deg);border:2px solid var(--wc);opacity:.55}
-.wn-fr.f2{left:176px;top:316px;width:408px;height:408px;opacity:.25;border-width:1px}
-.wn-tag{position:absolute;left:250px;top:768px;padding:0 34px;height:64px;display:flex;align-items:center;background:var(--wc);color:var(--wink);font:700 44px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;transform:skewX(-20deg)}
-.wn-tag span,.wn-bar span,.wn-kick span{display:block;transform:skewX(20deg)}
-.wn-txt{position:absolute;left:1000px;right:72px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:var(--wink)}
-.wn-kick{height:52px;padding:0 26px;display:flex;align-items:center;background:var(--wink);color:var(--wc);font:600 28px/1 var(--label);letter-spacing:.03em;text-transform:uppercase;transform:skewX(-20deg);white-space:nowrap}
-.wn-name{font:700 150px/.9 var(--display);text-transform:uppercase;white-space:nowrap;margin-top:22px;overflow:hidden;padding:4px 0 6px}
+.wn-logo .mono{font-size:180px;background:none;border:0}
+.wn-txt{position:absolute;left:880px;right:96px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.kick{font:600 28px/1 var(--label);letter-spacing:.02em;color:var(--t2)}
+.wn-name{font:700 184px/.92 var(--display);text-transform:uppercase;white-space:nowrap;margin-top:24px;overflow:hidden;padding:4px 0 8px}
 .wn-name .ch{display:inline-block}
-.wn .wn-strip{margin-top:6px;width:auto;height:auto;background:none;border:0;display:flex;align-items:baseline;gap:22px}
-.wn .wn-strip .sc{width:auto;font:700 300px/.86 var(--display);color:var(--wink);letter-spacing:-.01em}
-.wn .wn-strip .sc.w{color:var(--wink)}
-.wn .wn-strip .sc.lose{opacity:.34}
-.wn .chr-tr{color:var(--wink);opacity:.75}
-.wn .wn-strip .dash{font:700 160px/1 var(--display);color:var(--wink);transform:translateY(-24px)}
-.wn-barw{position:relative;margin-top:14px}
-.wn-bar{position:relative;height:76px;padding:0 40px;display:flex;align-items:center;background:var(--wink);color:var(--wc);font:700 60px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;transform:skewX(-20deg)}
-.wn-bar-o{position:absolute;inset:0;transform:translate(12px,10px) skewX(-20deg);border:3px solid var(--wink);opacity:.55}
-.wn-meta{margin-top:22px;font:600 24px/1 var(--label);letter-spacing:.03em;text-transform:uppercase;opacity:.8;white-space:nowrap}
+.wn-wins{font:600 72px/1 var(--display);color:var(--acc-hi);text-transform:uppercase;white-space:nowrap;letter-spacing:.02em}
 .wn-strip{margin-top:48px;width:720px;height:104px;display:flex;align-items:center;background:rgba(17,20,26,.88);border:1px solid var(--line)}
 .wn-strip .tm{display:flex;align-items:center;gap:16px;padding:0 24px;flex:1;min-width:0}
 .wn-strip .tm.b{justify-content:flex-end}
@@ -178,6 +156,7 @@ svg{display:block}
 .wn-strip .sc{font:700 76px/1 var(--display);width:96px;text-align:center}
 .wn-strip .dash{font:600 48px/1 var(--display);color:var(--t3)}
 .wn-strip .lose{color:var(--t3)}
+.wn-meta{margin-top:16px;font:500 22px/1 var(--label);color:var(--t3)}
 
 /* ================= VAINQUEUR DE LA SÉRIE ================= */
 .sw{position:absolute;inset:0;overflow:hidden}
@@ -185,45 +164,52 @@ svg{display:block}
 .sw-rays{position:absolute;left:-340px;top:-984px;width:2600px;height:2600px;border-radius:50%;opacity:0;
   background:repeating-conic-gradient(from 0deg,rgba(242,244,247,.075) 0deg 3deg,rgba(242,244,247,0) 3deg 15deg);
   -webkit-mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 22%,transparent 55%);mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 22%,transparent 55%)}
+/* vainqueur de série : une bande à la couleur du vainqueur, bords déchirés le long de la pente à 20°, bordée de noir ;
+   tout le texte est à l'encre (noir ou blanc selon la couleur), étiquettes noires penchées */
 .sw-door{position:absolute;top:-60px;height:1200px;width:1500px;background:#07090c;transform:skewX(-20deg)}
-.sw-door.l{left:-540px;border-right:4px solid var(--win)}
-.sw-door.r{left:960px;border-left:4px solid var(--win)}
-.sw-beam{position:absolute;left:954px;top:0;width:12px;height:1080px;background:#eafff2;box-shadow:0 0 28px 8px rgba(52,216,120,.85);transform:skewX(-20deg) scaleY(0)}
-.sw-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 29%,rgba(255,255,255,.95) 0%,rgba(52,216,120,.4) 35%,rgba(10,12,16,0) 70%)}
-.sw-wave{visibility:hidden;position:absolute;left:810px;top:166px;width:300px;height:300px;border:4px solid var(--win);transform:skewX(-20deg)}
-.sw-wave.w2{border-color:rgba(242,244,247,.8);border-width:2px}
-.sw-sh i{position:absolute;left:955px;top:294px;width:10px;height:44px;visibility:hidden}
+.sw-door.l{left:-540px;border-right:4px solid var(--wc)}
+.sw-door.r{left:960px;border-left:4px solid var(--wc)}
+.sw-beam{position:absolute;left:954px;top:0;width:12px;height:1080px;background:#fff;box-shadow:0 0 28px 8px rgba(var(--wc-rgb),.9);transform:skewX(-20deg) scaleY(0)}
+.sw-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 54% 30%,rgba(255,255,255,.95) 0%,rgba(var(--wc-rgb),.45) 35%,rgba(10,12,16,0) 70%)}
+.sw-bsh,.sw-band{position:absolute;inset:0}
+.sw-bsh{background:#07080b}
+.sw-band{background:var(--wc);overflow:hidden}
+.sw-band::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 42%,rgba(0,0,0,.24) 100%)}
+.sw-hatch{position:absolute;inset:-60px;background:repeating-linear-gradient(110deg,rgba(0,0,0,.075) 0 3px,rgba(0,0,0,0) 3px 30px)}
+.sw-mark{position:absolute;left:0;right:0;top:330px;text-align:center;font:700 620px/1 var(--display);text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:3px var(--wink);opacity:.13;visibility:hidden}
+.sw-shine{position:absolute;top:0;bottom:0;left:0;width:240px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,0));transform:skewX(-20deg) translateX(-400px)}
+.sw-bfl{position:absolute;inset:0;background:#fff;opacity:0}
+.sw-wave{visibility:hidden;position:absolute;left:887px;top:178px;width:300px;height:300px;border:5px solid var(--wink);transform:skewX(-20deg)}
+.sw-wave.w2{border-color:#fff;border-width:3px}
+.sw-sh i{position:absolute;left:1032px;top:306px;width:10px;height:44px;visibility:hidden}
 .sw-cf{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .sw-cf i{position:absolute;top:-60px;width:12px;height:22px;visibility:hidden}
-.sw-gl{position:absolute;left:96px;right:96px;top:572px;text-align:center;font:700 176px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:4px 0 8px;color:#b8ffd6;clip-path:polygon(0 0,0 0,0 100%,0 100%)}
-.sw-slab{position:absolute;left:640px;top:136px;width:640px;height:360px;transform:skewX(-20deg);background:rgba(17,20,26,.86);border:1px solid var(--line);border-top:4px solid var(--win)}
-.sw-logo{position:absolute;left:810px;top:166px;width:300px;height:300px;display:grid;place-items:center}
+.sw-col{position:absolute;display:flex;justify-content:center;color:var(--wink)}
+.sw-logo{height:220px;top:218px}
+.sw-logo>div{width:220px;height:220px;display:grid;place-items:center}
 .sw-logo img{width:100%;height:100%;object-fit:contain}
-.sw-logo .mono{font-size:120px;background:none;border:0}
-.sw-kick{position:absolute;left:0;right:0;top:532px;text-align:center;font:600 30px/1 var(--label);color:var(--win)}
-.sw-name{position:absolute;left:96px;right:96px;top:572px;text-align:center;font:700 176px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:4px 0 8px}
+.sw-logo .mono{font-size:96px;background:none;border:0;color:var(--wink)}
+.sw-kick{top:150px}
+.sw-kick>div{height:52px;padding:0 26px;display:flex;align-items:center;background:var(--wink);color:var(--wc);font:600 28px/1 var(--label);letter-spacing:.03em;text-transform:uppercase;transform:skewX(-20deg);white-space:nowrap}
+.sw-kick span,.sw-bar span,.sw-chip>span{display:flex;align-items:center;gap:14px;transform:skewX(20deg)}
+.sw-name{top:446px}
+.sw-name>div{font:700 150px/.92 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding:4px 0 8px}
 .sw-name .ch{display:inline-block}
-.sw-rule{position:absolute;left:660px;width:600px;top:768px;height:3px;background:var(--win)}
-.sw-score{position:absolute;left:0;right:0;top:796px;height:96px;display:flex;justify-content:center;align-items:center;gap:24px}
-.sw-score .tm{display:flex;align-items:center;gap:16px;width:360px}
-.sw-score .tm.a{justify-content:flex-end}
-.sw-score .lg{width:64px;height:64px;flex:none;display:grid;place-items:center}
-.sw-score .lg img{width:100%;height:100%;object-fit:contain}
-.sw-score .lg .mono{font-size:24px}
-.sw-score .tg{font:600 44px/1 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sw-score .tm.a .tg{border-right:6px solid var(--ta);padding-right:16px}
-.sw-score .tm.b .tg{border-left:6px solid var(--tb);padding-left:16px}
-.sw-score .sc{font:700 96px/1 var(--display);width:80px;text-align:center}
-.sw-score .sc.w{color:var(--win)}
-.sw-score .sc.l{color:var(--t3)}
-.sw-score .dash{font:600 56px/1 var(--display);color:var(--t3)}
-.sw-maps{position:absolute;left:0;right:0;top:916px;display:flex;justify-content:center;gap:12px}
-.sw-chip{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px;background:rgba(17,20,26,.88);border:1px solid var(--line)}
-.sw-chip .mn{font:600 24px/1 var(--label);color:var(--t2);text-transform:uppercase}
-.sw-chip b{font:700 32px/1 var(--display)}
-.sw-chip .lg{width:32px;height:32px;display:grid;place-items:center}
-.sw-chip .lg img{width:100%;height:100%;object-fit:contain}
-.sw-chip .lg .mono{font-size:12px}
+.sw-score{top:598px;align-items:baseline;gap:26px}
+.sw-score .sc{font:700 232px/.86 var(--display);color:var(--wink)}
+.sw-score .sc.l{opacity:.34}
+.sw-score .dash{font:700 130px/1 var(--display);color:var(--wink);transform:translateY(-22px)}
+.sw-score .tg{font:700 52px/1 var(--display);text-transform:uppercase;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;opacity:.85;align-self:center}
+.sw-barw{top:812px}
+.sw-barw>div{position:relative}
+.sw-bar{position:relative;height:72px;padding:0 40px;display:flex;align-items:center;background:var(--wink);color:var(--wc);font:700 56px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;transform:skewX(-20deg)}
+.sw-bar-o{position:absolute;inset:0;transform:translate(12px,10px) skewX(-20deg);border:3px solid var(--wink);opacity:.55}
+.sw-maps{top:914px;gap:14px}
+.sw-chip{height:52px;padding:0 22px;display:flex;align-items:center;background:#0a0c10;transform:skewX(-20deg)}
+.sw-chip .mn{font:600 22px/1 var(--label);color:#b9bfcb;text-transform:uppercase}
+.sw-chip b{font:700 32px/1 var(--display);color:#f2f4f7}
+.sw-chip b.w{color:var(--wc)}
+.sw .chr-tr{color:var(--t2)}
 
 /* ================= SCOREBOARD ================= */
 .sb{position:absolute;inset:0;overflow:hidden}
@@ -924,10 +910,10 @@ const winToBoard = (o, E) => {
   TX.fly(tl, lg, $(n, `.sb-team.${kk} .lg`), .05, .9, 'w');
   TX.fly(tl, sa, $(n, '.sb-score .sa'), .1, .85, 'h');
   TX.fly(tl, sbb, $(n, '.sb-score .sbb'), .1, .85, 'h');
-  // les chiffres géants prennent la couleur de ceux du scoreboard en volant
-  [[sa, '.sb-score .sa'], [sbb, '.sb-score .sbb']].forEach(([e, sel]) => { const tg = $(n, sel); if (e && tg) tl.to(e, { color: getComputedStyle(tg).color, opacity: 1, duration: .6, ease: 'power2.inOut' }, .15); });
-  tl.to($$(o, '.wn-txt > :not(.wn-strip), .wn-strip .dash, .wn-fr, .wn-tag, .chr-tr'), { autoAlpha: 0, x: 24, duration: .25, ease: OUT, stagger: .03 }, 0);
-  wnSlab(tl, o, 0, 1600, .02, .45, 'power3.in', -.04);
+  tl.set(strip, { clipPath: 'none' }, 0)
+    .to($$(o, '.wn-txt > :not(.wn-strip), .wn-strip .tm, .wn-strip .dash, .chr-tr'), { autoAlpha: 0, x: 24, duration: .25, ease: OUT, stagger: .03 }, 0)
+    .to(strip, { backgroundColor: 'rgba(17,20,26,0)', borderColor: 'rgba(0,0,0,0)', duration: .3, ease: OUT }, .05)
+    .to($(o, '.wn-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .4, ease: 'power3.in' }, .02);
   TX.enter(tl, o, n, E, .15, KEEP_CHR, true);
   // à l'arrivée, le vrai score et le vrai logo prennent le relais (le compteur du scoreboard a fini)
   tl.call(() => TX.show([$(n, '.sb-score'), $(n, `.sb-team.${kk} .lg`)]), null, 1.02)
@@ -1033,145 +1019,127 @@ const FOND = { still: true, run: fondRun };
 /* ================= ÉCRANS ================= */
 const SCREENS = {};
 
-/* ---------- Vainqueur de map ----------
-   La dalle à la couleur du vainqueur arrive par la droite, bord déchiré le long de la pente à 20°, précédée d'une ombre noire.
-   0.00 ombre · 0.07 dalle · 0.30 impact : éclair blanc, secousse, son · 0.32 score géant · 0.42 nom lettre par lettre
-   0.50 étiquette de la map · 0.58 « remporte la map » · 0.20 logo et cadres à gauche · ensuite un reflet passe de temps en temps */
-const WN_X0 = 1100;   // bord de la dalle en haut de l'écran (il recule de 1080·tan20 jusqu'en bas)
-// bord déchiré : [position le long du bord 0→1, décalage horizontal] ; négatif = éclat qui dépasse vers la gauche (positions fixes)
-const WN_JAG = [[0, 0], [.05, -16], [.08, 26], [.14, -4], [.19, -74], [.22, 12], [.3, -6], [.35, -30], [.37, 14], [.48, 0], [.56, -20], [.59, 10], [.69, -2], [.75, -96], [.78, 16], [.86, -8], [.91, -38], [.94, 8], [1, 0]];
-function wnPoly(off) {
-  const pts = WN_JAG.map(([t, dx]) => `${(WN_X0 - t * 1080 * T20 + dx + off).toFixed(1)}px ${(t * 1080).toFixed(1)}px`);
-  return `polygon(${pts.join(',')},${2000 + off}px 1080px,${2000 + off}px 0px)`;
-}
-/* déplace la dalle (et son ombre, en avance de 30 px) : off = 0 posée, > 0 vers la droite */
-function wnSlab(tl, r, from, to, at, d, ease, lag) {
-  const sh = $(r, '.wn-sh'), sl = $(r, '.wn-slab'), a = { v: from }, b = { v: from };
-  const draw = () => { sh.style.clipPath = wnPoly(a.v - 30); sl.style.clipPath = wnPoly(b.v); };
-  draw();
-  tl.to(a, { v: to, duration: d, ease, onUpdate: draw }, at).to(b, { v: to, duration: d, ease, onUpdate: draw }, at + (lag || 0));
-}
-/* encre du texte posé sur la dalle : noir ou blanc, celui qui contraste le plus avec la couleur de l'équipe */
-const inkOf = h => {
-  const L = hexRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }), Y = .2126 * L[0] + .7152 * L[1] + .0722 * L[2];
-  return (Y + .05) / .05 >= 1.05 / (Y + .05) ? '#0a0c10' : '#f2f4f7';
-};
+/* ---------- Vainqueur de map / de série ---------- */
 function winnerScreen(series) {
   return {
     build(r) {
       const k = series ? seriesWinner(S) : mapWinner(S), t = teamOf(S, k);
-      const wc = safeHex(t.color, k === 'A' ? '#3fa2ff' : '#ff4655');
-      const name = vName(t.name || t.tag || T('WINNER')), tag = vName(t.tag || t.name || '');
+      const name = vName(t.name || t.tag || T('WINNER'));
       const ss = seriesScore(S), cm = CM(), sa = series ? ss.a : num(cm.a), sb = series ? ss.b : num(cm.b);
-      const meta = [S.brand.event, S.brand.stage, T(series ? 'Series score' : 'Final score')].filter(Boolean).map(esc).join(' · ');
-      r.innerHTML = `<div class="wn" style="--wc:${wc};--wink:${inkOf(wc)}">
+      const side = kk => { const tt = teamOf(S, kk), lose = k === kk ? '' : ' lose';
+        const lg = `<div class="lg">${logo(tt)}</div>`, tg = `<div class="tg${lose}">${esc(vName(tt.tag || tt.name))}</div>`;
+        return `<div class="tm ${kk.toLowerCase()}">${kk === 'A' ? lg + tg : tg + lg}</div>`; };
+      r.innerHTML = `<div class="wn">
         ${bgHTML()}
-        <div class="wn-sh"></div>
-        <div class="wn-slab"><div class="wn-hatch"></div><div class="wn-mark">${esc(tag)}</div><i class="wn-shine"></i><i class="wn-flash"></i></div>
-        <div class="wn-fr"></div><div class="wn-fr f2"></div>
+        <div class="wn-slab"></div>
         <div class="wn-logo">${logo(t)}</div>
-        <div class="wn-tag"><span>${T('WINNER')}</span></div>
         <div class="wn-txt">
-          <div class="wn-kick"><span>${series ? `${esc(S.brand.stage || S.brand.event)} · ${bestOf(ss.format)}` : mapLine()}</span></div>
+          <div class="kick">${series ? `${esc(S.brand.stage || S.brand.event)} · ${bestOf(ss.format)}` : mapLine()}</div>
           <div class="wn-name">${chars(name)}</div>
+          <div class="wn-wins">${T(series ? 'Wins the series' : 'Wins the map')}</div>
           <div class="wn-strip">
+            ${side('A')}
             <div class="sc num sa${k === 'A' ? ' w' : ' lose'}" data-v="${sa}">${sa}</div><div class="dash">–</div><div class="sc num sbb${k === 'B' ? ' w' : ' lose'}" data-v="${sb}">${sb}</div>
+            ${side('B')}
           </div>
-          <div class="wn-barw"><div class="wn-bar-o"></div><div class="wn-bar"><span>${T(series ? 'Wins the series' : 'Wins the map')}</span></div></div>
-          <div class="wn-meta">${meta}</div>
+          <div class="wn-meta">${T(series ? 'Series score' : 'Final score')}</div>
         </div>
         ${chromeHTML(series ? T('Series result') : mapLine())}
       </div>`;
-      fit($(r, '.wn-name'), 800, 150, 80);
-      $(r, '.wn-slab').style.clipPath = wnPoly(0); $(r, '.wn-sh').style.clipPath = wnPoly(-30);
-      // chaque ligne suit la pente du bord : plus elle est haute, plus elle part à droite
-      const k20 = $(r, '.wn-txt');
-      [...k20.children].forEach(el => { const cy = el.offsetTop + el.offsetHeight / 2; el.style.marginLeft = Math.round((540 - cy) * T20) + 'px'; });
+      fit($(r, '.wn-name'), 944, 184, 90);
       r._ready = paint(r);
     },
     in(r, o) {
-      const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline(), HIT = .3;
-      const strip = $(r, '.wn-strip'), digits = $$(r, '.wn-strip .sc, .wn-strip .dash');
-      wnSlab(c, r, 1500, 0, 0, .55, 'expo.out', .07);
-      c.fromTo($(r, '.wn-flash'), { opacity: .6 }, { opacity: 0, duration: .35, ease: 'power2.out', immediateRender: false }, HIT)
-        .set($(r, '.wn-flash'), { opacity: 0 }, 0)
-        .fromTo($(r, '.wn-txt'), { x: 0, y: 0 }, { keyframes: [{ x: -12, y: 6, duration: .05 }, { x: 9, y: -4, duration: .06 }, { x: -5, y: 2, duration: .07 }, { x: 0, y: 0, duration: .08 }], ease: 'none' }, HIT)
-        .call(() => sfx('hit', .6), null, HIT - .02)
-        .fromTo($(r, '.wn-mark'), { autoAlpha: 0, x: 160 }, { autoAlpha: .14, x: 0, duration: 1.4, ease: 'expo.out' }, HIT)
-        .fromTo(digits, { autoAlpha: 0, scale: 1.8, transformOrigin: '50% 60%' }, { autoAlpha: (i, el) => el.classList.contains('lose') ? .34 : el.classList.contains('dash') ? .5 : 1, scale: 1, duration: .5, ease: 'expo.out', stagger: .05 }, HIT + .02);
-      countUp(c, $(r, '.wn-strip .sa'), HIT + .04, .6); countUp(c, $(r, '.wn-strip .sbb'), HIT + .04, .6);
-      riseChars(c, $(r, '.wn-name'), .42, { d: .55, s: .02 });
-      slantIn(c, $(r, '.wn-kick'), .5, { d: .45 });
-      slantIn(c, $(r, '.wn-bar'), .58, { d: .5 });
-      c.fromTo($(r, '.wn-bar-o'), { autoAlpha: 0, x: -14, y: -10 }, { autoAlpha: .55, x: 0, y: 0, duration: .5, ease: IN }, .72);
-      fadeUp(c, $(r, '.wn-meta'), .78, { y: 8 });
-      // à gauche : le logo glisse en place, ses cadres se tracent, l'étiquette « vainqueur » se découpe
-      c.fromTo($(r, '.wn-logo'), { autoAlpha: 0, x: -70, scale: 1.08 }, { autoAlpha: 1, x: 0, scale: 1, duration: .7, ease: IN }, .2);
-      slantIn(c, $(r, '.wn-fr'), .24, { d: .6, w: 460, h: 460 }); slantIn(c, $(r, '.wn-fr.f2'), .32, { d: .6, w: 408, h: 408 });
-      slantIn(c, $(r, '.wn-tag'), .56, { d: .45 });
+      const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+      // la dalle s'ouvre le long de sa coupe (clip dans le repère incliné), puis le logo, puis le texte
+      c.fromTo($(r, '.wn-slab'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .8, ease: IN }, 0)
+        .fromTo($(r, '.wn-logo'), { autoAlpha: 0, scale: .92, y: 16 }, { autoAlpha: 1, scale: 1, y: 0, duration: .8, ease: IN }, .18);
+      fadeUp(c, $(r, '.kick'), .22, { y: 12 });
+      riseChars(c, $(r, '.wn-name'), .28);
+      fadeUp(c, $(r, '.wn-wins'), .62);
+      slantIn(c, $(r, '.wn-strip'), .76, { d: .7 });
+      c.fromTo($$(r, '.wn-strip .lg,.wn-strip .tg'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .4, ease: IN, stagger: .04 }, .92);
+      countUp(c, $(r, '.wn-strip .sa'), .9, .6); countUp(c, $(r, '.wn-strip .sbb'), .9, .6);
+      fadeUp(c, $(r, '.wn-meta'), 1.0, { y: 8 });
       chromeIn(c, r, .1);
       return tl.add(c, D);
     },
-    /* tant que l'écran reste : les hachures dérivent, un reflet balaie la dalle toutes les 6 s */
-    loop(r) {
-      const tl = gsap.timeline();
-      tl.to($(r, '.wn-hatch'), { x: 60 / Math.cos(20 * Math.PI / 180), duration: 4, ease: 'none', repeat: -1 }, 0)
-        .to($(r, '.wn-mark'), { x: -40, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
-        .add(gsap.timeline({ repeat: -1, repeatDelay: 5 }).fromTo($(r, '.wn-shine'), { x: 600 }, { x: 2100, duration: 1.1, ease: 'power2.inOut' }), 1.5);
-      return tl;
-    },
     out(r) {
       const tl = gsap.timeline({ defaults: { ease: OUT } })
-        .to($$(r, '.wn-txt > *'), { autoAlpha: 0, x: 40, duration: .25, stagger: .03 }, 0)
-        .to($$(r, '.wn-logo, .wn-fr, .wn-tag'), { autoAlpha: 0, x: -30, duration: .25, stagger: .02 }, .02);
-      wnSlab(tl, r, 0, 1600, .1, .42, 'power3.in', -.04);
-      bgOut(tl, r, .3); return tl;
+        .to($$(r, '.wn-txt > *'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0)
+        .to($(r, '.wn-logo'), { autoAlpha: 0, scale: .96, duration: .25 }, .02)
+        .to($(r, '.wn-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .35 }, .06);
+      bgOut(tl, r, .28); return tl;
     }
   };
 }
 SCREENS.winner = winnerScreen(false);
-/* ---------- Vainqueur de la série : l'équipe d'abord, le score en dessous ----------
-   0.00 trois traits d'accent balaient l'écran · 0.15 la dalle s'ouvre du centre · 0.30 le logo se pose, un cadre vert s'élargit et s'efface
-   0.55 nom lettre par lettre · 0.90 filet vert · 1.00 score compté · 1.20 résultats des maps un par un */
+/* ---------- Vainqueur de la série ----------
+   Une bande à la couleur du vainqueur traverse l'écran en biais (bords déchirés, ombre noire), le texte est posé dessus à l'encre.
+   0.05 un faisceau se charge sur la diagonale · 0.38 éclair, les portes s'ouvrent, la bande s'ouvre depuis la diagonale
+   0.42 le logo tombe · 0.66 impact : éclair blanc, secousse, ondes, éclats, rayons, son · 0.95 étiquette · 1.0 nom
+   1.25 score géant · 1.45 « vainqueur de la série » · 1.6 résultats des maps · ensuite confettis, hachures, reflet toutes les 6 s */
+/* encre du texte posé sur une couleur d'équipe : noir ou blanc, celui qui contraste le plus */
+const inkOf = h => {
+  const L = hexRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }), Y = .2126 * L[0] + .7152 * L[1] + .0722 * L[2];
+  return (Y + .05) / .05 >= 1.05 / (Y + .05) ? '#0a0c10' : '#f2f4f7';
+};
+/* bords déchirés : [position le long du bord 0→1, décalage] (vers l'extérieur si positif), positions fixes */
+const SW_JL = [[0, 0], [.06, 18], [.1, -10], [.17, 6], [.22, 70], [.25, -12], [.33, 4], [.39, 28], [.41, -10], [.5, 0], [.57, 22], [.6, -8], [.7, 4], [.76, 92], [.79, -14], [.87, 8], [.92, 36], [.95, -6], [1, 0]];
+const SW_JR = [[1, 0], [.95, 24], [.9, -8], [.83, 10], [.79, 84], [.76, -12], [.66, 6], [.6, 30], [.58, -10], [.48, 0], [.41, 26], [.38, -6], [.29, 6], [.23, 66], [.2, -12], [.12, 8], [.07, 40], [.04, -6], [0, 0]];
+const SW_W = 480;   // demi-largeur de la bande, mesurée à l'horizontale
+function swPoly(k, extra) {
+  const xc = y => 960 + (540 - y) * T20, w = SW_W * k + extra, y0 = -20, h = 1120;
+  const P = (t, sgn, dx) => { const y = y0 + t * h; return `${(xc(y) + sgn * (w + dx * Math.min(1, k * 1.4))).toFixed(1)}px ${y.toFixed(1)}px`; };
+  return `polygon(${SW_JL.map(([t, dx]) => P(t, -1, dx)).join(',')},${SW_JR.map(([t, dx]) => P(t, 1, dx)).join(',')})`;
+}
+/* ouvre ou ferme la bande (k : 0 fermée sur la diagonale, 1 ouverte) ; l'ombre noire dépasse de 28 px et mène */
+function swBand(tl, r, from, to, at, d, ease, lag) {
+  const sh = $(r, '.sw-bsh'), bd = $(r, '.sw-band'), a = { v: from }, b = { v: from };
+  const draw = () => { sh.style.clipPath = swPoly(a.v, a.v > 0 ? 28 : 0); bd.style.clipPath = swPoly(b.v, 0); };
+  draw();
+  tl.to(a, { v: to, duration: d, ease, onUpdate: draw }, at).to(b, { v: to, duration: d, ease, onUpdate: draw }, at + (lag || 0));
+}
 SCREENS.series = {
   assets: () => [],
   build(r) {
     const k = seriesWinner(S), t = teamOf(S, k), ss = seriesScore(S);
-    const side = kk => { const tt = teamOf(S, kk), lg = `<div class="lg">${logo(tt)}</div>`, tg = `<div class="tg">${esc(vName(tt.tag || tt.name))}</div>`;
-      return `<div class="tm ${kk.toLowerCase()}">${kk === 'A' ? lg + tg : tg + lg}</div>`; };
+    const wc = safeHex(t.color, k === 'A' ? '#3fa2ff' : '#ff4655'), ink = inkOf(wc);
     const chips = S.maps.slice(0, ss.format).filter(mapDone).map(m => { const w = num(m.a) > num(m.b) ? 'A' : 'B';
-      return `<div class="sw-chip"><span class="mn">${esc(m.name || 'Map')}</span><b class="num">${num(m.a)}–${num(m.b)}</b><div class="lg">${logo(teamOf(S, w))}</div></div>`; }).join('');
-    // éclats et confettis : couleurs de l'équipe gagnante, vert victoire, blanc ; positions fixes (pas de hasard)
-    const tc = k === 'A' ? 'var(--ta)' : 'var(--tb)', cols = [tc, 'var(--win)', '#f2f4f7', tc, 'var(--win)'];
+      return `<div class="sw-chip"><span><span class="mn">${esc(m.name || 'Map')}</span><b class="num${w === k ? ' w' : ''}">${num(m.a)}–${num(m.b)}</b><span class="mn">${esc(vName(teamOf(S, w).tag || teamOf(S, w).name))}</span></span></div>`; }).join('');
+    // éclats et confettis : couleur du vainqueur, encre, blanc, noir ; positions fixes (pas de hasard)
+    const cols = [wc, ink, '#f2f4f7', wc, '#0a0c10'];
     const shards = Array.from({ length: 34 }, (_, i) => `<i style="background:${cols[i % 5]}"></i>`).join('');
     const conf = Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 467) % 1880 + 20}px;background:${cols[(i * 3) % 5]};${i % 3 ? '' : 'width:8px;height:30px;'}"></i>`).join('');
-    const name = vName(t.name || t.tag || T('WINNER'));
-    r.innerHTML = `<div class="sw">
+    const name = vName(t.name || t.tag || T('WINNER')), tag = vName(t.tag || t.name || '');
+    const tA = esc(vName(S.teamA.tag || S.teamA.name)), tB = esc(vName(S.teamB.tag || S.teamB.name));
+    r.innerHTML = `<div class="sw" style="--wc:${wc};--wc-rgb:${hexRgb(wc).join(',')};--wink:${ink}">
       ${bgHTML(null)}
       <div class="sw-stage">
         <div class="sw-rays"></div>
-        <div class="sw-slab"></div>
+        <div class="sw-bsh"></div>
+        <div class="sw-band"><div class="sw-hatch"></div><div class="sw-mark">${esc(tag)}</div><i class="sw-shine"></i><i class="sw-bfl"></i></div>
         <div class="sw-wave"></div><div class="sw-wave w2"></div><div class="sw-wave"></div>
         <div class="sw-sh">${shards}</div>
-        <div class="sw-logo">${logo(t)}</div>
-        <div class="sw-kick">${esc(S.brand.stage || S.brand.event)} · ${T('Series winner')}</div>
-        <div class="sw-name">${chars(name)}</div><div class="sw-gl">${esc(name)}</div>
-        <div class="sw-rule"></div>
-        <div class="sw-score">${side('A')}
+        <div class="sw-col sw-kick"><div><span>${esc(S.brand.stage || S.brand.event)} · ${bestOf(ss.format)}</span></div></div>
+        <div class="sw-col sw-logo"><div>${logo(t)}</div></div>
+        <div class="sw-col sw-name"><div>${chars(name)}</div></div>
+        <div class="sw-col sw-score"><span class="tg">${tA}</span>
           <div class="sc num ${k === 'A' ? 'w' : 'l'}" data-v="${ss.a}">${ss.a}</div><div class="dash">–</div><div class="sc num ${k === 'B' ? 'w' : 'l'}" data-v="${ss.b}">${ss.b}</div>
-          ${side('B')}</div>
-        <div class="sw-maps">${chips}</div>
+          <span class="tg">${tB}</span></div>
+        <div class="sw-col sw-barw"><div><div class="sw-bar-o"></div><div class="sw-bar"><span>${T('Series winner')}</span></div></div></div>
+        <div class="sw-col sw-maps">${chips}</div>
       </div>
       <div class="sw-cf">${conf}</div>
       <div class="sw-door l"></div><div class="sw-door r"></div><i class="sw-beam"></i><div class="sw-flash"></div>
       ${chromeHTML(bestOf(ss.format))}
     </div>`;
-    const gl = $(r, '.sw-gl'); gl.style.fontSize = fit($(r, '.sw-name'), 1700, 176, 80) + 'px'; gl.textContent = $(r, '.sw-name').textContent;
+    fit($(r, '.sw-name > div'), 1100, 150, 80);
+    // chaque ligne est centrée sur la diagonale de la bande : plus elle est haute, plus elle part à droite
+    $$(r, '.sw-col').forEach(el => { const cy = el.offsetTop + el.offsetHeight / 2, off = Math.round((540 - cy) * T20); el.style.left = off + 'px'; el.style.right = -off + 'px'; });
+    $(r, '.sw-band').style.clipPath = swPoly(1, 0); $(r, '.sw-bsh').style.clipPath = swPoly(1, 28);
     r._ready = paint(r);
   },
-  /* 0.05 un trait vert se charge au centre · 0.38 éclair, les deux portes s'ouvrent · 0.42 le logo tombe
-     0.66 impact : l'écran tremble, ondes de choc, éclats, rayons · 0.95 nom lettre par lettre · 1.5 reflet vert sur le nom
-     1.45 score et maps · ensuite des confettis tombent tant que l'écran reste affiché */
   in(r, o) {
     const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline(), HIT = .66;
     const doors = $$(r, '.sw-door'), beam = $(r, '.sw-beam'), stage = $(r, '.sw-stage');
@@ -1181,10 +1149,13 @@ SCREENS.series = {
       .fromTo($(r, '.sw-flash'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .06, ease: 'none' }, .38)
       .to($(r, '.sw-flash'), { autoAlpha: 0, duration: .9, ease: 'power2.out' }, .44)
       .to(doors[0], { x: -1760, duration: .8, ease: 'expo.out' }, .38)
-      .to(doors[1], { x: 1760, duration: .8, ease: 'expo.out' }, .38)
-      .fromTo($(r, '.sw-logo'), { autoAlpha: 0, scale: 3.2 }, { autoAlpha: 1, scale: 1, duration: HIT - .42, ease: 'power4.in' }, .42)
+      .to(doors[1], { x: 1760, duration: .8, ease: 'expo.out' }, .38);
+    swBand(c, r, 0, 1, .38, .75, 'expo.out', .05);
+    c.fromTo($(r, '.sw-logo'), { autoAlpha: 0, scale: 3.2 }, { autoAlpha: 1, scale: 1, duration: HIT - .42, ease: 'power4.in' }, .42)
       .set(stage, { x: 0, y: 0 }, 0).to(stage, { keyframes: [{ x: -16, y: 9, duration: .05 }, { x: 13, y: -7, duration: .06 }, { x: -9, y: 5, duration: .07 }, { x: 6, y: -3, duration: .08 }, { x: -3, y: 1, duration: .09 }, { x: 0, y: 0, duration: .1 }], ease: 'none' }, HIT)
-      .fromTo($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: 'expo.out' }, HIT)
+      .set($(r, '.sw-bfl'), { opacity: 0 }, 0)
+      .fromTo($(r, '.sw-bfl'), { opacity: .65 }, { opacity: 0, duration: .4, ease: 'power2.out', immediateRender: false }, HIT)
+      .fromTo($(r, '.sw-mark'), { autoAlpha: 0, x: 200 }, { autoAlpha: .13, x: 0, duration: 1.5, ease: 'expo.out' }, HIT)
       .fromTo($(r, '.sw-rays'), { autoAlpha: 0, rotation: -20 }, { autoAlpha: 1, rotation: 0, duration: 1.6, ease: 'power2.out' }, HIT)
       .call(() => sfx('hit'), null, HIT - .02);
     $$(r, '.sw-wave').forEach((w, i) => c.fromTo(w, { autoAlpha: 1, scale: 1, skewX: -20 }, { autoAlpha: 0, scale: 2.1 + i * .5, duration: .9 + i * .15, ease: 'power2.out', immediateRender: false }, HIT + i * .09));
@@ -1193,19 +1164,19 @@ SCREENS.series = {
       c.fromTo(sh, { autoAlpha: 1, x: 0, y: 0, rotation: a * 57.3 + 90, scale: 1 },
         { x: Math.cos(a) * d * 1.5, y: Math.sin(a) * d, rotation: a * 57.3 + 90 + (i % 2 ? 1 : -1) * 220, scale: .3, autoAlpha: 0, duration: 1.1 + (i % 4) * .15, ease: 'power3.out', immediateRender: false }, HIT);
     });
-    fadeUp(c, $(r, '.sw-kick'), .95, { y: 14 });
+    slantIn(c, $(r, '.sw-kick > div'), .95, { d: .45 });
     c.fromTo($$(r, '.sw-name .ch'), { autoAlpha: 0, scale: 1.7, y: -30 }, { autoAlpha: 1, scale: 1, y: 0, duration: .45, ease: 'expo.out', stagger: .035 }, 1.0);
-    const gl = $(r, '.sw-gl'), g = { v: -300 };
-    c.to(g, { v: 2100, duration: .95, ease: 'power2.inOut', onUpdate: () => { gl.style.clipPath = slant(g.v, g.v + 140, 260); } }, 1.5);
-    c.fromTo($(r, '.sw-rule'), { scaleX: 0 }, { scaleX: 1, duration: .8, ease: IN }, 1.45);
-    fadeUp(c, $$(r, '.sw-score .tm'), 1.55, { y: 12, s: .06 });
-    fadeUp(c, $$(r, '.sw-score .sc,.sw-score .dash'), 1.55, { y: 12 });
-    countUp(c, $(r, '.sw-score .sc'), 1.6, .6); countUp(c, $$(r, '.sw-score .sc')[1], 1.6, .6);
-    $$(r, '.sw-chip').forEach((ch, i) => { slantIn(c, ch, 1.75 + i * .08, { d: .5 }); });
+    const dg = $$(r, '.sw-score .sc, .sw-score .dash');
+    c.fromTo(dg, { autoAlpha: 0, scale: 1.8, transformOrigin: '50% 60%' }, { autoAlpha: (i, el) => el.classList.contains('l') ? .34 : 1, scale: 1, duration: .5, ease: 'expo.out', stagger: .05 }, 1.25);
+    countUp(c, $(r, '.sw-score .sc'), 1.27, .6); countUp(c, $$(r, '.sw-score .sc')[1], 1.27, .6);
+    fadeUp(c, $$(r, '.sw-score .tg'), 1.35, { y: 10, s: .06 });
+    slantIn(c, $(r, '.sw-bar'), 1.45, { d: .5 });
+    c.fromTo($(r, '.sw-bar-o'), { autoAlpha: 0, x: -14, y: -10 }, { autoAlpha: .55, x: 0, y: 0, duration: .5, ease: IN }, 1.6);
+    $$(r, '.sw-chip').forEach((ch, i) => { slantIn(c, ch, 1.6 + i * .08, { d: .45 }); });
     chromeIn(c, r, 1.1);
     return tl.add(c, D);
   },
-  /* tant que l'écran reste : confettis qui tombent, rayons qui tournent lentement, reflet sur le nom de temps en temps */
+  /* tant que l'écran reste : confettis, rayons qui tournent lentement, hachures qui dérivent, reflet sur la bande toutes les 6 s */
   loop(r) {
     const tl = gsap.timeline();
     tl.fromTo($(r, '.sw-cf'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .8 }, 0);
@@ -1218,16 +1189,17 @@ SCREENS.series = {
         .to(p, { scaleX: .2, duration: .35, ease: 'sine.inOut', yoyo: true, repeat: Math.floor(d / .7) }, 0);
       tl.add(t, 0);
     });
-    tl.to($(r, '.sw-rays'), { rotation: 360, duration: 90, ease: 'none', repeat: -1 }, 0);
-    const gl = $(r, '.sw-gl'), g = { v: -300 };
-    tl.add(gsap.timeline({ repeat: -1, repeatDelay: 5 }).fromTo(g, { v: -300 }, { v: 2100, duration: 1.1, ease: 'power2.inOut', onUpdate: () => { gl.style.clipPath = slant(g.v, g.v + 140, 260); } }), 3);
+    tl.to($(r, '.sw-rays'), { rotation: 360, duration: 90, ease: 'none', repeat: -1 }, 0)
+      .to($(r, '.sw-hatch'), { x: 60 / Math.cos(20 * Math.PI / 180), duration: 4, ease: 'none', repeat: -1 }, 0)
+      .to($(r, '.sw-mark'), { x: -50, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+      .add(gsap.timeline({ repeat: -1, repeatDelay: 5 }).fromTo($(r, '.sw-shine'), { x: 0 }, { x: 2100, duration: 1.2, ease: 'power2.inOut' }), 2);
     return tl;
   },
   out(r) {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
-      .to($$(r, '.sw-maps,.sw-score,.sw-rule,.sw-name,.sw-gl,.sw-kick,.sw-cf,.sw-rays'), { autoAlpha: 0, y: 16, duration: .25, stagger: .03 }, 0)
-      .to($(r, '.sw-logo'), { autoAlpha: 0, scale: .96, duration: .25 }, .06)
-      .to($(r, '.sw-slab'), { clipPath: 'inset(0% 50% 0% 50%)', duration: .35 }, .1);
+      .to($$(r, '.sw-maps,.sw-barw,.sw-score,.sw-name,.sw-kick,.sw-cf,.sw-rays'), { autoAlpha: 0, y: 16, duration: .25, stagger: .03 }, 0)
+      .to($(r, '.sw-logo'), { autoAlpha: 0, scale: .96, duration: .25 }, .06);
+    swBand(tl, r, 1, 0, .1, .38, 'power3.in', -.04);
     bgOut(tl, r, .32); return tl;
   }
 };
