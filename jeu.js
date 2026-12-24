@@ -4,8 +4,10 @@
          players:{A:[{agent,name,hp:0..1,dead,spike,on}],B:[…]}, event:{kind,team,name,n} } */
 const HUD = (() => {
   const SPIKE = '<svg viewBox="0 0 58 54" fill="currentColor"><path fill-rule="evenodd" d="M0 0H58L29 54ZM29 10L17 17V30L29 38L41 30V17Z"/><path d="M29 17L35 21V27L29 31L23 27V21Z"/></svg>';
+  const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
+  const SLOT = { l: [465, 531, 597, 663, 729], r: [1191, 1257, 1323, 1389, 1455] };   // centre des portraits dans la barre de Valorant
   const RED = '#ee2f3c', INK = '#0b0c11';
-  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attacking': 'Attaque' });
+  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Defense': 'Défense', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
   let el, cur = null, evKey = '', evTl = null, ready = null;
   const q = s => el.querySelector(s);
   const other = k => k === 'A' ? 'B' : 'A';
@@ -75,83 +77,81 @@ const HUD = (() => {
   function build(left) {
     if (!el) { el = document.createElement('div'); el.id = 'jeu'; document.getElementById('stage').insertBefore(el, document.getElementById('stg')); }
     X.faces = {};
-    const right = other(left), ss = seriesScore(S), need = Math.ceil(ss.format / 2), wins = { A: ss.a, B: ss.b }, col = k => teamOf(S, k).color;
+    const right = other(left), ss = seriesScore(S), wins = { A: ss.a, B: ss.b }, col = k => teamOf(S, k).color;
     const team = (k, c) => { const t = teamOf(S, k), lg = safeLogo(t.logo);
       return `<div class="jx-tm ${c} ${onDark(t.color) ? '' : 'dk'}">${lg ? `<div class="lg">${logo(t)}</div>` : ''}<div class="tx"><div class="nm">${esc(t.name || t.tag)}</div>
-        <div class="pp">${Array.from({ length: need }, (_, i) => `<i class="${i < wins[k] ? 'w' : ''}"></i>`).join('')}</div></div></div>`; };
-    el.innerHTML = `<div class="jx-ev"></div>${[left, right].map((k, i) => `<div class="jx-atk ${i ? 'r' : 'l'}" data-atk="${k}"><div>${SPIKE}<span>${T('Attacking')}</span></div></div>`).join('')}
+        <div class="ro"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
+    el.innerHTML = `<div class="jx-ev"></div><div class="jx-car"><div>${SPIKE}<span></span></div></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
-      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 76}px"></div>`).join('')}</div>`).join('')}`;
-    // barre : papier noir, puis la peinture de chaque équipe qui déborde en bas
-    const bar = mk(1290, 150), g = bar.getContext('2d');
-    sheet(g, [[24, -40], [1268, -40], [1254, 98], [36, 94]], 'dark', 5, .5, 8);
-    [left, right].forEach((k, i) => { const c = mk(540, 150), z = c.getContext('2d'); z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 480, 92);   // couche pleine sous le nom
-      z.drawImage(paintOf(col(k)), i ? -46 : -30, i ? -262 : -270, 620, 460);
-      z.globalCompositeOperation = 'destination-in'; const t = tear([[10, -30], [470, -30], [452, 122], [170, 118], [120, 88], [22, 90]], 40 + i, 1, 2); z.fill(t.o);   // plus court au bord : la liste des kills commence là
-      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.drawImage(flip(c, i), i ? 750 : 0, 0); g.restore(); });
+      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 65}px"></div>`).join('')}</div>`).join('')}`;
+    // barre : papier noir, puis la peinture de chaque équipe
+    const bar = mk(1160, 120), g = bar.getContext('2d');
+    sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
+    [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d'); z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 430, 100);   // couche pleine sous le nom
+      z.drawImage(paintOf(col(k)), i ? -46 : -30, i ? -232 : -238, 540, 400);
+      if (onDark(col(k))) { const sh = z.createLinearGradient(0, 30, 0, 88); sh.addColorStop(0, 'rgba(6,8,14,0)'); sh.addColorStop(1, 'rgba(6,8,14,.34)'); z.globalCompositeOperation = 'source-atop'; z.fillStyle = sh; z.fillRect(0, 0, 430, 120); z.fillStyle = '#000'; }
+      z.globalCompositeOperation = 'destination-in'; const t = tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .7, 2); z.fill(t.o);
+      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 7; g.shadowOffsetY = 3; g.drawImage(flip(c, i), i ? 730 : 0, 0); g.restore(); });
     q('.jx-top').prepend(bar);
-    $$(el, '.jx-atk').forEach((b, i) => { const c = mk(360, 64); sheet(c.getContext('2d'), [[14, 2], [344, 0], [350, 54], [10, 50]], 'dark', 60 + i, .35, 6); b.prepend(c); b.querySelector('svg').style.color = col(b.dataset.atk); });
-    $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(120, 120); sheet(c.getContext('2d'), [[12, 10], [106, 8], [110, 108], [9, 110]], 'light', 70 + i, .4, 6); b.prepend(c); });
+    const cr = mk(190, 46); sheet(cr.getContext('2d'), [[8, 4], [182, 3], [178, 41], [11, 42]], 'dark', 61, .25, 4); q('.jx-car').prepend(cr);
+    $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(88, 88); sheet(c.getContext('2d'), [[7, 6], [80, 5], [82, 80], [6, 82]], 'light', 70 + i, .3, 4); b.prepend(c); });
     [left, right].forEach((k, i) => {   // nom complet s'il tient, sinon le tag
-      const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 330;
-      if (fit(n, w, 40, 30) && n.textContent.endsWith('…') && t.tag) { n.textContent = t.tag; fit(n, w, 40, 24); }
-      const c = q(`.jx-col.${i ? 'r' : 'l'}`), bk = mk(262, 410); sheet(bk.getContext('2d'), [[-30, 12], [248, 10], [240, 384], [-30, 382]], 'dark', 80 + i, .6, 7); c.prepend(flip(bk, i));
+      const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 320;
+      if (fit(n, w, 34, 26) && n.textContent.endsWith('…') && t.tag) { n.textContent = t.tag; fit(n, w, 34, 22); }
     });
   }
   function scorePaper(k, v) {
-    const c = mk(140, 140), i = k === cur?.left ? 0 : 1, d = document.createElement('div'); d.className = 'pc';
-    sheet(c.getContext('2d'), [[12, -20], [128, -20], [124, 122], [16, 126]], 'light', 20 + i * 7 + num(v) * 3, .7, 8);
+    const c = mk(104, 104), i = k === cur?.left ? 0 : 1, d = document.createElement('div'); d.className = 'pc';
+    sheet(c.getContext('2d'), [[8, -20], [96, -20], [94, 94], [10, 96]], 'light', 20 + i * 7 + num(v) * 3, .45, 6);
     d.appendChild(c); d.dataset.v = v; const b = document.createElement('b'); b.className = 'n'; b.textContent = v; b.style.webkitMaskImage = `url(${X.wearUrl})`; d.appendChild(b); return d;
   }
   /* agent découpé, avec son liseré blanc d'autocollant */
   function agentCut(name) {
     const u = portraitOf(name); if (!u) return Promise.resolve(null);
-    return X.faces[name] || (X.faces[name] = getCrop(u, { w: 150, h: 112, ...(() => { const f = AF_FACE[normName(name)] || [1024, 340], W = 470; return { W, L: 74 - f[0] * W / 2048, T: 50 - f[1] * W / 2048 }; })() }).then(src => {
+    return X.faces[name] || (X.faces[name] = getCrop(u, { w: 104, h: 64, ...(() => { const f = AF_FACE[normName(name)] || [1024, 340], W = 330; return { W, L: 52 - f[0] * W / 2048, T: 30 - f[1] * W / 2048 }; })() }).then(src => {
       if (!src) return null;
-      const a = mk(150, 112), m = mk(150, 112), g = a.getContext('2d'), z = m.getContext('2d');
+      const a = mk(104, 64), m = mk(104, 64), g = a.getContext('2d'), z = m.getContext('2d');
       // découpe aux ciseaux : pas de bord droit quand l'image de l'agent est plus large que la carte
-      const s = mk(150, 112), sg = s.getContext('2d'); sg.drawImage(src, 0, 0, 150, 112); sg.globalCompositeOperation = 'destination-in'; sg.fill(tear([[5, -20], [139, -20], [126, 60], [140, 130], [5, 130]], normName(name).length * 7, .9, 2).o); src = s;
-      z.drawImage(src, 0, 0, 150, 112); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#f3f1ea'; z.fillRect(0, 0, 150, 112);
-      g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetX = 2; for (let i = 0; i < 12; i++) g.drawImage(m, Math.cos(i * .5236) * 2.6, Math.sin(i * .5236) * 2.6); g.restore();
-      g.drawImage(src, 0, 0, 150, 112);
-      g.globalCompositeOperation = 'destination-out'; g.fillRect(0, 107, 150, 6); return a;
+      const s = mk(104, 64), sg = s.getContext('2d'); sg.drawImage(src, 0, 0, 104, 64); sg.globalCompositeOperation = 'destination-in'; sg.fill(tear([[4, 4], [98, 4], [92, 34], [99, 80], [4, 80]], normName(name).length * 7, .4, 2).o); src = s;
+      z.drawImage(src, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#f3f1ea'; z.fillRect(0, 0, 104, 64);
+      for (let i = 0; i < 12; i++) g.drawImage(m, Math.cos(i * .5236) * 1.8, Math.sin(i * .5236) * 1.8);
+      g.drawImage(src, 0, 0); g.clearRect(0, 61, 104, 3); return a;
     }));
   }
   function cross(seed) {   // visage barré au pinceau
-    const c = mk(150, 120), g = c.getContext('2d'); g.fillStyle = '#f3f1ea';
-    [[[34, 34], [112, 100]], [[110, 36], [38, 98]]].forEach(([a, b], n) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, up = [], dn = [];
-      for (let t = 0; t <= l; t += 2) { const w = 4 + 5 * vn(t * .06, seed + n) * (1 - t / l * .5) + (vn(t * .5, seed + 5) - .5) * 3, x = a[0] + (b[0] - a[0]) * t / l, y = a[1] + (b[1] - a[1]) * t / l; up.push([x + nx * w, y + ny * w]); dn.unshift([x - nx * w, y - ny * w]); }
+    const c = mk(104, 70), g = c.getContext('2d'); g.fillStyle = '#ff3b48';
+    [[[24, 12], [82, 58]], [[80, 13], [27, 57]]].forEach(([a, b], n) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, up = [], dn = [];
+      for (let t = 0; t <= l; t += 2) { const w = 2.5 + 3.4 * vn(t * .06, seed + n) * (1 - t / l * .5) + (vn(t * .5, seed + 5) - .5) * 1.5, x = a[0] + (b[0] - a[0]) * t / l, y = a[1] + (b[1] - a[1]) * t / l; up.push([x + nx * w, y + ny * w]); dn.unshift([x - nx * w, y - ny * w]); }
       g.beginPath(); [...up, ...dn].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); });
     return c;
   }
   function card(box, p) {
     const r = !!box.closest('.jx-col.r'), k = box.dataset.p[0], n = +box.dataset.p[1], seed = 100 + n * 11 + (r ? 60 : 0);
     box.innerHTML = '';
-    ['dark', 'light'].forEach(tone => { const c = mk(380, 120), w = tone === 'light' ? 362 : 338; sheet(c.getContext('2d'), [[-30, 36], [w, 33], [w - 22, 110], [-30, 109]], tone, seed, .55, tone === 'light' ? 6 : 8); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
-    const pt = mk(190, 120), g = pt.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
-    const pc = mk(190, 120), z = pc.getContext('2d'); z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 470, 300, 0, 10, 190, 108);
-    z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 12 + (n % 2) * 3, 116, 106, 32, seed)); g.drawImage(pc, 0, 0); put(box, flip(pt, r), 'pt');
-    const slot = put(box, mk(150, 112), 'ag');
+    ['dark', 'light'].forEach(tone => { const c = mk(300, 72), w = tone === 'light' ? 292 : 262; sheet(c.getContext('2d'), [[-30, 7], [w, 6], [w - 10, 63], [-30, 64]], tone, seed, .22, 4); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
+    const pt = mk(150, 72), z = pt.getContext('2d'); z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 400, 240, 0, 2, 150, 66);
+    z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 9, 84, 62, 16, seed)); put(box, flip(pt, r), 'pt');
+    const slot = put(box, mk(104, 64), 'ag');
     agentCut(p.agent).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(seed), r), 'xx');
-    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="pn">${esc(p.name || p.agent)}</div><div class="pa">${p.name ? esc(p.agent) : ''}</div></div><div class="sk">${SPIKE}</div><div class="hp"><i></i></div>`);
-    fit(box.querySelector('.pn'), 134, 27, 18);
+    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="pn">${esc(p.name || p.agent)}</div><div class="pa">${p.name ? esc(p.agent) : ''}</div></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
+    fit(box.querySelector('.pn'), 116, 22, 15);
   }
 
   /* ---------- grand papier d'événement : une bande déchirée collée sur de la peinture ---------- */
   function eventArt(ev) {
     const t = ev.team && teamOf(S, ev.team), thin = ev.kind === 'match' || ev.kind === 'map';
-    const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1v${ev.n}`, ev.name || ''] }[ev.kind];
-    const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 30 : sub ? 54 : 58, B = big.toUpperCase();
-    g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '700 24px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
-    const w = Math.min(640, Math.max(thin ? 260 : 290, bw + sw + 64)), h = thin ? 44 : 86, x0 = 350 - w / 2, y0 = thin ? 8 : 14, cy = y0 + h / 2;
-    if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 70, -10, w + 140, 160);
-      pz.globalCompositeOperation = 'destination-in'; const mm = mk(700, 170), mz = mm.getContext('2d'); mz.fill(splash(350, 2, x0 + w + 12, 128, 44, 31)); mz.save(); mz.translate(700, 0); mz.scale(-1, 1); mz.fill(splash(340, 2, 350 + w / 2 + 12, 128, 44, 47)); mz.restore(); pz.drawImage(mm, 0, 0); g.drawImage(pc, 0, 0); g.restore(); }
-    sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, thin ? .35 : .6, thin ? 5 : 9);
+    const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1 vs ${ev.n}`, ev.name || ''] }[ev.kind];
+    const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
+    g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
+    const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
+    if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 50, -10, w + 100, 130);
+      pz.globalCompositeOperation = 'destination-in'; const mm = mk(700, 170), mz = mm.getContext('2d'); mz.fill(splash(350, 8, x0 + w + 4, 92, 30, 31)); mz.save(); mz.translate(700, 0); mz.scale(-1, 1); mz.fill(splash(340, 8, 350 + w / 2 + 4, 92, 30, 47)); mz.restore(); pz.drawImage(mm, 0, 0); g.drawImage(pc, 0, 0); g.restore(); }
+    sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, .35, 5);
     const m = mk(700, 170), z = m.getContext('2d'); z.fillStyle = INK; z.textBaseline = 'middle'; z.font = `400 ${fs}px Anton`; z.fillText(B, 350 - (bw + sw) / 2, cy + 2);
     if (!thin) { g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, sub ? -60 : 0, sub ? -10 : -120, 760, 456); z.globalCompositeOperation = 'source-over'; }
-    if (sub) { z.font = '700 24px "Saira Semi Condensed",sans-serif'; z.fillText(sub, 350 - (bw + sw) / 2 + bw + 18, cy + 2, 640 - bw - 80); }
+    if (sub) { z.font = '600 22px "Saira Semi Condensed",sans-serif'; z.fillText(sub, 350 - (bw + sw) / 2 + bw + 18, cy + 2, 640 - bw - 80); }
     g.drawImage(m, 0, 0); c.style.left = '-350px'; c.style.top = '0'; return c;
   }
   function event(ev, still) {   // l'ancien papier est arraché avant le suivant
@@ -162,7 +162,7 @@ const HUD = (() => {
     const c = eventArt(ev); bx.appendChild(c); gsap.set(bx, { visibility: 'inherit' });
     const rot = ev.kind === 'match' || ev.kind === 'map' ? 0 : ev.kind === 'round' ? 1.2 : -1.6;
     evTl.fromTo(c, { scale: 1.55, rotation: rot - 9, opacity: 0 }, { scale: 1, rotation: rot, opacity: 1, duration: .28, ease: 'power3.in' }, old.length ? '-=.1' : 0).fromTo(c, { y: 0 }, { y: 4, duration: .06, yoyo: true, repeat: 1 });
-    if (still) evTl.progress(1);
+    if (still) evTl.progress(1); else evTl.to(c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => c.remove() }, '+=4');   // l'info reste 4 s
   }
 
   function set(d, still) {
@@ -176,19 +176,22 @@ const HUD = (() => {
         else if (old) old.remove();
       }
       d.players[k].forEach((p, i) => {
-        const box = q(`[data-p="${k}${i}"]`), o = was && was.players[k][i], out = d.left === k ? -1 : 1;
+        const box = q(`[data-p="${k}${i}"]`), o = was && was.players[k][i];
         if (!o || o.agent !== p.agent || o.name !== p.name) card(box, p);
-        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', !!p.spike && !p.dead);
+        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', !!p.spike && !p.dead); box.querySelector('.hp').classList.toggle('low', p.hp <= .3);
         if (!o || o.hp !== p.hp) gsap.to(box.querySelector('.hp i'), { scaleX: p.dead ? 0 : p.hp, duration: .35 * z, ease: IN });
         if (!o || !!o.dead !== !!p.dead) {
           box.classList.toggle('ko', !!p.dead);
-          gsap.to(box, { x: p.dead ? out * 34 : 0, duration: .45 * z, ease: IN });
           if (p.dead && z) gsap.fromTo(box.querySelector('.xx'), { scale: 1.7, opacity: 0 }, { scale: 1, opacity: 1, duration: .22, ease: 'power3.in' });
         }
       });
     }
-    $$(el, '.jx-atk').forEach(b => { const on = b.dataset.atk === d.atk, w = was ? was.atk === b.dataset.atk : null; if (on !== w) gsap.to(b, { y: on ? 0 : -70, autoAlpha: on ? 1 : 0, duration: .4 * z, ease: IN }); });
-    q('.jx-mid .rd').textContent = `Round ${d.round}`;
+    for (const k of ['A', 'B']) q(`[data-ro="${k}"]`).textContent = d.atk ? T(k === d.atk ? 'Attack' : 'Defense') : '';
+    // porteur du spike : l'étiquette suit la place de son portrait
+    const who = d.spike ? null : ['A', 'B'].flatMap(k => d.players[k].map((p, i) => p.spike && !p.dead ? { n: p.name || p.agent, x: SLOT[k === d.left ? 'l' : 'r'][i] } : null)).find(Boolean), car = q('.jx-car');
+    if (who) { const n = car.querySelector('span'); n.textContent = `${S.brand.lang === 'fr' ? 'Spike :' : 'Spike:'} ${who.n}`; fit(n, 136, 18, 13); car.style.left = who.x + 'px'; }
+    gsap.to(car, { autoAlpha: who ? 1 : 0, y: who ? 0 : -46, duration: .3 * z, ease: IN });
+    q('.jx-mid .rd').textContent = d.spike ? T('Spike planted') : `Round ${d.round}`;
     const tm = q('.jx-mid .tm'), sp = q('.jx-mid .sp');
     tm.textContent = d.spike ? '' : d.time; tm.classList.toggle('low', !d.spike && /^0:0\d$/.test(d.time || ''));
     if (!!d.spike !== !!(was && was.spike)) d.spike ? gsap.fromTo(sp, { autoAlpha: 0, scale: 1.8, rotation: -14 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: .3 * z, ease: 'power3.in' }) : gsap.set(sp, { autoAlpha: 0 });
@@ -198,9 +201,9 @@ const HUD = (() => {
     if (!el) return;
     if (!on) return gsap.to(el, { autoAlpha: 0, duration: still ? 0 : .25 });
     gsap.set(el, { autoAlpha: 1 }); if (still) return;
-    const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0).from($$(el, '.jx-atk'), { y: -190, duration: .7, ease: IN }, 0)
+    const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0).from(q('.jx-car'), { y: -170, duration: .6, ease: IN }, .06)
       .from($$(el, '.jx-sc .pc'), { scale: 1.6, opacity: 0, rotation: -14, duration: .26, ease: 'power3.in', stagger: .09 }, .42);
-    [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}>canvas`), { x: s * 300 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 400, rotation: s * 5, duration: .5, ease: IN }, .2 + i * .06)); });
+    [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}`), { x: s * 320 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 90, duration: .45, ease: IN }, .2 + i * .05)); });
     return tl;
   }
   /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|match|round */

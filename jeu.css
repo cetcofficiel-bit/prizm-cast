@@ -1,71 +1,77 @@
 /* PRIZM Cast : overlay de jeu (scène « Jeu »)
    Même matière que les affiches : papier déchiré, peinture épaisse à la couleur des équipes, Anton usé, agents découpés.
    Les papiers sont dessinés une fois dans des canvas (jeu.js) ; ici, seulement la mise en place.
-   La barre et les cartes recouvrent l'affichage d'origine de Valorant, qui reste lisible sur l'image du jeu. */
+   Taille : juste de quoi recouvrir l'affichage d'origine de Valorant (barre x 400-1525, y 0-90 ; panneau du joueur observé). */
 #jeu{position:absolute;inset:0;z-index:20;visibility:hidden;pointer-events:none;color:#fff;font-family:var(--label);--ink:#0b0c11;--big:Anton,"Saira Extra Condensed",sans-serif}
 #jeu canvas{position:absolute;display:block}
-.jx-top{position:absolute;left:315px;top:0;width:1290px;height:150px}
+.jx-top{position:absolute;left:380px;top:0;width:1160px;height:120px}
 .jx-top>canvas{left:0;top:0}
-.jx-tm{position:absolute;top:0;width:400px;height:92px;display:flex;align-items:center;gap:16px}
-.jx-tm.l{left:52px}.jx-tm.r{right:52px;flex-direction:row-reverse}
-.jx-tm .lg{position:relative;width:104px;height:104px;margin:14px 0 0 -6px;flex:none}
-.jx-tm.r .lg{margin:14px -6px 0 0}
-.jx-tm .lg canvas{left:-8px;top:-8px}
-.jx-tm .lg img{position:absolute;left:18px;top:16px;width:68px;height:68px;object-fit:contain}
-.jx-tm.l .lg{transform:rotate(-4deg)}.jx-tm.r .lg{transform:rotate(3deg)}
-.jx-tm .nm{font:400 40px/1.1 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.jx-tm.dk .nm{color:var(--ink);text-shadow:none}
-.jx-tm.r .tx{display:flex;flex-direction:column;align-items:flex-end}
-.jx-tm .pp{display:flex;gap:7px;margin-top:6px}
-.jx-tm .pp i{width:34px;height:10px;background:rgba(0,0,0,.42);clip-path:polygon(4% 22%,38% 0,97% 12%,100% 70%,62% 100%,0 84%)}
-.jx-tm .pp i.w{background:#fff}
-.jx-tm.dk .pp i{background:rgba(0,0,0,.25)}.jx-tm.dk .pp i.w{background:var(--ink)}
-.jx-sc{position:absolute;top:0;width:140px;height:140px}
-.jx-sc.l{left:408px;transform:rotate(-3deg)}.jx-sc.r{right:408px;transform:rotate(2.5deg)}
+.jx-tm{position:absolute;top:0;width:350px;height:86px;display:flex;align-items:center;gap:12px}
+.jx-tm.l{left:24px}.jx-tm.r{right:24px;flex-direction:row-reverse}
+.jx-tm .lg{position:relative;width:78px;height:78px;margin-top:2px;flex:none}
+.jx-tm .lg canvas{left:-4px;top:-4px}
+.jx-tm .lg img{position:absolute;left:12px;top:12px;width:54px;height:54px;object-fit:contain}
+.jx-tm.l .lg{transform:rotate(-3deg)}.jx-tm.r .lg{transform:rotate(2deg)}
+.jx-tm .nm{font:400 34px/1.1 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.jx-tm .ro{margin-top:4px;font:600 19px/1 var(--label);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35)}
+.jx-tm .ro i{font-style:normal;margin-left:14px}
+.jx-tm.dk .nm,.jx-tm.dk .ro{color:var(--ink);text-shadow:none}
+.jx-tm.r .tx{text-align:right}
+.jx-sc{position:absolute;top:0;width:104px;height:104px}
+.jx-sc.l{left:366px;transform:rotate(-2deg)}.jx-sc.r{right:366px;transform:rotate(1.5deg)}
 .jx-sc .pc{position:absolute;inset:0}
-.jx-sc .pc::after{content:attr(data-v);position:absolute;left:0;right:0;top:12px;text-align:center;font:400 84px/104px var(--big);color:rgba(11,12,17,.5)}
-.jx-sc b{position:absolute;left:0;right:0;top:12px;text-align:center;font:400 84px/104px var(--big);color:var(--ink);-webkit-mask-size:560px 336px}
+.jx-sc b,.jx-sc .pc::after{position:absolute;left:0;right:0;top:6px;text-align:center;font:400 66px/82px var(--big)}
+.jx-sc .pc::after{content:attr(data-v);color:rgba(11,12,17,.55)}
+.jx-sc b{color:var(--ink);-webkit-mask-size:560px 336px}
 .jx-sc.l b{-webkit-mask-position:-210px -96px}.jx-sc.r b{-webkit-mask-position:-60px -30px}
-.jx-mid{position:absolute;left:545px;width:200px;top:0;height:96px;text-align:center}
-.jx-mid .rd{position:absolute;left:0;right:0;top:9px;font:600 19px/1 var(--label);color:rgba(255,255,255,.8)}
-.jx-mid .tm{position:absolute;left:0;right:0;top:31px;font:400 50px/1.1 var(--big)}
+.jx-mid{position:absolute;left:470px;width:220px;top:0;height:86px;text-align:center}
+.jx-mid .rd{position:absolute;left:0;right:0;top:9px;font:600 18px/1 var(--label);color:rgba(255,255,255,.82)}
+.jx-mid .tm{position:absolute;left:0;right:0;top:28px;font:400 43px/1.1 var(--big)}
 .jx-mid .tm.low{color:#ff4655}
-.jx-mid .sp{position:absolute;left:50%;top:32px;width:60px;height:56px;margin-left:-30px;color:#ff3b48;visibility:hidden}
+.jx-mid .sp{position:absolute;left:50%;top:32px;width:50px;height:47px;margin-left:-25px;color:#ff3b48;visibility:hidden}
 .jx-mid .sp svg{width:100%;height:100%}
 
-.jx-atk{position:absolute;top:90px;width:360px;height:64px;font:600 20px/1 var(--label)}
-.jx-atk div{position:absolute;left:0;right:0;top:22px;height:28px;display:flex;align-items:center;justify-content:center;gap:10px}
-.jx-atk.l{left:404px}.jx-atk.r{right:428px}
-.jx-atk svg{width:22px;height:21px}
+/* porteur du spike : étiquette posée sur l'icône d'origine, sous son portrait */
+.jx-car{position:absolute;top:86px;width:190px;height:46px;margin-left:-95px;visibility:hidden}
+.jx-car div{position:absolute;left:0;right:0;top:11px;height:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 18px/1 var(--label);white-space:nowrap}
+.jx-car svg{width:20px;height:19px;color:#ff3b48}
 
-.jx-ev{position:absolute;left:960px;top:108px;width:0;height:0;visibility:hidden}
+.jx-ev{position:absolute;left:960px;top:92px;width:0;height:0;visibility:hidden}
 
-/* ---------- les dix joueurs ---------- */
-.jx-col{position:absolute;bottom:14px;width:380px;height:432px}
+/* ---------- les dix joueurs : une carte chacun, séparées ---------- */
+.jx-col{position:absolute;bottom:18px;width:300px;height:322px}
 .jx-col.l{left:0}.jx-col.r{right:0}
-.jx-col>canvas{top:26px}.jx-col.l>canvas{left:0}.jx-col.r>canvas{right:0}
-.jx-p{position:absolute;width:380px;height:120px}
+/* fond des interstices, à hauteur du panneau d'origine du joueur observé */
+.jx-col::before{content:"";position:absolute;top:4px;width:236px;height:312px;background:#0c0e14}
+.jx-col.l::before{left:0}.jx-col.r::before{right:0}
+.jx-p{position:absolute;width:300px;height:58px}
 .jx-col.l .jx-p{left:0}.jx-col.r .jx-p{right:0}
-.jx-p canvas{top:0}
+.jx-p canvas{top:-6px}
 .jx-col.l .jx-p canvas{left:0}.jx-col.r .jx-p canvas{right:0}
 .jx-p .pl.li,.jx-p .xx{visibility:hidden}
-.jx-p .tx{position:absolute;top:41px;width:150px}
-.jx-col.l .tx{left:166px}.jx-col.r .tx{right:166px;text-align:right}
-.jx-p .pn{font:400 27px/1.12 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
-.jx-p .pa{font:600 16px/1 var(--label);color:rgba(255,255,255,.72);margin-top:3px;white-space:nowrap}
-.jx-p .hp{position:absolute;top:95px;width:136px;height:9px;background:rgba(255,255,255,.2);clip-path:polygon(0 24%,30% 0,72% 14%,100% 4%,98.5% 82%,60% 100%,24% 86%,1.5% 100%)}
-.jx-col.l .hp{left:166px}.jx-col.r .hp{right:166px}
-.jx-p .hp i{position:absolute;inset:0;background:var(--c)}
+.jx-p .tx{position:absolute;top:3px;width:120px}
+.jx-col.l .tx{left:110px}.jx-col.r .tx{right:110px;text-align:right}
+.jx-p .pn{font:400 22px/1.12 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
+.jx-p .pa{font:600 14px/1 var(--label);color:rgba(255,255,255,.75);white-space:nowrap}
+/* vie : barre claire, rouge quand il en reste peu */
+.jx-p .hp{position:absolute;top:46px;width:132px;height:6px;background:rgba(255,255,255,.22)}
+.jx-col.l .hp{left:110px}.jx-col.r .hp{right:110px}
+.jx-p .hp i{position:absolute;inset:0;background:#fff}
+.jx-p .hp.low i{background:#ff3b48!important}
 .jx-col.l .hp i{transform-origin:0 50%}.jx-col.r .hp i{transform-origin:100% 50%}
-.jx-p .sk{position:absolute;top:52px;width:31px;height:29px;visibility:hidden}
-.jx-col.l .sk{left:286px;transform:rotate(-7deg)}.jx-col.r .sk{right:286px;transform:rotate(7deg)}
-.jx-p.spk .sk{visibility:visible}
-/* joueur à l'image : papier blanc */
+.jx-p .sk,.jx-p .ey{position:absolute;top:12px;visibility:hidden}
+.jx-p .sk{width:22px;height:21px;color:#ff3b48}.jx-p .ey{width:28px;height:20px}
+.jx-col.l .sk{left:230px}.jx-col.r .sk{right:230px}
+.jx-col.l .ey{left:252px}.jx-col.r .ey{right:252px}
+.jx-p svg{width:100%;height:100%}
+.jx-p.spk .sk,.jx-p.on .ey{visibility:inherit}
+/* joueur à l'image : papier blanc, un peu plus long, avec un œil */
 .jx-p.on .pl.li{visibility:inherit}.jx-p.on .pl.da{visibility:hidden}
-.jx-p.on{color:var(--ink)}.jx-p.on .pa{color:rgba(11,12,17,.75)}.jx-p.on .hp{background:rgba(11,12,17,.22)}
-/* éliminé : encre partie, visage barré */
+.jx-p.on{color:var(--ink)}.jx-p.on .pa{color:rgba(11,12,17,.75)}.jx-p.on .hp{background:rgba(11,12,17,.2)}.jx-p.on .hp i{background:var(--ink)}
+/* éliminé : plus de couleur, visage barré en rouge, nom rayé */
 .jx-p.ko .pt{visibility:hidden}
-.jx-p.ko .ag{filter:grayscale(1) brightness(.5)}
-.jx-p.ko .pn,.jx-p.ko .pa{color:rgba(255,255,255,.42)}
-.jx-p.ko .hp,.jx-p.ko .sk{visibility:hidden}
+.jx-p.ko .ag{filter:grayscale(1) brightness(.62)}
+.jx-p.ko .pn,.jx-p.ko .pa{color:rgba(255,255,255,.45)}
+.jx-p.ko .pn{text-decoration:line-through;text-decoration-thickness:2px}
+.jx-p.ko .hp,.jx-p.ko .sk,.jx-p.ko .ey{visibility:hidden}
 .jx-p.ko .xx{visibility:inherit}
