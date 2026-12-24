@@ -273,7 +273,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=fa1c70bc'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=803263c5'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

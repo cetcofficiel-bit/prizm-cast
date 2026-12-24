@@ -136,7 +136,7 @@ const Lecture = (() => {
     const v = barre(px, k), bar = v.n;
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
-    const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45, alive = !dead && (ok || bar >= 20 && v.s > .35);
+    const dead = cross > 90 && bar < 12 && f.r < .88, ok = f.r > .7 && f.f > .45, alive = !dead && (ok || bar >= 20 && v.s > .35);
     // boîte jaune derrière le portrait : ultime prêt. De chaque côté du portrait et ligne par ligne, le dedans est comparé à ce que donnerait la boîte jaune, la boîte verte ou rien, d'après le décor juste à côté
     let ult = 0;
     for (const [y0, y1, a] of ULT) { let s = 0; for (let y = y0; y < y1; y++) for (const sd of [-1, 1]) {
