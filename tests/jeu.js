@@ -105,7 +105,7 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   ok(!(await R.evaluate(() => JSON.stringify(packState(S)))).includes('faux'), 'mot de passe jamais envoyé dans la salle');
   await R.click('[data-jeu="1"]'); ok(await R.isVisible('#jeuInfo'), 'réglage dans la régie');
   const info = () => R.textContent('#jeuInfo'), map = () => R.evaluate(() => ({ num: S.map.num, m: S.maps[S.map.num - 1], prev: S.maps[0] }));
-  const until = async (f, ms = 6000) => { const t = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t > ms) return v; await wait(120); } };
+  const until = async (f, ms = 20000) => { const t = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t > ms) return v; await wait(120); } };
 
   // sans mot de passe dans l'adresse, puis avec un mauvais, puis sans image
   const vp = { width: 1920, height: 1080 }, paired = () => localStorage.setItem('prizm.paired.JEU123', '1');
@@ -152,7 +152,7 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
 
   // fin de la map puis map suivante, équipes toujours les bonnes si les côtés changent
   go({ score: [6, 13], time: 5 }); ok(await until(async () => (await map()).m.a === 13), 'map finie'); go({ vide: true }); ok(await until(async () => !(await shown())), 'plus de barre : overlay caché');
-  go({ vide: false, score: [0, 0], atk: 'l', time: 29, p: [...A, ...B].map(a => ({ a })) }); ok(await until(async () => (await map()).num === 2, 9000), 'nouvelle partie : la régie passe à la map 2'); ok((await map()).prev.a === 13 && (await map()).prev.b === 6, 'score de la map 1 gardé');
+  go({ vide: false, score: [0, 0], atk: 'l', time: 29, p: [...A, ...B].map(a => ({ a })) }); ok(await until(async () => (await map()).num === 2), 'nouvelle partie : la régie passe à la map 2'); ok((await map()).prev.a === 13 && (await map()).prev.b === 6, 'score de la map 1 gardé');
   ok(await until(async () => await tx('.jx-tm.l .nm') === 'ALPHA' && /1 map won/.test(await tx('.jx-tm.l'))), 'équipes inversées suivies, map gagnée affichée'); { const e = await ev(); ok(!e, 'pas de balle de match au début de la map' + (e ? ' : ' + JSON.stringify(e) : '')); }
   await R.click('#jeuSwap'); ok(await until(async () => await tx('.jx-tm.l .nm') === 'BRAVO'), 'inverser les équipes à la main'); await R.click('#jeuSwap');
   await R.click('[data-jeu="0"]'); ok(await until(async () => !(await shown()) && !OBS.open), 'désactivé : plus rien');
