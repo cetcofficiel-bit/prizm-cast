@@ -523,8 +523,8 @@ svg{display:block}
    Rien ne boucle une fois l'écran posé. Pas de flou ni de fusion de calques : ça reste fluide dans OBS.
 
    Fond : entre en biais de gauche à droite avec un filet d'accent (0.8 s), le contenu suit à 0.32
-   Stinger « Remous » (≈2.3, WebGL) : l'eau avale l'écran en tournant (couverture à 0.62), les courants deviennent le logo,
-                    puis il refond en eau et tout se vide par le centre ; sans WebGL, lamelles inclinées (≈2.5)
+   Stinger « Liquide » (≈2.2, WebGL 2) : une vague couvre l'écran (0.5), cinq gouttes dessinent P R I Z M une par une,
+                    impact à 1.18, une seconde vague avale le mot et découvre l'écran suivant (1.76) ; sinon lamelles
    Chaque écran : dalles, cartes et lignes s'ouvrent le long de la coupe à 20°, noms qui montent en suivant
                   la pente, chiffres comptés ; à la sortie le contenu part d'abord, puis le fond
    ===================================================================== */
@@ -788,105 +788,197 @@ function bgOut(tl, r, at) {
     .fromTo(n, { x: 0 }, { x: -BW, duration: .6, ease: 'power3.in', immediateRender: false }, at);
 }
 
-/* ================= VOLET « REMOUS » (WebGL) =================
-   L'eau avale l'écran depuis les bords en tournant (front d'écume blanche), des courants blancs tourbillonnent vers le centre
-   et se condensent en logo PRIZM ; puis le logo refond en eau et tout se vide par le centre du remous sur l'écran suivant.
-   Un seul shader plein écran piloté par la timeline (cov : couverture, mor : courants → logo, dra : vidange, t : écoulement).
-   Sans WebGL, le volet d'avant (lamelles) prend le relais. */
-const REMOUS = {
-  ok: null, gl: null, u: {}, cv: null,
+/* ================= VOLET « LIQUIDE » (WebGL 2) =================
+   Une vague (blanc, accent, noir) monte en biais et couvre l'écran ; elle laisse cinq gouttes, et chaque goutte coule le long
+   d'une lettre avant de se figer dans sa forme (P, R, I, Z, M) ; le mot se resserre d'un coup sec, éclaboussures ; puis une
+   seconde vague l'avale et découvre l'écran suivant.
+   Tout est calculé à partir du temps (frame(t)), le shader ne fait que dessiner des distances : bords nets à toute échelle,
+   formes qui fusionnent quand elles se touchent, passage goutte → lettre sans cassure. Aucun bruit : léger dans OBS.
+   Sans WebGL 2, les lamelles prennent le relais. */
+const LIQ = {
+  ok: null, gl: null, cv: null, u: {}, L: null,
+  COVER: .5, OUT: 1.76, REVEAL: 1.84, END: 2.24,
+  NP: 20,           // points envoyés par goutte
+  W: 1000,          // largeur du logo à l'écran, centré en 960, 500
+  // trajet de chaque goutte, dans les unités du logo : l'arrivée (from), puis le tracé de la lettre (sk)
+  PATHS: {
+    P: { from: [[-560, 640], [-330, 700], [-120, 560]], sk: [[25, 405], [120, 300], [215, 214], [330, 210], [420, 200], [470, 130], [400, 112], [250, 108], [120, 100]] },
+    R: { from: [[250, -560], [150, -260], [260, 60]], sk: [[455, 318], [520, 215], [585, 118], [690, 120], [765, 122], [715, 205], [625, 225], [660, 280], [705, 322]] },
+    I: { from: [[1150, -620], [1010, -330], [930, -60]], sk: [[868, 112], [835, 190], [805, 255], [778, 318]] },
+    Z: { from: [[820, 900], [640, 640], [700, 260]], sk: [[935, 118], [1040, 120], [1155, 118], [1080, 180], [985, 245], [900, 306], [1010, 304], [1130, 304], [1235, 324]] },
+    M: { from: [[1900, 760], [1640, 760], [1330, 560]], sk: [[1180, 272], [1215, 195], [1262, 135], [1300, 210], [1320, 262], [1400, 175], [1510, 60], [1460, 210], [1398, 415]] }
+  },
   init() {
-    if (this.ok !== null) return this.ok;
+    if (this.ok !== null) return this.ok && !this.gl.isContextLost();
     this.ok = false;
     try {
       const cv = document.createElement('canvas'); cv.className = 's-gl';
       cv.width = Math.round(1920 * RES); cv.height = Math.round(1080 * RES);
-      const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false });
+      const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
       if (!gl) return false;
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const pg = gl.createProgram();
-      gl.attachShader(pg, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+      gl.attachShader(pg, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
       gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, this.FS)); gl.linkProgram(pg);
       if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pg));
       gl.useProgram(pg);
-      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      ['uT', 'uCov', 'uMor', 'uDra', 'uBg', 'uLB', 'uLS'].forEach(k => { this.u[k] = gl.getUniformLocation(pg, k); });
-      // le logo, net et flouté (le flou sert de champ pour que l'eau « coule » dans sa forme), centré en 960, 500
-      const logoCv = blur => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d');
-        if (blur) x.filter = `blur(${blur}px)`;
-        const s = 900 / 1559; x.setTransform(s, 0, 0, s, 510, 500 - 441 * s / 2); x.fillStyle = '#fff';
-        PRIZM_LETTERS.forEach(([, d]) => x.fill(new Path2D(d), 'evenodd')); return c; };
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      [[gl.TEXTURE0, logoCv(9), 'uLB', 0], [gl.TEXTURE1, logoCv(0), 'uLS', 1]].forEach(([unit, c, name, i]) => {
-        gl.activeTexture(unit); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(w => gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.uniform1i(this.u[name], i);
-      });
-      const bg = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0a0c10');
-      gl.uniform3f(this.u.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
+      ['uK', 'uT', 'uIn', 'uOut', 'uBg', 'uAc', 'uSeg', 'uRg', 'uTube', 'uTr', 'uInv', 'uCs', 'uCl', 'uM', 'uBx', 'uJoin', 'uSh', 'uDr', 'uDw', 'uNd'].forEach(k => { this.u[k] = gl.getUniformLocation(pg, k); });
+      this.letters(gl);
+      gl.uniform1f(this.u.uK, 1 / RES);
       gl.viewport(0, 0, cv.width, cv.height);
       STG.el.insertBefore(cv, $(STG.el, '.s-rule'));
       this.gl = gl; this.cv = cv; this.ok = true;
     } catch (e) { console.warn('volet WebGL indisponible', e); this.ok = false; }
     return this.ok;
   },
-  draw(st) {
-    const gl = this.gl, u = this.u;
-    gl.uniform1f(u.uT, st.t); gl.uniform1f(u.uCov, st.cov); gl.uniform1f(u.uMor, st.mor); gl.uniform1f(u.uDra, st.dra);
+  /* contours des lettres (segments, envoyés une fois) et trajets des gouttes (courbes lisses, repérées par leur longueur) */
+  letters(gl) {
+    const seg = [], rg = [];
+    this.L = PRIZM_LETTERS.map(([k, d]) => {
+      const s0 = seg.length / 4, xs = [], ys = [];
+      d.split('Z').filter(Boolean).forEach(c => {
+        const n = c.match(/-?[\d.]+/g).map(Number), p = []; for (let i = 0; i < n.length; i += 2) { p.push([n[i], n[i + 1]]); xs.push(n[i]); ys.push(n[i + 1]); }
+        p.forEach((a, i) => { const b = p[(i + 1) % p.length]; seg.push(a[0], a[1], b[0], b[1]); });
+      });
+      rg.push(s0, seg.length / 4);
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      const { from, sk } = this.PATHS[k], ctl = [...from, ...sk], pts = [], len = [0]; let pre = 0;
+      const at = i => ctl[Math.max(0, Math.min(ctl.length - 1, i))];
+      for (let i = 0; i < ctl.length - 1; i++) for (let j = 0; j < 14; j++) {
+        const t = j / 14, [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+        const f = m => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - e[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + e[m]) * t * t * t);
+        if (i === from.length && !j) pre = pts.length;
+        pts.push([f(0), f(1)]);
+      }
+      pts.push(ctl[ctl.length - 1]);
+      for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      return { k, box, c: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], pts, len, pre: len[pre], tot: len[len.length - 1] };
+    });
+    gl.uniform4fv(this.u.uSeg, new Float32Array(seg)); gl.uniform2iv(this.u.uRg, new Int32Array(rg));
+  },
+  colors() {
+    const cs = getComputedStyle(document.documentElement), c = v => hexRgb(cs.getPropertyValue(v).trim()).map(x => x / 255);
+    this.gl.uniform3fv(this.u.uBg, c('--bg')); this.gl.uniform3fv(this.u.uAc, c('--acc'));
+  },
+  frame(t) {
+    const gl = this.gl, u = this.u, E = this.E || (this.E = { io: gsap.parseEase('power2.inOut'), i: gsap.parseEase('power2.in'), i3: gsap.parseEase('power3.in'), o: gsap.parseEase('power3.out'), io3: gsap.parseEase('power3.inOut'), s: gsap.parseEase('sine.inOut') });
+    const cl = x => Math.max(0, Math.min(1, x)), ph = (a, d) => cl((t - a) / d), mix = (a, b, x) => a + (b - a) * x;
+    const OUT = this.OUT, HIT = 1.18, NP = this.NP;
+    gl.uniform1f(u.uT, t);
+    // vagues : position du front, longueur du jet qui part devant
+    gl.uniform2f(u.uIn, mix(-1750, 1650, E.io(ph(0, .62))), 900 * Math.sin(Math.PI * cl(t / .5)));
+    gl.uniform2f(u.uOut, mix(-1950, 1500, E.io(ph(OUT - .06, .7))), 700 * Math.sin(Math.PI * ph(OUT - .06, .6)));
+    // le mot : écarté tant que les gouttes dessinent, puis resserré d'un coup avec un rebond
+    const slam = E.i3(ph(HIT - .16, .16)), aft = Math.max(0, t - HIT), reb = t > HIT ? Math.exp(-aft * 13) * Math.cos(aft * 30) : 0;
+    const spread = mix(1.17, 1, slam) - .06 * reb, big = mix(1.1, 1, slam) - .07 * reb, sq = slam < 1 ? .16 * slam : .1 * reb;
+    const pull = E.i(ph(OUT + .04, .34)), k0 = this.W / 1559;
+    const tube = new Float32Array(5 * NP * 3), tr = [], inv = [], cs = [], cL = [], M = [], bx = [];
+    this.L.forEach((l, i) => {
+      const t0 = .22 + i * .07, run = ph(t0, .5), m = E.io3(ph(t0 + .4, .22));
+      const pop = t > t0 + .5 ? Math.exp(-(t - t0 - .5) * 11) * Math.sin((t - t0 - .5) * 26) : 0;
+      const rot = (1 - E.o(ph(t0 + .3, .5))) * (i % 2 ? .22 : -.22) + .05 * pop, sc = k0 * big * (1 + .1 * pop);
+      const sx = sc * (1 + sq) * (1 + .35 * pull), sy = sc * (1 - sq) * (1 - .18 * pull);
+      const x = 960 + (l.c[0] - 779.5) * k0 * spread + 150 * pull, y = 500 + (l.c[1] - 220.5) * k0 * big + (1 - slam) * (i % 2 ? 26 : -22) - 60 * pull;
+      const co = Math.cos(rot), si = Math.sin(rot), a = co * sx, b = si * sx, c = -si * sy, d = co * sy, det = a * d - b * c;
+      inv.push(d / det, -b / det, -c / det, a / det); cs.push(x, y); cL.push(...l.c); tr.push(run > 0 ? Math.sqrt(det) : 0); M.push(m);
+      // la goutte : la tête file sur le trajet, la queue la suit jusqu'au départ de la lettre
+      const hd = l.tot * E.s(cl(run / .86)), tl = Math.min(l.pre * E.s(cl((run - .1) / .6)), hd), g = E.o(cl(run * 2.4)), done = E.s(cl((run - .45) / .5));
+      let x0 = 1e6, y0 = 1e6, x1 = -1e6, y1 = -1e6;
+      const add = (px, py, r) => { x0 = Math.min(x0, px - r); y0 = Math.min(y0, py - r); x1 = Math.max(x1, px + r); y1 = Math.max(y1, py + r); };
+      for (let j = 0, q = 0; j < NP; j++) {
+        const f = j / (NP - 1), s = mix(tl, hd, f); while (q < l.len.length - 2 && l.len[q + 1] < s) q++;
+        const w = cl((s - l.len[q]) / Math.max(1e-4, l.len[q + 1] - l.len[q])), A = l.pts[q], B = l.pts[q + 1];
+        const lx = mix(A[0], B[0], w) - l.c[0], ly = mix(A[1], B[1], w) - l.c[1];
+        const px = x + a * lx + c * ly, py = y + b * lx + d * ly;
+        const r = sc * (22 + 20 * g) * mix(mix(.18, 1.25, Math.pow(f, 1.6)), 1, done) * (1 + .1 * (1 - done) * Math.sin(f * 5 - t * 18 + i));
+        tube.set([px, py, r], (i * NP + j) * 3); add(px, py, r);
+      }
+      if (m > 0) [[0, 1], [2, 1], [0, 3], [2, 3]].forEach(([p, q]) => { const lx = l.box[p] - l.c[0], ly = l.box[q] - l.c[1]; add(x + a * lx + c * ly, y + b * lx + d * ly, 2); });
+      bx.push((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2);
+    });
+    gl.uniform3fv(u.uTube, tube); gl.uniform1fv(u.uTr, tr); gl.uniformMatrix2fv(u.uInv, false, inv); gl.uniform2fv(u.uCs, cs); gl.uniform2fv(u.uCl, cL); gl.uniform1fv(u.uM, M); gl.uniform4fv(u.uBx, bx);
+    gl.uniform1f(u.uJoin, 26 * (1 - E.io(ph(.84, .24))) + .01);
+    // ombre d'accent : elle jaillit à l'impact puis rentre sous le mot
+    gl.uniform1f(u.uSh, t > HIT - .02 ? 20 * (1 - E.io(ph(HIT + .12, .3))) * E.o(ph(HIT - .02, .06)) : 0);
+    // traits (segments à bouts ronds) : gouttes de la vague, éclaboussures de chaque lettre, impact
+    const dr = [], dw = [], put = (ax, ay, bx, by, ra, rb, kind) => { if (dr.length < 44 * 4 && Math.max(ra, rb) > .3) { dr.push(ax, ay, bx, by); dw.push(ra, rb, kind); } };
+    for (let i = 0; i < 6; i++) {       // devant la vague
+      const p = ph(.1 + i * .035, .42); if (p <= 0 || p >= 1) continue;
+      const v = 520 + 130 * (i % 3), px = q => 260 + i * 285 + v * .55 * q, py = q => 1180 - (1000 + 90 * (i * 5 % 4)) * q + 620 * q * q;
+      const e = E.o(p), e2 = E.o(Math.max(0, p - .07)); put(px(e2), py(e2), px(e), py(e), 5, (12 + 7 * (i * 7 % 3)) * (1 - p * p), i % 3 === 1 ? 1 : 0);
+    }
+    this.L.forEach((l, i) => {          // petites éclaboussures quand la lettre se fige
+      const p = ph(.22 + i * .07 + .56, .3); if (p <= 0 || p >= 1) return;
+      for (let j = 0; j < 3; j++) { const an = -1.57 + (j - 1) * .75 + (i % 2 ? .25 : -.2), R = 165 + 80 * E.o(p), len = 34 * (1 - p), X = cs[i * 2], Y = cs[i * 2 + 1];
+        put(X + Math.cos(an) * R, Y + Math.sin(an) * R, X + Math.cos(an) * (R + len), Y + Math.sin(an) * (R + len), 1, 4.5 * (1 - p), j === 1 ? 1 : 0); }
+    });
+    const p = ph(HIT, .42);             // impact
+    if (p > 0 && p < 1) for (let j = 0; j < 14; j++) {
+      const an = (j + .5) / 14 * 6.283 + .12 * Math.sin(j * 5), sp = 1 + .35 * ((j * 7) % 5) / 4, e = E.o(p), R = 1 + .5 * e * sp, len = .3 * sp * (1 - e);
+      const X = Math.cos(an) * 560, Y = Math.sin(an) * 215; put(960 + X * R, 500 + Y * R, 960 + X * (R + len), 500 + Y * (R + len), 1.5, 6.5 * (1 - p), j % 4 === 2 ? 1 : 0);
+    }
+    const nd = dr.length / 4; if (nd) { gl.uniform4fv(u.uDr, dr); gl.uniform3fv(u.uDw, dw); } gl.uniform1i(u.uNd, nd);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   },
-  FS: `precision highp float;
-varying vec2 v;
-uniform float uT, uCov, uMor, uDra;
-uniform vec3 uBg;
-uniform sampler2D uLB, uLS;
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 w = f * f * (3. - 2. * f);
-  return mix(mix(h(i), h(i + vec2(1., 0.)), w.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), w.x), w.y); }
-float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 3; i++){ s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+  FS: `#version 300 es
+precision highp float;
+out vec4 o;
+uniform float uK, uT, uJoin, uSh;
+uniform vec2 uIn, uOut;
+uniform vec3 uBg, uAc;
+uniform vec4 uSeg[64]; uniform ivec2 uRg[5];
+uniform vec3 uTube[100]; uniform float uTr[5], uM[5]; uniform mat2 uInv[5]; uniform vec2 uCs[5], uCl[5]; uniform vec4 uBx[5];
+uniform vec4 uDr[44]; uniform vec3 uDw[44]; uniform int uNd;
+float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float cap(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 q = p - a, e = b - a; float h = clamp(dot(q, e) / max(dot(e, e), 1e-3), 0., 1.); return length(q - e * h) - mix(ra, rb, h); }
+float letter(int i, vec2 p){
+  if (uTr[i] <= 0.) return 1e5;
+  float bd = length(max(abs(p - uBx[i].xy) - uBx[i].zw, 0.)); if (bd > 100.) return bd;
+  float m = uM[i], dt = 0., dl = 0.;
+  if (m < 1.){ dt = 1e5; for (int j = 0; j < 19; j++){ vec3 a = uTube[i * 20 + j], b = uTube[i * 20 + j + 1]; dt = min(dt, cap(p, a.xy, b.xy, a.z, b.z)); } }
+  if (m > 0.){
+    vec2 q = uInv[i] * (p - uCs[i]) + uCl[i]; float d = 1e9, s = 1.;
+    for (int j = uRg[i].x; j < uRg[i].y; j++){
+      vec2 a = uSeg[j].xy, b = uSeg[j].zw, e = a - b, w = q - b, r = w - e * clamp(dot(w, e) / dot(e, e), 0., 1.); d = min(d, dot(r, r));
+      bvec3 c = bvec3(q.y >= b.y, q.y < a.y, e.x * w.y > e.y * w.x); if (all(c) || all(not(c))) s = -s;
+    }
+    dl = s * sqrt(d) * uTr[i];
+  }
+  return mix(dt, dl, m);
+}
+float word(vec2 p){ float d = 1e5; for (int i = 0; i < 5; i++) d = smin(d, letter(i, p), uJoin); return d; }
+/* front de vague : positif dans le liquide. s = sens de la marche, q = le long du front ; le jet (tip) part devant et se recourbe */
+float front(vec2 w, float pos, float tip, float sd){
+  float q = w.y + 95. * sin(w.x * .0042 + uT * 3.2 + sd) + 40. * sin(w.x * .0105 - uT * 4. + sd * 2.);
+  float f = 105. * sin(q * .0056 + sd * 1.7 + uT * 1.6) + 52. * sin(q * .0123 - uT * 2.4 + sd) + 20. * sin(q * .027 + uT * 3. + sd * 3.);
+  float g = (q - 90. + 60. * sd) / 190., g2 = (q + 520. - 50. * sd) / 130.;
+  return pos + f + tip * (exp(-g * g) + .45 * exp(-g2 * g2)) - w.x;
+}
+float cov(float f){ return clamp(.5 + f / max(fwidth(f), 1e-3), 0., 1.); }
+float px(float d){ return clamp(.5 - d / uK, 0., 1.); }
 void main(){
-  vec2 px = vec2(v.x, 1. - v.y) * vec2(1920., 1080.);
-  vec2 d = px - vec2(960., 500.); d.y *= 1.3;
-  float r = length(d), a = atan(d.y, d.x), lr = log(r + 40.);
-  // le front d'eau : il tourne en spirale et bouillonne
-  float sp = a + 2.2 * lr - uT * 2.6;
-  float q = fbm(vec2(sp * 1.3 + 3., lr * 2.5 - uT * 1.2));
-  float edge = 80. * sin(3. * sp) + 140. * (q - .5);
-  float rc = mix(1120., -320., uCov), rd = mix(1400., -320., uDra);
-  float dist = min((r + edge) - rc, rd - (r + edge));
-  float dark = smoothstep(-1.5, 1.5, dist);
-  // écume : une bande blanche déchirée sur le front, des embruns juste devant
-  float fw = 14. + 34. * fbm(vec2(sp * 4., r * .012 - uT * 3.));
-  float foam = smoothstep(-1.5, 1.5, fw - abs(dist) + 26. * (fbm(vec2(sp * 9., r * .03 + uT)) - .5));
-  float spray = step(.80, fbm(vec2(sp * 14., r * .06 - uT * 4.))) * smoothstep(-90., -10., dist) * (1. - dark);
-  // les courants : des bras d'eau blanche qui tournent et se resserrent vers le centre…
-  float k = 1. - .8 * uMor, r2 = r / k, l2 = log(r2 + 40.);
-  float s2 = a + 2.0 * l2 - uT * 3.4;
-  float arm = .5 + .5 * sin(5. * s2 + 4. * (fbm(vec2(s2 * 1.5, l2 * 4. - uT)) - .5));
-  float fine = .5 + .5 * sin(13. * s2 + 6. * q);
-  float env = smoothstep(1300., 380., r2) * smoothstep(20., 140., r2);
-  float fs = max(arm * .7, fine * .6 * smoothstep(.25, .9, arm)) * env * (1. - smoothstep(.25, .8, uMor));
-  // … et le logo sort du remous : vrillé en spirale, il se déroule à sa place en se remplissant
-  float e = smoothstep(.05, 1., uMor);
-  float tw = (1. - e) * 7. * exp(-length(px - vec2(960., 500.)) / 380.) - (1. - e) * uT * .6;
-  vec2 o = px - vec2(960., 500.), ro = vec2(cos(tw) * o.x - sin(tw) * o.y, sin(tw) * o.x + cos(tw) * o.y) / (.55 + .45 * e);
-  vec2 lu = (vec2(960., 500.) + ro) / vec2(1920., 1080.); lu.y = 1. - lu.y;
-  float lb = texture2D(uLB, lu).a, ls = texture2D(uLS, v).a;
-  float FL = lb + (e - 1.) * .55;
-  float F = max(fs, FL);
-  float wht = smoothstep(.49, .51, F);
-  wht = mix(wht, ls, smoothstep(.9, 1., uMor));
-  // l'eau sombre n'est pas plate : de légers courants plus clairs la traversent
-  float tex = .5 + .5 * sin(7. * s2 + 3. * q);
-  float A = max(dark, max(foam, spray));
-  float W = max(wht * dark, max(foam, spray));
-  vec3 col = mix(uBg + dark * .022 * tex, vec3(1.), W);
-  gl_FragColor = vec4(col * A, A);
+  vec2 p = vec2(gl_FragCoord.x, 1080. / uK - gl_FragCoord.y) * uK;
+  vec2 c = p - vec2(960., 540.), u = vec2(.866, -.5), w = vec2(dot(c, u), dot(c, vec2(.5, .866)));
+  // couverture : blanc devant, un ruban d'accent, puis le noir
+  float fW = front(w, uIn.x + 300., uIn.y, 0.), fA = front(w, uIn.x + 95., uIn.y * .62, .55), fD = front(w, uIn.x, uIn.y * .42, 1.);
+  float dw = -fW * .6, da = 1e5, top = 1e5;
+  for (int i = 0; i < uNd; i++){ float d = cap(p, uDr[i].xy, uDr[i].zw, uDw[i].x, uDw[i].y); if (uDw[i].z > .5) da = min(da, d); else top = min(top, d); }
+  vec4 k = vec4(0.);
+  float aW = max(cov(fW), px(smin(dw, top, 60.)) * step(uT, .75)); k = mix(k, vec4(1.), aW);
+  k = mix(k, vec4(uAc, 1.), cov(fA)); k = mix(k, vec4(uBg, 1.), cov(fD));
+  k = mix(k, vec4(uAc, 1.), px(da));
+  // sortie : le blanc avale le mot, l'accent suit, puis l'écran suivant
+  float oW = front(w, uOut.x + 330., uOut.y, 2.), oA = front(w, uOut.x + 90., uOut.y * .6, 2.5), oC = front(w, uOut.x, uOut.y * .42, 3.);
+  if (uSh > .2) k = mix(k, vec4(uAc, 1.), px(word(p - vec2(.55, .8) * uSh)));
+  float d = word(p); d = min(d, top); if (oW > -400.) d = smin(d, -oW * .6, 90.);
+  k = mix(k, vec4(1.), max(px(d), cov(oW)));
+  k = mix(k, vec4(uAc, 1.), cov(oA));
+  k *= 1. - cov(oC);
+  o = k;
 }`
 };
 
@@ -894,34 +986,24 @@ void main(){
 const STG = {
   el: document.getElementById('stg'), tl: null,
   COVER: .62, REVEAL: 1.62,
-  build(onCover, onReveal) { return REMOUS.init() ? this.buildWater(onCover, onReveal) : this.buildSlats(onCover, onReveal); },
-  buildWater(onCover, onReveal) {
-    const el = this.el, bk = $(el, '.s-bk'), rule = $(el, '.s-rule'), sub = $(el, '#stgSub'), cv = REMOUS.cv;
-    sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
-    const C = this.COVER, R = 1.6, DR = R + .12, END = DR + .62;
-    const st = { t: 0, cov: 0, mor: 0, dra: 0 }, draw = () => REMOUS.draw(st);
-    const tl = gsap.timeline({ onUpdate: draw, onStart: draw });
-    tl.set(el, { visibility: 'visible' }).set('#stgStrips', { visibility: 'hidden' }).set(bk, { autoAlpha: 0 }).set(cv, { autoAlpha: 1 })
+  limit: 0,   // instant où l'écran est couvert (volet en cours) : avant, on peut encore changer d'écran cible
+  build(onCover, onReveal) { return LIQ.init() ? this.buildLiquid(onCover, onReveal) : this.buildSlats(onCover, onReveal); },
+  buildLiquid(onCover, onReveal) {
+    const el = this.el, bk = $(el, '.s-bk'), sub = $(el, '#stgSub'), cv = LIQ.cv, END = LIQ.END, st = { t: 0 };
+    sub.innerHTML = chars([S.brand.event, S.brand.stage].filter(Boolean).join(' · '));
+    const ch = $$(sub, '.ch'), draw = () => LIQ.frame(st.t);
+    LIQ.colors(); this.limit = LIQ.COVER;
+    const tl = gsap.timeline({ onUpdate: draw });
+    tl.set(el, { visibility: 'visible' }).set('#stgStrips, .s-rule, .s-wat', { visibility: 'hidden' }).set(bk, { autoAlpha: 0 }).set(cv, { autoAlpha: 1 }).set(sub, { yPercent: 0 })
       .to(st, { t: END, duration: END, ease: 'none' }, 0)
-      // l'eau avale l'écran depuis les bords, en tournant
-      .to(st, { cov: 1, duration: C, ease: 'power1.inOut' }, 0)
-      .set(bk, { autoAlpha: 1 }, C)
-      // les courants se resserrent et deviennent le logo
-      .to(st, { mor: 1, duration: .75, ease: 'power2.inOut' }, C - .12)
-      .fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: IN }, C + .45)
-      .fromTo(sub, { yPercent: 110 }, { yPercent: 0, duration: .5, ease: IN }, C + .5)
-      // le logo refond en eau, tout se vide par le centre
-      .to(st, { mor: 0, duration: .35, ease: 'power2.in' }, R)
-      .to(rule, { scaleX: 0, transformOrigin: '100% 50%', duration: .25, ease: OUT }, R)
-      .to(sub, { yPercent: -110, duration: .25, ease: OUT }, R)
-      .set(bk, { autoAlpha: 0 }, DR)
-      .to(st, { dra: 1, duration: END - DR, ease: 'power2.in' }, DR)
-      .set(rule, { transformOrigin: '50% 50%' })
-      .set(cv, { autoAlpha: 0 }, END)
-      .set(el, { visibility: 'hidden' }, END);
-    if (onCover) tl.call(onCover, null, C);
-    if (onReveal) tl.call(onReveal, null, DR);
-    tl.call(() => sfx('whoosh', .7), null, R + .05);
+      // filet de sécurité sous la vague : noir plein entre la couverture et la découverte
+      .set(bk, { autoAlpha: 1 }, LIQ.COVER).set(bk, { autoAlpha: 0 }, LIQ.OUT)
+      .fromTo(ch, { yPercent: 110 }, { yPercent: 0, duration: .4, ease: IN, stagger: { amount: .16 } }, 1.18)
+      .to(ch, { yPercent: -110, duration: .2, ease: OUT, stagger: { amount: .06 } }, LIQ.OUT - .06)
+      .set(cv, { autoAlpha: 0 }, END).set(el, { visibility: 'hidden' }, END);
+    if (onCover) tl.call(onCover, null, this.COVER);
+    if (onReveal) tl.call(onReveal, null, LIQ.REVEAL);
+    tl.call(() => sfx('whoosh', .7), null, LIQ.OUT);
     return tl;
   },
   buildSlats(onCover, onReveal) {
@@ -929,9 +1011,9 @@ const STG = {
     const wat = $(el, '.s-wat'), all = $(wat, '.w-all'), sw = $(wat, '.w-sw'), arms = $$(wat, '.w-arm'), drops = $$(wat, '.w-drop'), lg = $(wat, '.w-lg');
     const disp = $(wat, 'feDisplacementMap'), blur = $(wat, 'feGaussianBlur'), LQ = LITE ? 'none' : 'url(#stgLq)';
     sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
-    const C = this.COVER, R = this.REVEAL, W = C - .06;
+    const C = this.limit = this.COVER, R = this.REVEAL, W = C - .06;
     const tl = gsap.timeline();
-    tl.set(el, { visibility: 'visible' }).set('#stgStrips', { visibility: 'visible' }).set(bk, { autoAlpha: 0 })
+    tl.set(el, { visibility: 'visible' }).set('#stgStrips, .s-rule', { visibility: 'inherit' }).set(bk, { autoAlpha: 0 })
       .set(bk, { autoAlpha: 1 }, C)
       .fromTo(ins, { x: 338 }, { x: -8, duration: .44, ease: 'power3.inOut', stagger: .03 }, 0)
       // l'eau : les bras se dessinent de l'extérieur vers le centre en tournant, le remous se resserre
@@ -2031,7 +2113,7 @@ const ENGINE = {
     opts = opts || {};
     if (!SCREENS[name]) name = 'none';
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
-    if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.COVER) { this.cur = this.stgNext = name; return this.stgTl; }
+    if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.limit) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children], wasNone = this.cur === 'none';
     if (name !== 'none' && wasNone) obsScene(S.obs.screens);
     if (name !== this.cur || opts.fresh) sfx('whoosh', name === 'none' ? .6 : 1);
