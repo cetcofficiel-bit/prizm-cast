@@ -1,5 +1,5 @@
-/* PRIZM Cast : matières de l'overlay (papier et cristal). Rien ici ne s'applique au style « Sombre ».
-   matiere.js pose les papiers, la peinture et les cristaux ; ici, la mise en place et les couleurs de texte. */
+/* PRIZM Cast : matières de l'overlay (papier et peinture). Rien ici ne s'applique au style « Sombre ».
+   matiere.js pose les papiers et la peinture ; ici, la mise en place et les couleurs de texte. */
 @font-face{font-family:AntonM;src:url(vendor/anton-ext.woff2) format("woff2");font-weight:400 900;size-adjust:84%;ascent-override:135%;descent-override:52%;line-gap-override:0%}
 @font-face{font-family:AntonM;src:url(vendor/anton.woff2) format("woff2");font-weight:400 900;size-adjust:84%;ascent-override:135%;descent-override:52%;line-gap-override:0%;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -14,11 +14,10 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 
 /* fond */
 [data-mat] .m-mv{position:absolute;inset:0}
-[data-mat] :is(.m-ground,.m-decor,.m-bande){position:absolute;left:0;top:0;width:1920px;height:1080px}
+[data-mat] :is(.m-ground,.m-decor,.m-bande,.m-nappe){position:absolute;left:0;top:0;width:1920px;height:1080px}
 [data-mat] .bx-in{background:#14161c}
 [data-mat] .bx-gl{display:none}
 [data-mat] .bx-pt{width:9px;height:9px!important;border-radius:58% 42% 55% 45%;transform:none}
-[data-style=cristal] .bx-pt{width:12px;height:26px!important;border-radius:0;clip-path:polygon(38% 0,100% 58%,62% 100%,0 44%)}
 [data-mat] .bx-pt[style*="rgba"]{background:var(--t1)!important}
 
 /* encre usée sur les grands titres */
@@ -28,7 +27,6 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 /* en-tête */
 [data-mat] .chr-tl{color:var(--t1);font-weight:600}
 [data-mat] .chr-tl svg{height:36px}
-[data-mat] .m-logo{display:block;margin:-6px -2px -6px -14px}
 [data-mat] .chr-tr{height:46px;top:49px;padding:0 20px;font-weight:600;color:var(--t1);isolation:isolate}
 [data-mat] .chr-rule{height:2px;right:96px}
 [data-mat] .kick{color:var(--t1)!important}
@@ -65,7 +63,6 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 
 /* scores et équipes */
 [data-mat] .sb-team::before,[data-mat] .ro-team::before{width:12px;height:84px;clip-path:polygon(30% 0,100% 6%,78% 52%,100% 96%,12% 100%,34% 48%,0 8%)}
-[data-style=cristal] .sb-team::before,[data-style=cristal] .ro-team::before{width:16px;height:96px;clip-path:polygon(58% 0,100% 40%,44% 100%,0 34%)}
 [data-mat] .sb-rule,[data-mat] .ro-rule{height:2px}
 
 /* cartes et maps */
@@ -82,7 +79,7 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .vt-tile.ban .ac{color:#ff6b75}
 [data-mat] .vt-tile .inf{bottom:22px}
 
-/* barres : un trait de peinture ou une lame */
+/* barres : un trait de peinture */
 [data-mat] .ts-row .bar{top:19px;height:38px;transform:none;background:none}
 [data-mat] .ts-row .bar i{background:none!important;opacity:.5}
 [data-mat] .ts-row .bar i.hi{opacity:1}
@@ -101,6 +98,7 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .sv-dark{background:#14161c}
 [data-mat] .sv-dark::before{display:none}
 [data-mat] .sw-door{background:#14161c url(assets/matiere/papier-noir.webp) 0 0/1920px 1080px}
+[data-mat] .wet .sw-door{display:none}
 [data-mat] .sv-logo{isolation:isolate}
 [data-mat] .sv-logo .m-pl{left:-240px;top:-32px}
 [data-mat] .sv-logo img{padding:62px;box-sizing:border-box}

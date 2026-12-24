@@ -112,7 +112,7 @@ function prizmMerge(s) {
   Object.keys(LOGO_SLOTS).forEach(k => setLogo(out, k, safeLogo(getLogo(out, k))));
   ['A', 'B'].forEach(k => { const t = teamOf(out, k); t.color = safeHex(t.color, DEFAULT_STATE['team' + k].color); });
   out.brand.accent = safeHex(out.brand.accent, DEFAULT_STATE.brand.accent);
-  out.brand.style = ['papier', 'cristal', 'nuit'].includes(out.brand.style) ? out.brand.style : 'papier';
+  out.brand.style = out.brand.style === 'nuit' ? 'nuit' : 'papier';
   out.brand.lang = out.brand.lang === 'fr' ? 'fr' : 'en';
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
   out.brand.sound = !!out.brand.sound;

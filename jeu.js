@@ -15,7 +15,7 @@ const HUD = (() => {
 
   /* ---------- matière : papier, déchirures, peinture ---------- */
   const X = { light: null, dark: null, relief: null, wear: '', paint: {}, faces: {} };
-  const { mk, hash, vn, tear } = MAT, stone = () => MAT.style === 'cristal';   // style cristal : des lames de pierre à la place de la peinture
+  const { mk, hash, vn, tear } = MAT, wet = () => FLU.init();   // peinture liquide (fluide.js) ; sinon, les images
   function load() {
     if (ready) return ready;
     const im = n => loadImg(`assets/affiche/${n}.webp`);
@@ -48,10 +48,9 @@ const HUD = (() => {
     if (over) over(g); g.restore();
     g.save(); g.clip(t.o); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.stroke(t.i); g.restore(); return t;
   }
-  /* faisceau de lames taillées qui part du bord gauche ; y1 : hauteur couverte */
-  function lames(z, hex, x, y1, len) {
-    const h = y1 + 4, dk = onDark(hex) ? .82 : 1; z.save(); z.beginPath(); z.rect(0, -40, 9999, y1 + 40); z.clip();
-    [[.9, .16, .5], [1, .8, .52], [.97, .47, .74]].forEach(([l, y, t]) => MAT.stroke(z, hex, x - 40, h * y, len * l + 40, h * t, 1, { whole: 1, k: dk })); z.restore();
+  /* peinture liquide qui entre par le bord gauche ; y1 : hauteur couverte */
+  function liquide(z, hex, x, y1, len, seed) {
+    z.save(); z.beginPath(); z.rect(0, -40, 9999, y1 + 40); z.clip(); FLU.stroke(z, onDark(hex) ? '#' + hexRgb(hex).map(v => Math.round(v * .86).toString(16).padStart(2, '0')).join('') : hex, x - 40, y1 / 2, len + 40, y1 * 1.3, 1, seed, 1); z.restore();
   }
   /* coulée de peinture : bord droit en langues irrégulières (long = longueur des langues) */
   function splash(x0, y0, x1, y1, long, seed) {
@@ -79,7 +78,7 @@ const HUD = (() => {
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
     [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
-      if (stone()) { lames(z, col(k), 12, 88, 400); g.drawImage(flip(c, i), i ? 730 : 0, 0); return; }
+      if (wet()) { liquide(z, col(k), 12, 88, 400, 7 + i); g.drawImage(flip(c, i), i ? 730 : 0, 0); return; }
       z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 430, 100);   // couche pleine sous le nom
       z.drawImage(paintOf(col(k)), i ? -46 : -30, i ? -232 : -238, 540, 400);
       if (onDark(col(k))) { const sh = z.createLinearGradient(0, 30, 0, 88); sh.addColorStop(0, 'rgba(6,8,14,0)'); sh.addColorStop(1, 'rgba(6,8,14,.34)'); z.globalCompositeOperation = 'source-atop'; z.fillStyle = sh; z.fillRect(0, 0, 430, 120); z.fillStyle = '#000'; }
@@ -123,7 +122,7 @@ const HUD = (() => {
     box.innerHTML = '';
     ['dark', 'light'].forEach(tone => { const c = mk(300, 72), w = tone === 'light' ? 292 : 262; sheet(c.getContext('2d'), [[-30, 7], [w, 6], [w - 10, 63], [-30, 64]], tone, seed, .22, 4); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
     const pt = mk(150, 72), z = pt.getContext('2d');
-    if (stone()) { z.translate(0, 8); lames(z, teamOf(S, k).color, 0, 54, 118 + hash(seed, 3) * 16); }
+    if (wet()) { z.translate(0, 8); liquide(z, teamOf(S, k).color, 0, 54, 104 + hash(seed, 3) * 16, seed); }
     else { z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 400, 240, 0, 2, 150, 66);
     z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 9, 84, 62, 16, seed)); }
     put(box, flip(pt, r), 'pt');
@@ -141,7 +140,7 @@ const HUD = (() => {
     const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
     g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
     const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
-    if (!thin && stone()) MAT.burst(g, ev.kind === 'spike' ? RED : t.color, 350, cy, (w + 60) * 1.24, 184);
+    if (!thin && wet()) FLU.burst(g, ev.kind === 'spike' ? RED : t.color, 350, cy, (w + 60) * 1.24, 184, 11, 1);
     else if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 50, -10, w + 100, 130);
       pz.globalCompositeOperation = 'destination-in'; const mm = mk(700, 170), mz = mm.getContext('2d'); mz.fill(splash(350, 8, x0 + w + 4, 92, 30, 31)); mz.save(); mz.translate(700, 0); mz.scale(-1, 1); mz.fill(splash(340, 8, 350 + w / 2 + 4, 92, 30, 47)); mz.restore(); pz.drawImage(mm, 0, 0); g.drawImage(pc, 0, 0); g.restore(); }
     sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, .35, 5);

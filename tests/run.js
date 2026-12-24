@@ -45,7 +45,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     await p.addInitScript(l => { const s = JSON.parse(localStorage.getItem('prizm.post.v1') || 'null'); if (!s) { localStorage.setItem('prizm.post.v1', JSON.stringify({ teamA: { name: 'NOVA ESPORTS', tag: 'NOVA' }, brand: { lang: l } })); } }, lang);
     for (const s of SCREENS) {
       await p.goto(`${BASE}overlay.html?preview=1&screen=${s}`); await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
-      await wait(400);
+      await p.waitForFunction(() => document.getElementById('screen').children.length === 1, null, { timeout: 6000 }).catch(() => {}); await wait(300);   // l'écran arrive sous la vague
       const n = await p.evaluate(() => document.getElementById('screen').children.length);
       ok(n === 1 && !errs.length, `écran ${s} (${lang})${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
     }
@@ -62,30 +62,36 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
       await p.evaluate(s => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = s; S.ts = Date.now(); window.PRIZM.apply(S); }, s);
       await wait(5000);
       await p.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'none'; S.ts = Date.now(); window.PRIZM.apply(S); });
-      await wait(2500);
+      await p.waitForFunction(() => !document.getElementById('screen').children.length, null, { timeout: 8000 }).catch(() => {}); await wait(700);   // attend la fin de la vague (lente en rendu logiciel)
       const n = await p.evaluate(() => document.getElementById('screen').children.length);
       ok(n === 0 && !errs.length, `retour au jeu depuis ${s}${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
     }
     await c.close();
   }
 
-  // 1 ter. les trois styles de l'overlay : chaque écran monté, puis le style change à l'antenne
+  // 1 ter. les deux styles de l'overlay : chaque écran monté, puis le style change à l'antenne
   {
     const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
-    await p.goto(BASE + 'overlay.html?preview=1&screen=winner'); await p.waitForFunction(() => window.ready);
+    await p.goto(BASE + 'overlay.html?preview=1&screen=winner'); await p.waitForFunction(() => window.ready); await p.waitForSelector('.wn-strip .m-pl', { state: 'attached', timeout: 8000 }).catch(() => {});
     ok(await p.evaluate(() => MAT.style === 'papier' && !!document.querySelector('.wn-strip .m-pl')), 'style Papier par défaut');
     const st = style => p.evaluate(style => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.brand.style = style; S.ts = Date.now(); window.PRIZM.apply(S); }, style);
-    await wait(3000); await st('cristal'); await p.waitForFunction(() => MAT.style === 'cristal' && !!document.querySelector('.m-logo'), null, { timeout: 8000 }).catch(() => {});
-    ok(await p.evaluate(() => MAT.style === 'cristal' && document.querySelectorAll('.scr').length === 1 && !!document.querySelector('.m-logo')), 'passage à Cristal pendant un écran');
+    ok(await p.evaluate(() => FLU.ok && !!document.querySelector('.scr .m-nappe') && LIQ2.init() !== false), 'peinture liquide : la nappe est sur l\'écran');
+    ok(await p.evaluate(() => prizmMerge({ brand: { style: 'cristal' } }).brand.style === 'papier'), 'ancien style Cristal enregistré : repris en Papier');
+    await wait(3000);
     for (const s of SCREENS) {
       const n = await p.evaluate(s => { const r = ENGINE.mount(s), v = [r.querySelectorAll('canvas.m-c, canvas.m-ground').length, r.classList.contains('m-lt') || r.classList.contains('m-dk')]; r.parentNode.removeChild(r); return v; }, s);
-      ok(n[0] > 0 && n[1] && !errs.length, `écran ${s} en cristal${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
+      ok(n[0] > 0 && n[1] && !errs.length, `écran ${s} en papier${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
     }
     await st('nuit'); await wait(800);
     ok(await p.evaluate(() => !MAT.on && !document.querySelector('.scr .m-c, .scr .m-ground') && !document.documentElement.dataset.mat), "style Sombre : rien n'est ajouté");
-    const r = await c.newPage(); await r.goto(BASE + 'control.html'); await r.evaluate(() => document.querySelector('[data-style=cristal]').click());
-    ok(await r.evaluate(() => S.brand.style === 'cristal' && document.querySelector('[data-style=cristal]').classList.contains('on') && document.getElementById('bgSeg').hidden), 'régie : choix du style, fond proposé seulement en Sombre');
+    const r = await c.newPage(); await r.goto(BASE + 'control.html'); await r.evaluate(() => document.querySelector('[data-style=nuit]').click());
+    ok(await r.evaluate(() => { const nuit = S.brand.style === 'nuit' && !document.getElementById('bgSeg').hidden; document.querySelector('[data-style=papier]').click(); return nuit && S.brand.style === 'papier' && document.getElementById('bgSeg').hidden && document.querySelectorAll('#styleSeg button').length === 2; }), 'régie : Papier ou Sombre, fond proposé seulement en Sombre');
+    // pas de WebGL 2 : les images de peinture prennent le relais, le volet d'origine aussi
+    const w = await c.newPage(); w.on('pageerror', e => errs.push(e.message)); await w.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a); }; });
+    await w.goto(BASE + 'overlay.html?preview=1&screen=intro'); await w.waitForFunction(() => window.ready); await wait(1500);
+    await w.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'mvp'; S.ts = Date.now(); window.PRIZM.apply(S); }); await wait(4500);
+    ok(await w.evaluate(() => MAT.on && !FLU.ok && !!document.querySelector('.scr[data-s=mvp] .m-decor') && document.querySelectorAll('.scr').length === 1) && !errs.length, `sans WebGL 2, l'overlay reste à l'antenne${errs.length ? ' : ' + errs.join(' | ') : ''}`);
     // textures absentes : l'overlay reste à l'antenne, en sombre
     const q = await c.newPage(); await q.route('**/assets/matiere/**', r => r.abort()); await q.goto(BASE + 'overlay.html?preview=1&screen=mvp'); await q.waitForFunction(() => window.ready, null, { timeout: 15000 });
     ok(await q.evaluate(() => !MAT.on && !!document.querySelector('.scr[data-s=mvp]')), "textures introuvables : l'écran s'affiche en sombre");

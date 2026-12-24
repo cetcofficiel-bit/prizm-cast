@@ -517,6 +517,7 @@ svg{display:block}
   </div>
 </div>
 
+<script src="fluide.js"></script>
 <script src="matiere.js"></script>
 <script>
 'use strict';
@@ -672,7 +673,7 @@ function paint(r) {
   }));
 }
 /* vide les canvas d'un écran avant de le retirer : la mémoire est rendue tout de suite */
-function drop(r) { if (!r) return; clearInterval(r._iv); (r._amb || []).forEach(t => t.kill()); $$(r, 'canvas').forEach(c => { c.width = c.height = 0; }); r.remove(); }
+function drop(r) { if (!r) return; MAT.leave(r); clearInterval(r._iv); (r._amb || []).forEach(t => t.kill()); $$(r, 'canvas').forEach(c => { c.width = c.height = 0; }); r.remove(); }
 
 const BG_SPEC = { w: 1920, h: 1080, z: 1.02, fill: '#0a0c10', filter: 'grayscale(.4) blur(2px)', alpha: .58 };
 const CARD_SPEC = { w: 146, h: 708, W: 1190, L: -522, T: -26 };
@@ -744,12 +745,12 @@ function slantIn(tl, el, at, o) {
   if (!el) return; o = o || {};
   const w = o.w || el.offsetWidth, h = o.h || el.offsetHeight, e = w + h * T20, p = { v: 0 };
   el.style.clipPath = slant(0, 0, h);
-  tl.to(p, { v: e, duration: o.d || .7, ease: o.ease || IN, onUpdate: () => { el.style.clipPath = slant(0, p.v, h); } }, at);
+  tl.to(p, { v: e, duration: o.d || .7, ease: o.ease || IN, onUpdate: () => { el.style.clipPath = MAT.on ? MAT.band(0, p.v, h, T20, w) : slant(0, p.v, h); } }, at);
 }
 function slantOut(tl, el, at, o) {
   if (!el) return; o = o || {};
   const w = o.w || el.offsetWidth, h = o.h || el.offsetHeight, e = w + h * T20, p = { v: 0 };
-  tl.to(p, { v: e, duration: o.d || .35, ease: o.ease || OUT, onUpdate: () => { el.style.clipPath = slant(p.v, e, h); } }, at);
+  tl.to(p, { v: e, duration: o.d || .35, ease: o.ease || OUT, onUpdate: () => { el.style.clipPath = MAT.on ? MAT.band(p.v, e, h, T20, w) : slant(p.v, e, h); } }, at);
 }
 /* lettres qui montent le long de la pente du logo (masquées par leur ligne) */
 function riseChars(tl, box, at, o) {
@@ -769,10 +770,12 @@ function chromeHTML(right) {
    Sinon la fenêtre balaie de gauche à droite avec un filet de couleur sur son bord. Renvoie le décalage du contenu. */
 const BW = 2330;
 function bgIn(tl, r, o) {
+  const cut = o && (o.cut || o.still), wet = MAT.on && LIQ2.ok;   // en peinture, c'est la vague du volet qui apporte l'écran
+  MAT.enter(tl, r, cut || wet ? 0 : .32, o && o.still);
   if (o && o.still) return 0;
   const cv = $$(r, '.bx-map, .bx-lu, .bx-hero, .bx-brand svg, .m-decor, .m-bande');
   if (cv.length) tl.fromTo(cv, { scale: 1.05 }, { scale: 1, duration: 1.6, ease: IN }, 0);
-  if (o && o.cut) return 0;
+  if (cut || wet) return 0;
   const w = $(r, '.bx-win'), n = $(r, '.bx-in');
   tl.set(w, { skewX: -20 }, 0).set(n, { skewX: 20 }, 0)
     .fromTo(w, { x: -BW }, { x: 0, duration: .8, ease: 'power2.inOut' }, 0)
@@ -870,12 +873,12 @@ const LIQ = {
   },
   colors() {
     const cs = getComputedStyle(document.documentElement), c = v => hexRgb(cs.getPropertyValue(v).trim()).map(x => x / 255);
-    this.gl.uniform3fv(this.u.uBg, c('--bg')); this.gl.uniform3fv(this.u.uAc, c('--acc'));
+    this.gl.uniform3fv(this.u.uBg, c('--bg')); this.gl.uniform3fv(this.u.uAc, hexRgb(S.brand.accent).map(x => x / 255));
   },
   frame(t) {
     const gl = this.gl, u = this.u, E = this.E || (this.E = { io: gsap.parseEase('power2.inOut'), i: gsap.parseEase('power2.in'), i3: gsap.parseEase('power3.in'), o: gsap.parseEase('power3.out'), io3: gsap.parseEase('power3.inOut'), s: gsap.parseEase('sine.inOut') });
     const cl = x => Math.max(0, Math.min(1, x)), ph = (a, d) => cl((t - a) / d), mix = (a, b, x) => a + (b - a) * x;
-    const OUT = this.OUT, HIT = 1.18, NP = this.NP;
+    const OUT = this.OUT, HIT = this.bref ? 99 : 1.18, NP = this.NP;   // bref : les vagues seules, sans le logo
     gl.uniform1f(u.uT, t);
     // vagues : position du front, longueur du jet qui part devant
     gl.uniform2f(u.uIn, mix(-1750, 1650, E.io(ph(0, .62))), 900 * Math.sin(Math.PI * cl(t / .5)));
@@ -886,7 +889,7 @@ const LIQ = {
     const pull = E.i(ph(OUT + .04, .34)), k0 = this.W / 1559;
     const tube = new Float32Array(5 * NP * 3), tr = [], inv = [], cs = [], cL = [], M = [], bx = [];
     this.L.forEach((l, i) => {
-      const t0 = .22 + i * .07, run = ph(t0, .5), m = E.io3(ph(t0 + .4, .22));
+      const t0 = this.bref ? 99 : .22 + i * .07, run = ph(t0, .5), m = E.io3(ph(t0 + .4, .22));
       const pop = t > t0 + .5 ? Math.exp(-(t - t0 - .5) * 11) * Math.sin((t - t0 - .5) * 26) : 0;
       const rot = (1 - E.o(ph(t0 + .3, .5))) * (i % 2 ? .22 : -.22) + .05 * pop, sc = k0 * big * (1 + .1 * pop);
       const sx = sc * (1 + sq) * (1 + .35 * pull), sy = sc * (1 - sq) * (1 - .18 * pull);
@@ -920,7 +923,7 @@ const LIQ = {
       const e = E.o(p), e2 = E.o(Math.max(0, p - .07)); put(px(e2), py(e2), px(e), py(e), 5, (12 + 7 * (i * 7 % 3)) * (1 - p * p), i % 3 === 1 ? 1 : 0);
     }
     this.L.forEach((l, i) => {          // petites éclaboussures quand la lettre se fige
-      const p = ph(.22 + i * .07 + .56, .3); if (p <= 0 || p >= 1) return;
+      const p = this.bref ? 0 : ph(.22 + i * .07 + .56, .3); if (p <= 0 || p >= 1) return;
       for (let j = 0; j < 3; j++) { const an = -1.57 + (j - 1) * .75 + (i % 2 ? .25 : -.2), R = 165 + 80 * E.o(p), len = 34 * (1 - p), X = cs[i * 2], Y = cs[i * 2 + 1];
         put(X + Math.cos(an) * R, Y + Math.sin(an) * R, X + Math.cos(an) * (R + len), Y + Math.sin(an) * (R + len), 1, 4.5 * (1 - p), j === 1 ? 1 : 0); }
     });
@@ -991,14 +994,21 @@ void main(){
 };
 
 /* ================= STINGER ================= */
+/* style Papier : le même volet, en peinture épaisse (fluide.js) */
+const LIQ2 = FLU.volet(LIQ);
 const STG = {
   el: document.getElementById('stg'), tl: null,
   COVER: .62, REVEAL: 1.62,
   limit: 0,   // instant où l'écran est couvert (volet en cours) : avant, on peut encore changer d'écran cible
-  build(onCover, onReveal) { return LIQ.init() ? this.buildLiquid(onCover, onReveal) : this.buildSlats(onCover, onReveal); },
-  buildLiquid(onCover, onReveal) {
+  /* bref : seulement la vague, pour entrer sur le jeu ou y revenir */
+  build(onCover, onReveal, bref) {
+    if (MAT.on && LIQ2.init()) return this.buildLiquid(LIQ2, onCover, onReveal, bref);
+    return LIQ.init() ? this.buildLiquid(LIQ, onCover, onReveal) : this.buildSlats(onCover, onReveal);
+  },
+  buildLiquid(LIQ, onCover, onReveal, bref) {
+    LIQ.bref = !!bref; LIQ.OUT = bref ? .62 : 1.76; LIQ.REVEAL = LIQ.OUT + .08; LIQ.END = LIQ.OUT + .56; $$(this.el, '.s-gl').forEach(c => { c.style.visibility = 'hidden'; });
     const el = this.el, bk = $(el, '.s-bk'), sub = $(el, '#stgSub'), cv = LIQ.cv, END = LIQ.END, st = { t: 0 };
-    sub.innerHTML = chars([S.brand.event, S.brand.stage].filter(Boolean).join(' · '));
+    sub.innerHTML = bref ? '' : chars([S.brand.event, S.brand.stage].filter(Boolean).join(' · '));
     const ch = $$(sub, '.ch'), draw = () => LIQ.frame(st.t);
     LIQ.colors(); this.limit = LIQ.COVER;
     const tl = gsap.timeline({ onUpdate: draw });
@@ -1009,7 +1019,7 @@ const STG = {
       .fromTo(ch, { yPercent: 110 }, { yPercent: 0, duration: .4, ease: IN, stagger: { amount: .16 } }, 1.18)
       .to(ch, { yPercent: -110, duration: .2, ease: OUT, stagger: { amount: .06 } }, LIQ.OUT - .06)
       .set(cv, { autoAlpha: 0 }, END).set(el, { visibility: 'hidden' }, END);
-    if (onCover) tl.call(onCover, null, this.COVER);
+    if (onCover) tl.call(onCover, null, bref ? .56 : this.COVER);
     if (onReveal) tl.call(onReveal, null, LIQ.REVEAL);
     tl.call(() => sfx('whoosh', .7), null, LIQ.OUT);
     return tl;
@@ -1119,7 +1129,7 @@ const ZOOM = {
       .to(sb, { scale: this.S * 1.3, duration: .8, ease: 'power2.out' }, M)
       .to($(card, '.zm-fl'), { autoAlpha: 0, duration: .5, ease: OUT }, M)
       .call(() => {
-        const n = E.mount(); E.start(n);
+        const n = E.mount(); E.start(n); const mv = MAT.follow(o, n); if (mv) TX.extra.push(mv);
         const st = { l: L, r: R };
         n.style.clipPath = `inset(0px ${R}px 0px ${L}px)`;
         TX.extra.push(gsap.to(st, { l: 0, r: 0, duration: .75, ease: 'expo.inOut', onUpdate: () => { n.style.clipPath = `inset(0px ${st.r}px 0px ${st.l}px)`; }, onComplete: () => { n.style.clipPath = ''; } }));
@@ -1229,6 +1239,7 @@ const mvpToLeaders = (o, E) => {
     .to($$(o, '.mv-fade, .mv-top, .mv-art .m-fond'), { autoAlpha: 0, duration: .35, ease: OUT }, .05);
   tl.call(() => {
     n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
+    const mv = MAT.follow(o, n); if (mv) TX.extra.push(mv);
     // la carte du MVP s'ouvre sous le portrait juste avant qu'il s'y pose, son texte arrive avec lui
     const t = E.start(n, { hold: { i, at: land - M - .19 } });
     tl.call(() => { TX.show(KEEP_CHR.flatMap(sel => $$(n, sel))); E.drop(); }, null, Math.max(tl.time() + t.duration(), land + .2));
@@ -1267,7 +1278,7 @@ const TRANS = [
   { from: 'winner', to: 'teamstats', still: true, run: winToBoard },
   { from: 'mvp', to: 'leaders', still: true, can: () => mvpLeaderIdx() >= 0, run: mvpToLeaders },
   { from: 'intro', to: 'rosters', still: true, run: introToRosters },
-  { from: 'maps', to: 'series', still: true, run: mapsToSeries }
+  { from: 'maps', to: 'series', still: true, can: () => !(MAT.on && LIQ2.ok), run: mapsToSeries }   // en peinture : le volet, puis la vague de victoire
 ];
 const FOND = { still: true, run: fondRun };
 
@@ -2116,6 +2127,9 @@ function updateBug(delay) {
   }
 }
 
+/* style Papier : les découpes droites prennent un bord liquide */
+Object.values(SCREENS).forEach(d => ['in', 'out'].forEach(k => { const f = d[k]; d[k] = function (...a) { return MAT.vif(f.apply(this, a)); }; }));
+
 /* ================= MOTEUR =================
    none → écran : entrée propre de l'écran
    écran → écran : stinger, l'écran suivant est monté sous la couverture
@@ -2155,12 +2169,21 @@ const ENGINE = {
       this.custom = true;
       // l'ancien fond couvre encore : on change tout de suite. Depuis Casters, fondRun le fait une fois les trous des webcams refermés
       if (o.dataset.s !== 'casters') obsGo(name);
-      this.stgTl = tr.run(o, {
+      this.stgTl = MAT.vif(tr.run(o, {
         mount: () => this.mount(name),
         start: (n, x) => { const t = SCREENS[name].in(n, Object.assign({ cut: true, still: !!tr.still }, x)); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return t; },
         drop: () => drop(o)
-      });
+      }));
       this.stgTl.eventCallback('onComplete', () => { this.custom = false; if (this.dirty) { this.dirty = false; this.refresh(); } });
+      return this.stgTl;
+    }
+    // en peinture : on entre sur le jeu, et on y revient, avec la même vague (sans le logo)
+    if (MAT.on && !ONPHONE && !opts.fresh && LIQ2.init() && (name === 'none' ? old.length : !old.length)) {
+      let n = null, t = null; this.stgNext = name; if (name === 'none') { this.obsT = setTimeout(() => obsGo('none', true), 600); }
+      this.stgTl = STG.build(() => {
+        old.forEach(drop); const to = this.stgNext; if (to === 'none') return; clearTimeout(this.obsT); obsGo(to);
+        n = this.mount(to); t = SCREENS[to].in(n, { cut: true }).pause(); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n));
+      }, () => { if (t) t.play(); }, true);
       return this.stgTl;
     }
     if (name === 'none') {
