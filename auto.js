@@ -13,6 +13,20 @@ function Suivi() {
   const sum = s => s.l + s.r, sec = t => +t[0] * 60 + +t.slice(2), txt = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
   const other = k => k === 'l' ? 'r' : 'l';
 
+  /* agent reconnu : portrait très ressemblant, ou nettement plus que ceux de tous les autres agents */
+  const sur = s => !!s.agent && (s.sim > .78 || s.deux > .2);
+  /* vue d'un joueur : à chaque mort, les portraits restants se resserrent vers le centre (l'observateur, lui, garde les places vides).
+     Un agent connu lu à la place d'un autre de la même équipe : on range la lecture par agent, ceux qui manquent sont éliminés */
+  const VIDE = { agent: '', sim: 0, deux: 0, ok: false, alive: false, bar: 0, hp: 0, ult: false, on: false, spike: false };
+  function place(slots) {
+    return [0, 5].flatMap(o => {
+      const r = slots.slice(o, o + 5), ag = T.slots.slice(o, o + 5).map(s => s.agent), full = ag.every(Boolean) && new Set(ag).size === 5;
+      const sees = r.filter(s => s.ok && sur(s));
+      if (!full || r.every(s => s.ok) || !sees.every(s => ag.includes(s.agent)) || sees.every(s => ag[r.indexOf(s)] === s.agent)) return r;
+      return ag.map(a => r.find(s => s.agent === a) || VIDE);
+    });
+  }
+
   function push(R, now) {
     const ev = [], sure = R.l[1] > .85 && R.r[1] > .85, tm = R.time[1] > .8, faces = R.slots.filter(s => s.ok).length;
     // la barre est-elle à l'écran ? (menus, choix des agents, fin de partie : non)
@@ -54,17 +68,17 @@ function Suivi() {
     }
 
     // joueurs
-    const bar = R.slots.some(x => x.ok || x.bar >= 20);
-    if (bar) R.slots.forEach((r, i) => {
+    const L = place(R.slots), bar = L.some(x => x.ok || x.bar >= 20);
+    if (bar) L.forEach((r, i) => {
       const t = T.slots[i];
-      if (r.agent && r.sim > .78 && r.agent !== t.agent) { if (again('ag' + i, r.agent, 3)) t.agent = r.agent; } else if (r.agent === t.agent) run['ag' + i] = null;
+      if (sur(r) && r.agent !== t.agent) { if (again('ag' + i, r.agent, 3)) t.agent = r.agent; } else if (r.agent === t.agent) run['ag' + i] = null;
       if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.alive ? 3 : 2)) { t.alive = r.alive; t.hp = t.alive ? r.hp : 0; } } else run['al' + i] = null;
       // vie : confirmée par la lecture suivante
       const h = r.hp >= .85 ? 1 : r.hp, was = run['hp' + i]; run['hp' + i] = h;
       if (t.alive && r.alive && Math.abs(h - was) < .1 && (h === 1 || Math.abs(h - t.hp) >= .05)) t.hp = h;
       if (r.ok && r.ult !== t.ult) { if (again('ul' + i, r.ult, 4)) t.ult = r.ult; } else run['ul' + i] = null;
     });
-    const on = R.slots.findIndex(x => x.on), sp = R.slots.findIndex(x => x.spike);
+    const on = L.findIndex(x => x.on), sp = L.findIndex(x => x.spike);
     if (on >= 0) { onAt = now; T.slots.forEach((t, i) => t.on = i === on); } else if (now - onAt > 1500) T.slots.forEach(t => t.on = false);
     if (T.planted || again('sp', sp, sp < 0 ? 5 : 2)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
 

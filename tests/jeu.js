@@ -159,6 +159,15 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   if (process.env.SHOT) { await R.click('[data-jeu="1"]'); await until(shown); await wait(1500); await P.screenshot({ path: process.env.SHOT }); }
 
   ok(!errs.length, 'pas d\'erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  // vue d'un joueur : les portraits se resserrent vers le centre à chaque mort
+  const vj = await O.evaluate(() => {
+    const G = ['Neon', 'Breach', 'Clove', 'Jett', 'Deadlock'], D = ['Reyna', 'Iso', 'Harbor', 'KAY/O', 'Deadlock'], s = Suivi(); let t = 0, T;
+    const x = a => a ? { agent: a, sim: a === 'Harbor' ? .72 : .95, deux: .4, ok: true, alive: true, bar: 25, hp: 1, ult: false, on: false, spike: false } : { agent: '', sim: .2, deux: 0, ok: false, alive: false, bar: 0, hp: 0, ult: false, on: false, spike: false };
+    const lit = (g, d) => { for (let i = 0; i < 5; i++) T = s.push({ l: [1, 1], r: [1, 1], time: ['1:' + String(30 - (t / 1000 | 0)).padStart(2, '0'), 1], planted: false, atk: 'r', slots: [...Array(5 - g.length).fill(''), ...g, ...d, ...Array(5 - d.length).fill('')].map(x) }, t += 200).T; return T.slots.filter(p => !p.alive).map(p => p.agent).join() + '|' + T.slots.map(p => p.agent).join(); };
+    return [lit(G, D), lit(G, D.filter(a => a !== 'Iso')), lit(G.filter(a => a !== 'Clove'), ['Harbor', 'KAY/O', 'Deadlock']), lit(['Deadlock'], ['KAY/O']), lit(G, D)];
+  });
+  ok(vj.map(v => v.split('|')[0]).join(' / ') === ' / Iso / Clove,Reyna,Iso / Neon,Breach,Clove,Jett,Reyna,Iso,Harbor,Deadlock / ' && new Set(vj.map(v => v.split('|')[1])).size === 1, 'vue d\'un joueur : portraits resserrés, éliminés bien reconnus');
+
   await b.close(); srv.close(); srv.closeAllConnections && srv.closeAllConnections();
   console.log(fails ? `\n${fails} test(s) en échec` : '\nTout est bon'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

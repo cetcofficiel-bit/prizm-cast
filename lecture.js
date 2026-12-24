@@ -62,9 +62,9 @@ const Lecture = (() => {
     return [c / Math.sqrt(s * t.s + 1), c / (t.s + 1)];
   }
   function face(px, k) {
-    const right = k > 4, x = X[k] + (right ? 0 : 1) - 13; let b = null;
-    for (const a of AG) for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, 20 * W + x + dx); if (!b || r > b.r) b = { name: a.name, r, f }; }
-    return b || { name: '', r: 0, f: 0 };
+    const right = k > 4, x = X[k] + (right ? 0 : 1) - 13; let b = null, deux = 0;
+    for (const a of AG) { let c = null; for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, 20 * W + x + dx); if (!c || r > c.r) c = { name: a.name, r, f }; } if (!b || c.r > b.r) { deux = b ? b.r : 0; b = c; } else if (c.r > deux) deux = c.r; }
+    return b ? { ...b, deux: b.r - deux } : { name: '', r: 0, f: 0, deux: 0 };
   }
 
   function slot(px, g, k) {
@@ -82,11 +82,11 @@ const Lecture = (() => {
     else { let bd = 0, bk = 25; for (let c = 3; c < 23; c++) { const d = avg(lum, 0, c) - avg(lum, c, 25); if (d > bd) { bd = d; bk = c; } } if (bd > 26 && lum[2] > 200) hp = bk / 25; }
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
-    const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45;
+    const dead = cross > 90 && bar < 12, sur = f.r > .7 || f.r > .58 && f.deux > .14, ok = sur && f.f > (f.r > .7 ? .28 : .45);   // sûr : ressemblant, ou nettement plus que tous les autres agents
     // fond jaune au-dessus du portrait : ultime prêt
     let ult = 0; for (let y = 14; y < 18; y++) for (let i = -12; i <= 12; i += 2) ult += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 52;
     let side = 0; for (let y = 14; y < 18; y++) for (const i of [-20, -19, -18, 18, 19, 20]) side += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 24;
-    return { agent: f.r > .7 ? f.name : '', sim: f.r, ok, alive: !dead && (ok || bar >= 20), bar, cross, hp, ultv: ult - side, ult: ult - side > 28, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
+    return { agent: sur ? f.name : '', sim: f.r, deux: f.deux, force: f.f, ok, alive: !dead && (ok || bar >= 20), bar, cross, hp, ultv: ult - side, ult: ult - side > 28, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
   }
 
   function read(px) {
