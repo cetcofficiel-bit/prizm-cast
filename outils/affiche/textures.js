@@ -73,3 +73,8 @@ function paint({cx,cy,rx,ry,a=0,seed=1,rough=1}){const f=new Float32Array(W*H),c
   p[i]=Math.min(1.5,1+Math.max(-.5,-Math.abs(Math.min(0,l))*.9)+Math.max(0,l)*.25)*170;p[i+1]=sp*255;p[i+3]=255*m;});}
 function scrap(g,x,y,w,h,a,pr,seed,f){rot(g,x,y,a,q=>{const c=cv(),z=c.getContext('2d');const X=540,Y=675;const r=rnd(seed);const j=()=>(r()-.5)*22;
   sheet(z,[[X-w/2+j(),Y-h/2+j()],[X+w/2+j(),Y-h/2+j()],[X+w/2+j(),Y+h/2+j()],[X-w/2+j(),Y+h/2+j()]],pr,{seed,amp:.42,rim:9,sh:.6});z.translate(X,Y);f(z);q.drawImage(c,-X,-Y);});}
+/* trou déchiré dans l'affiche : le bord blanc du papier arraché, puis ce qu'il y a dessous, à l'ombre */
+function hole(g,P,pr,{seed=1,amp=1,rim=26}={}){const t=tear(P,seed,amp,rim);
+ g.save();g.clip(t.o);g.fillStyle='#dedcd6';g.fillRect(0,0,W,H);if(FIB)g.drawImage(FIB,0,0);g.restore();
+ g.save();g.clip(t.i);g.drawImage(pr,0,0);g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=46;g.shadowOffsetY=16;const o=new Path2D();o.rect(-400,-400,W+800,H+800);o.addPath(t.i);g.fillStyle='#000';g.fill(o,'evenodd');g.restore();
+ g.save();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.6;g.stroke(t.i);g.restore();return t;}

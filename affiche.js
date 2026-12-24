@@ -16,7 +16,9 @@ const AF_FACE = {
 const AF_POS = [480, 440, 1.08];
 /* le tableau est réglé sur une affiche de 1350 de haut : décalage et agrandissement pour 1920 */
 const AF_UP = [185, 1.3];
-const AF_KINDS = { match: ['Match day', 'match', 'match'], victory: ['Victory', 'victory', 'score'], defeat: ['Defeat', 'defeat', 'score'] };
+const AF_KINDS = { match: 'Match day', victory: 'Victory', defeat: 'Defeat' };
+/* agent selon l'affiche : décalage x, y et agrandissement ; plus grand et plus haut pour une victoire */
+const AF_PLACE = { match: [0, 0, 1], victory: [60, -50, 1.16], defeat: [40, -30, 1.04] };
 
 const afCv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const afCtx = c => c.getContext('2d', { willReadFrequently: true });
@@ -26,13 +28,11 @@ function afImg(src, cors) {
 const afLum = hex => { const [r, g, b] = hexRgb(hex); return (.2126 * r + .7152 * g + .0722 * b) / 255; };
 
 /* ---------- calques ---------- */
-const AF = { ready: null, img: {}, relief: null, wear: null, paint: {}, agents: {}, logos: {}, grain: null };
+const AF = { ready: null, img: {}, relief: {}, wear: null, paint: {}, agents: {}, logos: {}, grain: null };
 const afLayer = n => AF.img[n] || (AF.img[n] = afImg(`assets/affiche/${n}.webp`).catch(e => { delete AF.img[n]; throw e; }));
 function afLoad() {
   if (!AF.ready) AF.ready = (async () => {
-    const [carte, usure] = await Promise.all([afLayer('peinture'), afLayer('usure')]);
-    // relief | reflet | masse, côte à côte en gris
-    const c = afCv(AF_W * 3, AF_H), g = afCtx(c); g.drawImage(carte, 0, 0); AF.relief = g.getImageData(0, 0, AF_W * 3, AF_H).data;
+    const usure = await afLayer('usure');
     // usure de l'encre : le gris devient de la transparence
     const u = afCv(usure.width, usure.height), ug = afCtx(u); ug.drawImage(usure, 0, 0); const ud = ug.getImageData(0, 0, u.width, u.height);
     for (let i = 0; i < ud.data.length; i += 4) ud.data[i + 3] = ud.data[i] > 235 ? 255 : ud.data[i] < 20 ? 0 : ud.data[i];
@@ -45,17 +45,18 @@ function afLoad() {
   return AF.ready;
 }
 
-/* peinture à la couleur voulue, avec son ombre */
-function afPaint(hex) {
-  if (AF.paint.hex === hex) return AF.paint.c;
-  const C = hexRgb(hex), src = AF.relief, c = afCv(AF_W, AF_H), g = afCtx(c), d = g.createImageData(AF_W, AF_H), p = d.data;
+/* peinture à la couleur voulue ; la carte contient relief | reflet | masse, côte à côte en gris (une seule gardée : 25 Mo) */
+function afPaint(hex, kind, carte) {
+  if (AF.paint.hex === hex && AF.paint.kind === kind) return AF.paint.c;
+  if (AF.relief.kind !== kind) { const c = afCv(AF_W * 3, AF_H), g = afCtx(c); g.drawImage(carte, 0, 0); AF.relief = { kind, d: g.getImageData(0, 0, AF_W * 3, AF_H).data }; }
+  const C = hexRgb(hex), src = AF.relief.d, c = afCv(AF_W, AF_H), g = afCtx(c), d = g.createImageData(AF_W, AF_H), p = d.data;
   for (let y = 0, i = 0; y < AF_H; y++) for (let x = 0; x < AF_W; x++, i += 4) {
     const j = (y * AF_W * 3 + x) * 4, m = src[j + AF_W * 8]; if (m < 6) continue;
     const k = src[j] / 170, sp = Math.max(0, src[j + AF_W * 4] - 4) / 251 * .85;
     for (let q = 0; q < 3; q++) { const z = C[q] * k; p[i + q] = z + (255 - z) * sp; }
     p[i + 3] = m > 249 ? 255 : m;
   }
-  g.putImageData(d, 0, 0); AF.paint = { hex, c }; return c;
+  g.putImageData(d, 0, 0); AF.paint = { hex, kind, c }; return c;
 }
 
 /* image de l'agent, un peu plus contrastée (en noir et blanc pour une défaite) ; on garde les trois dernières */
@@ -108,49 +109,60 @@ function afName(g, name) {
 }
 /* cadrage d'un agent : réglage de base + ce que l'utilisateur a changé (dx, dy en pixels, z en %) */
 function afFrame(P) {
-  const f = AF_FACE[normName(P.agent)] || [1024, 340], u = (P.frames && P.frames[normName(P.agent)]) || {};
-  return { hx: f[0], hy: f[1], x: (f[2] || AF_POS[0]) + num(u.dx), y: (f[3] || AF_POS[1]) + AF_UP[0] + num(u.dy), k: (f[4] || AF_POS[2]) * AF_UP[1] * (num(u.z) || 100) / 100, flip: !!u.flip };
+  const f = AF_FACE[normName(P.agent)] || [1024, 340], u = (P.frames && P.frames[normName(P.agent)]) || {}, [ox, oy, z] = AF_PLACE[P.kind] || AF_PLACE.match;
+  return { hx: f[0], hy: f[1], x: (f[2] || AF_POS[0]) + ox + num(u.dx), y: (f[3] || AF_POS[1]) + AF_UP[0] + oy + num(u.dy), k: (f[4] || AF_POS[2]) * AF_UP[1] * z * (num(u.z) || 100) / 100, flip: !!u.flip };
 }
 
-/* grand score en blanc, encre usée comme les lettres ; le tiret est tracé à mi-hauteur (celui de la police tombe trop bas) */
-function afScore(g, a, b, x, y, w, h) {
-  const c = afCv(w, h), q = c.getContext('2d'), [ta, tb] = [String(a), String(b)]; q.font = '400 100px Anton'; q.textBaseline = 'alphabetic'; q.fillStyle = '#fff';
+/* grand score, encre usée comme les lettres, posé à gauche, au centre ou à droite du cadre (al = 0, .5, 1) ; le tiret est tracé à mi-hauteur (celui de la police tombe trop bas) */
+function afScore(g, a, b, { x, y, w, h, al = 1, col = '#fff', shadow }) {
+  const c = afCv(w, h), q = c.getContext('2d'), [ta, tb] = [String(a), String(b)]; q.font = '400 100px Anton'; q.textBaseline = 'alphabetic'; q.fillStyle = col;
   const box = t => { const m = q.measureText(t); return [m.actualBoundingBoxLeft, m.actualBoundingBoxRight + m.actualBoundingBoxLeft, m.actualBoundingBoxAscent]; };
-  const [la, wa, up] = box(ta), [lb, wb] = box(tb), gap = 5, dash = 25, s = Math.min(w / (wa + wb + gap * 2 + dash), h / up) * .985, x0 = w / s - (wa + wb + gap * 2 + dash) - .5;
+  const [la, wa, up] = box(ta), [lb, wb] = box(tb), gap = 5, dash = 25, s = Math.min(w / (wa + wb + gap * 2 + dash), h / up) * .985, x0 = (w / s - (wa + wb + gap * 2 + dash)) * al;
   q.setTransform(s, 0, 0, s, 0, h - 1);
   q.fillText(ta, x0 + la, 0); q.fillRect(x0 + wa + gap, -up * .5 - 7, dash, 14); q.fillText(tb, x0 + wa + gap * 2 + dash + lb, 0);
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.setTransform(-1, 0, 0, -1, w, h); q.drawImage(AF.wear, 0, 0, w, h);
-  g.save(); g.shadowColor = 'rgba(6,8,20,.75)'; g.shadowBlur = 28; g.shadowOffsetY = 9; g.drawImage(c, x, y); g.restore();
+  g.save(); if (shadow) { g.shadowColor = shadow; g.shadowBlur = 28; g.shadowOffsetY = 9; } g.drawImage(c, x, y); g.restore();
 }
+
+/* logo (ou nom) centré en x, y dans un cadre w × h, penché de a degrés ; nk = taille du nom quand il n'y a pas de logo */
+function afTeam(g, im, name, [x, y, a, w, h, nk = 1.1]) {
+  g.save(); g.translate(x, y); g.rotate(a * Math.PI / 180);
+  if (im) { const k = Math.min(w / im.width, h / im.height); g.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); }
+  else { g.scale(nk, nk); afName(g, String(name || '?').trim().toUpperCase() || '?'); }
+  g.restore();
+}
+/* déchirure de DEFEAT : elle descend vers la droite et coupe l'agent en deux */
+const AF_CUT = x => 1130 + (x - 540) * Math.tan(7 * Math.PI / 180);
 
 /* dessine l'affiche dans un canvas ; renvoie ce qui n'a pas pu être chargé */
 async function afDraw(canvas, P, alive) {
-  const kind = AF_KINDS[P.kind] ? P.kind : 'match', [, bg, top] = AF_KINDS[kind], lost = kind === 'defeat';
-  await afLoad(); const [fond, haut] = await Promise.all([afLayer('fond-' + bg), afLayer('haut-' + top)]);
+  const kind = AF_KINDS[P.kind] ? P.kind : 'match', lost = kind === 'defeat', won = kind === 'victory';
+  await afLoad(); const [fond, carte, haut] = await Promise.all(['fond-', 'peinture-', 'haut-'].map(n => afLayer(n + kind)));
   const miss = [], grab = (pr, what) => pr.catch(() => { miss.push(what); return null; });
   const [agent, la, lb] = await Promise.all([grab(afAgent(P.agent, lost), 'agent'), grab(afLogo(P.a.logo), 'logo 1'), grab(afLogo(P.b.logo), 'logo 2')]);
   if (!agent && !miss.includes('agent')) miss.push('agent');
   if (alive && !alive()) return null;
   canvas.width = AF_W; canvas.height = AF_H;
-  const g = canvas.getContext('2d'); g.imageSmoothingQuality = 'high';
+  const g = canvas.getContext('2d'), f = afFrame({ ...P, kind }); g.imageSmoothingQuality = 'high';
+  const paint = () => { g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color, kind, carte), 0, 0); g.restore(); };
+  const hero = (dx = 0, dy = 0) => { if (!agent) return; g.save(); g.shadowColor = 'rgba(6,10,30,.55)'; g.shadowBlur = 36; g.shadowOffsetX = 7; g.shadowOffsetY = 18; g.translate(f.x + dx, f.y + dy); g.scale(f.flip ? -f.k : f.k, f.k); g.drawImage(agent, -f.hx, -f.hy); g.restore(); };
+  const half = (y, dx, dy) => { g.save(); g.beginPath(); g.moveTo(0, AF_CUT(0)); g.lineTo(AF_W, AF_CUT(AF_W)); g.lineTo(AF_W, y); g.lineTo(0, y); g.closePath(); g.clip(); hero(dx, dy); g.restore(); };
   g.drawImage(fond, 0, 0);
-  g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color), 0, 0); g.restore();
-  if (agent) {
-    const f = afFrame(P);
-    g.save(); g.shadowColor = 'rgba(6,10,30,.55)'; g.shadowBlur = 36; g.shadowOffsetX = 7; g.shadowOffsetY = 18;
-    g.translate(f.x, f.y); g.scale(f.flip ? -f.k : f.k, f.k); g.drawImage(agent, -f.hx, -f.hy); g.restore();
-  }
+  if (lost) { paint(); half(0, 0, 0); half(AF_H, 130, 60); } else { paint(); hero(); }
   g.drawImage(haut, 0, 0);
-  [[la, P.a.name, 140, 1498, -6, 130, 148], [lb, P.b.name, 432, 1504, 4, 138, 156]].forEach(([im, name, x, y, a, w, h]) => {
-    g.save(); g.translate(x, y); g.rotate(a * Math.PI / 180);
-    if (im) { const k = Math.min(w / im.width, h / im.height); g.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); }
-    else { g.scale(1.1, 1.1); afName(g, String(name || '?').trim().toUpperCase() || '?'); }
-    g.restore();
-  });
-  if (kind !== 'match') afScore(g, num(P.sa), num(P.sb), 552, 1118, 480, 366);
-  const F = "700 $px 'Saira Semi Condensed'"; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = '#fff'; afFit(g, kind === 'match' ? afDate(P) : String(P.maps || ''), F, 60, 56, 1690, 968, 30);
-  g.fillStyle = '#c9cdd6'; afFit(g, String(P.info || ''), F, 40, 56, 1746, 968, 24);
+
+  const F = "700 $px 'Saira Semi Condensed'", main = kind === 'match' ? afDate(P) : String(P.maps || ''), sub = String(P.info || ''), sc = [num(P.sa), num(P.sb)];
+  if (won) {
+    afTeam(g, la, P.a.name, [176, 1510, 0, 200, 190, 1.45]); afTeam(g, lb, P.b.name, [916, 1500, 0, 156, 148, 1.1]);
+    afScore(g, ...sc, { x: 316, y: 1396, w: 470, h: 204, al: .5, col: '#0b0d12' });
+  } else {
+    const L = lost ? [[762, 1540, -5, 118, 134, 1], [956, 1546, 5, 118, 134, 1]] : [[140, 1498, -6, 130, 148], [432, 1504, 4, 138, 156]];
+    afTeam(g, la, P.a.name, L[0]); afTeam(g, lb, P.b.name, L[1]);
+    if (lost) afScore(g, ...sc, { x: 56, y: 1414, w: 560, h: 200, al: 0, shadow: 'rgba(6,8,14,.95)' });
+  }
+  g.textAlign = won ? 'center' : 'left'; g.textBaseline = 'alphabetic'; const tx = won ? 540 : 56, ty = won ? 1682 : 1690;
+  g.fillStyle = won ? '#0b0d12' : '#fff'; afFit(g, main, F, won ? 54 : 60, tx, ty, 968, 30);
+  g.fillStyle = won ? '#3c4049' : '#c9cdd6'; afFit(g, sub, F, 40, tx, ty + 56, 968, 24);
   g.save(); g.globalAlpha = .12; g.globalCompositeOperation = 'overlay'; g.drawImage(AF.grain, 0, 0); g.restore();
   return miss;
 }
@@ -184,5 +196,5 @@ function afClean(o) {
 /* « match-day-vitality-g2.png » */
 function afFile(P) {
   const s = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return [s(AF_KINDS[P.kind][0]), s(P.a.name), s(P.b.name), P.kind === 'match' ? P.date : ''].filter(Boolean).join('-') + '.png';
+  return [s(AF_KINDS[P.kind]), s(P.a.name), s(P.b.name), P.kind === 'match' ? P.date : ''].filter(Boolean).join('-') + '.png';
 }

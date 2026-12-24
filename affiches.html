@@ -174,7 +174,7 @@ async function takeLogo(k, file) {
 }
 const names = () => { $('#la').textContent = A.a.name || 'Équipe 1'; $('#lb').textContent = A.b.name || 'Équipe 2'; };
 function fill() {
-  $('#kind').innerHTML = Object.keys(AF_KINDS).map(k => `<button data-kind="${k}" class="${k === A.kind ? 'on' : ''}" aria-pressed="${k === A.kind}">${AF_KINDS[k][0]}</button>`).join('');
+  $('#kind').innerHTML = Object.keys(AF_KINDS).map(k => `<button data-kind="${k}" class="${k === A.kind ? 'on' : ''}" aria-pressed="${k === A.kind}">${AF_KINDS[k]}</button>`).join('');
   $$('[data-if]').forEach(e => { e.hidden = (e.dataset.if === 'match') !== (A.kind === 'match'); });
   $$('[data-n]').forEach(i => { i.value = A[i.dataset.n]; }); names();
   $$('[data-k]').forEach(i => { i.value = A[i.dataset.k]; });

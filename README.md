@@ -29,7 +29,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `affiches.html` | Les affiches pour les réseaux : jour de match, victoire, défaite |
 | `site.css` | Le style de l'accueil, de la régie et des affiches (l'overlay a le sien) |
 | `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, score, textes) |
-| `assets/affiche/` | Les calques fixes des affiches (papier et grand mot, peinture, papier noir) |
+| `assets/affiche/` | Les calques fixes de chaque affiche : `fond-` (derrière l'agent), `peinture-`, `haut-` (devant) |
 | `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
@@ -38,7 +38,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 
 ## Les affiches
 
-`affiches.html` crée trois images à publier, en 1080×1920 (story, Reels, TikTok, Shorts) : **Match day**, **Victory** et **Defeat**. Les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
+`affiches.html` crée trois images à publier, en 1080×1920 (story, Reels, TikTok, Shorts) : **Match day** (papier clair, le mot derrière l'agent), **Victory** (la peinture envahit tout, le mot monte devant l'agent) et **Defeat** (affiche noire déchirée en deux, le mot dans la déchirure). Les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
 
 - **Match** : les deux équipes, leurs logos et le tournoi, puis la date et l'heure (Match day) ou le score et le détail des maps (Victory, Defeat). « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Pour un résultat, l'équipe 1 est celle dont on parle : la gagnante pour Victory, la perdante pour Defeat. Dans un BO1, le score est celui de la map.
 - Dans la régie, « Faire l'affiche de ce match » (Préparer › Match suivant) et « Faire l'affiche du résultat » (Match › Série) ouvrent la page déjà remplie.
