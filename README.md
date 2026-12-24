@@ -33,7 +33,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
 | `matiere.js`, `matiere.css` | Le style Papier de l'overlay : posé sur les écrans après leur montage, sans toucher aux animations |
-| `fluide.js` | La peinture liquide (WebGL 2) : une seule matière pour le volet, le fond qui passe d'un écran à l'autre, les touches derrière les logos, les traits et l'overlay de jeu. Sans carte graphique, elle est calculée en plus petit (`?hq` garde la pleine qualité) ; sans WebGL 2, les images de `assets/matiere/` prennent le relais |
+| `fluide.js` | La peinture liquide (WebGL 2) : le volet, le fond qui passe d'un écran à l'autre et la touche derrière l'agent du MVP. Croix, logos, barres et marques d'équipe restent des aplats nets. Sans carte graphique, elle est calculée en plus petit (`?hq` garde la pleine qualité) ; sans WebGL 2, les images de `assets/matiere/` prennent le relais |
 | `assets/matiere/` | Les textures de ce style : papiers et `peinture-` (en gris, la couleur est posée par le code) |
 | `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py peinture` (Pillow, numpy, scipy) |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1, qrcode-generator 1.4.4 et la police Anton (licence OFL), copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |

@@ -129,23 +129,12 @@ void main(){
     }
     return B;
   }
-  /* trait : la peinture part du bord gauche, sa tête avance puis s'effile */
-  function trait(len, h, seed, k) {
-    const e = out(k), x = len * (.80 + .06 * h1(2, seed)) * e, y = h / 2, w = (h1(3, seed) - .5) * h * .22, B = [[-h * .3, y, x * .62, y + w * .4, h * .46, h * .36]]; if (k <= 0) return [];
-    B.push([x * .5, y + w * .3, x, y + w, h * .34, h * (.10 + .24 * (1 - e) + .04)]);
-    B.push([x * .3, y - h * .26, x * .74, y - h * .30, h * .15 * e, h * .07 * e]); B.push([x * .25, y + h * .27, x * .60, y + h * .31, h * .14 * e, h * .06 * e]);
-    const f = out((k - .3) * 1.4); if (f > 0) B.push([x + h * .28 * f, y + w * 1.3, x + h * .36 * f, y + w * 1.3, h * .07 * f, h * .05 * f]);
-    return B;
-  }
-  /* barre : pleine et régulière, juste vivante sur ses bords */
-  const barre = (len, h, k) => { const x = Math.max(h * .5, len - h * .55) * out(k); return k <= 0 ? [] : [[-h, h / 2, x, h / 2, h * .40, h * .34], [x * .2, h * .42, x * .7, h * .40, h * .42, h * .3]]; };
-  /* dessine dans g un rectangle w × h de peinture dont le coin est en (x, y) ; dir -1 : miroir */
+  /* dessine dans g un rectangle w × h de peinture dont le coin est en (x, y) */
   function put(g, x, y, w, h, B, o) {
     if (!B.length) return; const px = Math.min(RES * (o.px || 1) * (low() < 1 ? .6 : 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
-    g.save(); g.translate(x, y); if (o.dir < 0) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, c.height - H, W, H, 0, 0, w, h); g.restore();
+    g.save(); g.translate(x, y); g.drawImage(c, 0, c.height - H, W, H, 0, 0, w, h); g.restore();
   }
   const burst = (g, hex, cx, cy, w, h, seed, k, t, p = h * .12) => put(g, cx - w / 2 - p, cy - h / 2 - p, w + p * 2, h + p * 2, splash(w, h, seed, k).map(b => [b[0] + p, b[1] + p, b[2] + p, b[3] + p, b[4], b[5]]), { hex, sd: seed, t: t || seed, z: Math.max(.9, Math.min(2.6, 620 / h)), ve: .045, wb: 36 });
-  const stroke = (g, hex, x, y, len, h, dir, seed, k, o) => { const m = h * .35, H = h + m * 2, w = len * 1.12; put(g, dir > 0 ? x : x - w, y - H / 2, w, H, (o && o.bar ? barre(len, h, k) : trait(len, h, seed, k)).map(b => [b[0], b[1] + m, b[2], b[3] + m, b[4], b[5]]), Object.assign({ hex, sd: seed, t: seed, dir, z: Math.max(1.4, Math.min(3.6, 250 / h)), ve: 0 }, o)); };
 
   /* ---------- nappe : la peinture du fond ----------
      Un seul calque, vivant, qui passe d'un écran à l'autre : elle déferle, se retire et reprend sa place. */
@@ -243,5 +232,5 @@ void main(){
     return V;
   }
 
-  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, stroke, splash, trait, NAP, volet, get ok() { return ok === true; } };
+  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, splash, NAP, volet, get ok() { return ok === true; } };
 })();

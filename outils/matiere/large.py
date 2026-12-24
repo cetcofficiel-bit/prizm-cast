@@ -29,8 +29,4 @@ im8=lambda o:[Image.fromarray(np.clip(z,0,255).astype(np.uint8)) for z in o]
 def peinture():
     o=cartes('peinture-match'); save3(im8([z[:,430:1690] for z in o]),'peinture-large')
     b=[z[:,520:1620].copy() for z in o]; b=[np.array(Image.fromarray(z).resize((900,700),Image.LANCZOS)) for z in b]; save3(im8(rogne(b,5,26,16,'tblr')),'peinture-tache')
-    p=np.array(Image.open(A+'peinture-match.webp').convert('L')).astype(np.float32); p=[p[:,i*1080:(i+1)*1080] for i in range(3)]
-    R=[np.array(Image.fromarray(z).rotate(-26,Image.BICUBIC,fillcolor=(170 if i==0 else 0)))[900:1090,60:1020] for i,z in enumerate(p)]; R[2]=np.maximum(R[2],255*(np.ones_like(R[2]))); R=[np.array(Image.fromarray(z).resize((1000,100),Image.LANCZOS)) for z in R]; 
-    h,w=R[2].shape; r=np.random.default_rng(4); n=lambda s:gaussian_filter(r.standard_normal(h),s,mode='wrap')*np.sqrt(s)*1.9; lang=np.clip(74+44*n(7)+26*n(2.6)+8*n(1),6,170)   # langues de peinture au bout du trait
-    xx=np.mgrid[0:h,0:w][1]; lo=np.array(lang)[:,None]; d=(w-lo-xx)*.55; R=rogne(R,9,9,5,'tbl'); R[2]=R[2]*np.clip(d+.5,0,1); R[1]=np.maximum(R[1],np.clip(1-np.abs(d-4)/2.4,0,1)*120*(np.gradient(lang)>0)[:,None]); save3(im8(R),'peinture-trait')
 if __name__=='__main__': globals()[sys.argv[1]]()

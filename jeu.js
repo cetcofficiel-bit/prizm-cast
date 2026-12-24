@@ -13,32 +13,18 @@ const HUD = (() => {
   const other = k => k === 'A' ? 'B' : 'A';
   const onDark = hex => { const [r, g, b] = hexRgb(hex); return (.2126 * r + .7152 * g + .0722 * b) < 165; };
 
-  /* ---------- matière : papier, déchirures, peinture ---------- */
-  const X = { light: null, dark: null, relief: null, wear: '', paint: {}, faces: {} };
-  const { mk, hash, vn, tear } = MAT, wet = () => FLU.init();   // peinture liquide (fluide.js) ; sinon, les images
+  /* ---------- matière : papier déchiré et aplats de couleur ---------- */
+  const X = { light: null, dark: null, wear: '', faces: {} };
+  const { mk, hash, tear, teinte } = MAT;
   function load() {
     if (ready) return ready;
     const im = n => loadImg(`assets/affiche/${n}.webp`);
-    return ready = Promise.all([im('fond-match'), im('fond-defeat'), im('peinture-match'), im('usure')]).then(([l, d, p, u]) => {
+    return ready = Promise.all([im('fond-match'), im('fond-defeat'), im('usure')]).then(([l, d, u]) => {
       const half = (i, y) => { const c = mk(540, 560); c.getContext('2d').drawImage(i, 0, y, 1080, 1120, 0, 0, 540, 560); return c; };
       X.light = half(l, 800); X.dark = half(d, 700);
-      const r = mk(1620, 960), g = r.getContext('2d', { willReadFrequently: true }); g.drawImage(p, 0, 0, 1620, 960); X.relief = g.getImageData(0, 0, 1620, 960).data; r.width = 0;
       const w = mk(700, 420), wg = w.getContext('2d'); wg.drawImage(u, 0, 0); const wd = wg.getImageData(0, 0, 700, 420);
       for (let i = 0; i < wd.data.length; i += 4) wd.data[i + 3] = wd.data[i]; wg.putImageData(wd, 0, 0); X.wear = w; X.wearUrl = w.toDataURL();
     });
-  }
-  /* bande de peinture à la couleur voulue, redressée à l'horizontale (relief | reflet | masse dans la carte) */
-  function paintOf(hex) {
-    if (X.paint[hex]) return X.paint[hex];
-    const C = hexRgb(hex), c = mk(540, 960), g = c.getContext('2d'), d = g.createImageData(540, 960), p = d.data, s = X.relief;
-    for (let y = 0, i = 0; y < 960; y++) for (let x = 0; x < 540; x++, i += 4) {
-      const j = (y * 1620 + x) * 4, m = s[j + 4320]; if (m < 6) continue;
-      const k = Math.pow(s[j] / 170, 1.9) * .96, sp = Math.max(0, s[j + 2160] - 4) / 251 * .85;
-      for (let n = 0; n < 3; n++) { const z = Math.min(255, C[n] * k); p[i + n] = z + (255 - z) * sp; } p[i + 3] = m;
-    }
-    g.putImageData(d, 0, 0);
-    const o = mk(620, 520), og = o.getContext('2d'); og.translate(310, 260); og.rotate(.3); og.drawImage(c, -270, -560); c.width = 0;
-    return X.paint[hex] = o;
   }
   function sheet(g, P, tone, seed, amp, rim, over) {
     const t = tear(P, seed, amp, rim), ox = -hash(seed, 91) * 90, oy = -hash(seed, 92) * 300;
@@ -48,16 +34,10 @@ const HUD = (() => {
     if (over) over(g); g.restore();
     g.save(); g.clip(t.o); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.stroke(t.i); g.restore(); return t;
   }
-  /* peinture liquide qui entre par le bord gauche ; y1 : hauteur couverte */
-  function liquide(z, hex, x, y1, len, seed) {
-    z.save(); z.beginPath(); z.rect(0, -40, 9999, y1 + 40); z.clip(); FLU.stroke(z, onDark(hex) ? '#' + hexRgb(hex).map(v => Math.round(v * .86).toString(16).padStart(2, '0')).join('') : hex, x - 40, y1 / 2, len + 40, y1 * 1.3, 1, seed, 1); z.restore();
-  }
-  /* coulée de peinture : bord droit en langues irrégulières (long = longueur des langues) */
-  function splash(x0, y0, x1, y1, long, seed) {
-    const p = new Path2D(); p.moveTo(x0, y0);
-    for (let y = y0; y <= y1; y += 1) { const u = y + 3 * vn(y * .11, seed + 5), a = vn(u * .1, seed), b = vn(u * .27, seed + 1), c = vn(u * .7, seed + 2);
-      const e = Math.min(1, (y - y0) / 9, (y1 - y) / 9); p.lineTo(x1 - long * .5 * (1 - e) + long * (1.9 * Math.pow(a, 1.7) - .75) + long * .75 * Math.pow(b, 2) + long * .1 * c + (y1 - y) * .16, y); }
-    p.lineTo(x0, y1); p.closePath(); return p;
+  /* aplat à la couleur de l'équipe, au bord incliné comme le logo ; un peu assombri sous le texte blanc */
+  function aplat(z, hex, len, h) {
+    z.fillStyle = onDark(hex) ? '#' + hexRgb(hex).map(v => Math.round(v * .84).toString(16).padStart(2, '0')).join('') : hex;
+    z.beginPath(); z.moveTo(0, -40); z.lineTo(len + (h + 40) * .36, -40); z.lineTo(len, h); z.lineTo(0, h); z.fill();
   }
   const flip = (c, r) => { if (!r) return c; const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; };
   const put = (box, c, cls) => { c.className = cls || ''; box.appendChild(c); return c; };
@@ -74,16 +54,11 @@ const HUD = (() => {
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
       ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 65}px"></div>`).join('')}</div>`).join('')}`;
-    // barre : papier noir, puis la peinture de chaque équipe
+    // barre : papier noir, puis la couleur de chaque équipe
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
     [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
-      if (wet()) { liquide(z, col(k), 12, 88, 400, 7 + i); g.drawImage(flip(c, i), i ? 730 : 0, 0); return; }
-      z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 430, 100);   // couche pleine sous le nom
-      z.drawImage(paintOf(col(k)), i ? -46 : -30, i ? -232 : -238, 540, 400);
-      if (onDark(col(k))) { const sh = z.createLinearGradient(0, 30, 0, 88); sh.addColorStop(0, 'rgba(6,8,14,0)'); sh.addColorStop(1, 'rgba(6,8,14,.34)'); z.globalCompositeOperation = 'source-atop'; z.fillStyle = sh; z.fillRect(0, 0, 430, 120); z.fillStyle = '#000'; }
-      z.globalCompositeOperation = 'destination-in'; const t = tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .7, 2); z.fill(t.o);
-      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 7; g.shadowOffsetY = 3; g.drawImage(flip(c, i), i ? 730 : 0, 0); g.restore(); });
+      aplat(z, col(k), 318, 96); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .4, 2).o); g.drawImage(flip(c, i), i ? 730 : 0, 0); });
     q('.jx-top').prepend(bar);
     const cr = mk(190, 46); sheet(cr.getContext('2d'), [[8, 4], [182, 3], [178, 41], [11, 42]], 'dark', 61, .25, 4); q('.jx-car').prepend(cr);
     $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(88, 88); sheet(c.getContext('2d'), [[7, 6], [80, 5], [82, 80], [6, 82]], 'light', 70 + i, .3, 4); b.prepend(c); });
@@ -110,39 +85,32 @@ const HUD = (() => {
       g.drawImage(src, 0, 0); g.clearRect(0, 61, 104, 3); return a;
     }));
   }
-  function cross(seed) {   // visage barré au pinceau
-    const c = mk(104, 70), g = c.getContext('2d'); g.fillStyle = '#ff3b48';
-    [[[24, 12], [82, 58]], [[80, 13], [27, 57]]].forEach(([a, b], n) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, up = [], dn = [];
-      for (let t = 0; t <= l; t += 2) { const w = 2.5 + 3.4 * vn(t * .06, seed + n) * (1 - t / l * .5) + (vn(t * .5, seed + 5) - .5) * 1.5, x = a[0] + (b[0] - a[0]) * t / l, y = a[1] + (b[1] - a[1]) * t / l; up.push([x + nx * w, y + ny * w]); dn.unshift([x - nx * w, y - ny * w]); }
-      g.beginPath(); [...up, ...dn].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); });
-    return c;
+  function cross() {   // visage barré
+    const c = mk(104, 70), g = c.getContext('2d'); g.strokeStyle = '#ff3b48'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(28, 11); g.lineTo(78, 59); g.moveTo(78, 11); g.lineTo(28, 59); g.stroke(); return c;
   }
   function card(box, p) {
     const r = !!box.closest('.jx-col.r'), k = box.dataset.p[0], n = +box.dataset.p[1], seed = 100 + n * 11 + (r ? 60 : 0);
     box.innerHTML = '';
     ['dark', 'light'].forEach(tone => { const c = mk(300, 72), w = tone === 'light' ? 292 : 262; sheet(c.getContext('2d'), [[-30, 7], [w, 6], [w - 10, 63], [-30, 64]], tone, seed, .22, 4); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
     const pt = mk(150, 72), z = pt.getContext('2d');
-    if (wet()) { z.translate(0, 8); liquide(z, teamOf(S, k).color, 0, 54, 104 + hash(seed, 3) * 16, seed); }
-    else { z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 400, 240, 0, 2, 150, 66);
-    z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 9, 84, 62, 16, seed)); }
+    z.translate(0, 9); z.beginPath(); z.rect(0, 0, 150, 53); z.clip(); aplat(z, teamOf(S, k).color, 84, 53);
     put(box, flip(pt, r), 'pt');
     const slot = put(box, mk(104, 64), 'ag');
     agentCut(p.agent).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
-    put(box, flip(cross(seed), r), 'xx');
+    put(box, cross(), 'xx');
     box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="pn">${esc(p.name || p.agent)}</div><div class="pa">${p.name ? esc(p.agent) : ''}<b>Ult</b></div></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
     fit(box.querySelector('.pn'), 116, 22, 15);
   }
 
-  /* ---------- grand papier d'événement : une bande déchirée collée sur de la peinture ---------- */
+  /* ---------- grand papier d'événement : une bande déchirée collée sur un papier de couleur ---------- */
   function eventArt(ev) {
     const t = ev.team && teamOf(S, ev.team), thin = ev.kind === 'match' || ev.kind === 'map';
     const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1 vs ${ev.n}`, ev.name || ''] }[ev.kind];
     const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
     g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
     const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
-    if (!thin && wet()) FLU.burst(g, ev.kind === 'spike' ? RED : t.color, 350, cy, (w + 60) * 1.24, 184, 11, 1);
-    else if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 50, -10, w + 100, 130);
-      pz.globalCompositeOperation = 'destination-in'; const mm = mk(700, 170), mz = mm.getContext('2d'); mz.fill(splash(350, 8, x0 + w + 4, 92, 30, 31)); mz.save(); mz.translate(700, 0); mz.scale(-1, 1); mz.fill(splash(340, 8, 350 + w / 2 + 4, 92, 30, 47)); mz.restore(); pz.drawImage(mm, 0, 0); g.drawImage(pc, 0, 0); g.restore(); }
+    if (!thin) sheet(g, [[x0 - 14, y0 + 14], [x0 + w + 6, y0 + 8], [x0 + w + 12, y0 + h + 12], [x0 - 4, y0 + h + 15]], 'light', 90 + B.length, .4, 5, teinte(ev.kind === 'spike' ? RED : t.color));
     sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, .35, 5);
     const m = mk(700, 170), z = m.getContext('2d'); z.fillStyle = INK; z.textBaseline = 'middle'; z.font = `400 ${fs}px Anton`; z.fillText(B, 350 - (bw + sw) / 2, cy + 2);
     if (!thin) { g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, sub ? -60 : 0, sub ? -10 : -120, 760, 456); z.globalCompositeOperation = 'source-over'; }
