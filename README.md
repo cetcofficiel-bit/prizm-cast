@@ -178,7 +178,7 @@ Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant su
 | Score, chrono, spike posé, porteur du spike | Numéro du round, round gagné, balle de map ou de match |
 | Agents, vie, éliminés, ultimes prêts, joueur observé | Nom des joueurs (d'après les agents des compos), 1 contre plusieurs |
 | Joueur observé (bas de l'écran) | Vie exacte, argent, charges des compétences, points d'ultime |
-| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et ultime des dix joueurs |
+| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et points d'ultime (4/8) des dix joueurs |
 | Barre rouge (attaque) ou verte (défense) | Côté de chaque équipe, même après la mi-temps |
 
 La régie se remplit aussi : score de la map, mi-temps, pistols, première équipe en attaque, et passage à la map suivante quand une nouvelle partie commence. Tout reste modifiable à la main. Elle doit être ouverte quelque part (téléphone ou PC) pour enregistrer le score.
@@ -188,6 +188,7 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 - Mets les **agents** dans les compositions avant la map : c'est comme ça que l'overlay retrouve les noms et place les équipes. Sans eux, il affiche le nom des agents. Équipes dans le mauvais sens : « Inverser les équipes ».
 - Valorant en 16:9 (1920×1080 conseillé), avec l'affichage d'observateur d'origine visible. Ne mets rien par-dessus la barre du haut dans le jeu ; dans OBS, tu peux.
 - **Argent et armes des dix joueurs** : Valorant ne les montre que dans le tableau. Pendant la phase d'achat, l'observateur appuie un instant sur **Tab** : l'overlay recouvre le tableau par un panneau « Phase d'achat », puis garde ces infos dans les cartes jusqu'à la fin du round.
+- **Ultimes** : un rond à côté du portrait, un segment par point, tout jaune quand il est prêt. Tab les donne pour les dix joueurs ; entre deux Tab, seul le joueur observé est mis à jour.
 - **Compétences** : lues sur le joueur observé, puis retenues. Passe d'un joueur à l'autre pendant l'achat pour les avoir toutes.
 - **Alt+Tab, menu, OBS qui perd le jeu** : l'overlay garde la dernière image, 2 minutes au plus. Il part tout de suite si tu lances un écran, et 5 secondes après la fin d'une map.
 - Le mot de passe d'OBS reste sur ton PC : dans ce navigateur, dans le fichier OBS et dans l'adresse de la source. Il n'est jamais envoyé dans la salle. Ne partage pas le fichier ni cette adresse.

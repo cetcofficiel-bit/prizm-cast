@@ -11,6 +11,7 @@ const GARDE = 120000, FIN = 5000;   // sans la barre, l'overlay garde la derniè
 function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
   const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, round: 1, live: false, pist: [null, null], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, ...vide() })) };
+  const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
   const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite */
   const again = (k, v, n) => { const r = run[k]; if (r && r.v === v) r.n++; else run[k] = { v, n: 1 }; return run[k].n >= n; };
@@ -69,13 +70,15 @@ function Suivi() {
     const bar = R.slots.some(x => x.ok || x.bar >= 20);
     if (bar) R.slots.forEach((r, i) => {
       const t = T.slots[i];
-      if (r.agent && r.agent !== t.agent) { if (again('ag' + i, r.agent, r.sim > .78 ? 3 : 15)) t.agent = r.agent; }   // portrait noyé dans le décor : on attend 3 s de lectures d'accord else if (r.agent === t.agent) run['ag' + i] = null;
+      if (r.agent && r.agent !== t.agent) { if (again('ag' + i, r.agent, r.sim > .78 ? 3 : 15)) t.agent = r.agent; } else run['ag' + i] = null;   // portrait noyé dans le décor : on attend 3 s de lectures d'accord
       if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.alive ? 3 : 2)) { t.alive = r.alive; t.hp = t.alive ? r.hp : 0; } } else run['al' + i] = null;
       // vie : valeur du milieu sur les trois dernières lectures ; rien si la barre se confond avec le décor
       const L = bars[i]; if (!r.alive) L.length = 0; else if (r.hp !== null) { L.push(r.hp); if (L.length > 3) L.shift(); }
       if (t.alive && L.length === 3) { const h = L.slice().sort((a, b) => a - b)[1]; if (Math.abs(h - t.hp) >= .03 || h === 1) t.hp = h; }
       t.soin = r.alive && r.col === 'vert';
-      if (r.ok && r.ult !== t.ult) { if (again('ul' + i, r.ult, 4)) t.ult = r.ult; } else run['ul' + i] = null;
+      if (!r.ult && r.ok) { if (t.faux && again('fx' + i, 1, 4)) t.faux = false; } else run['fx' + i] = null;
+      if (r.ok && !t.faux && r.ult !== t.ult) { if (again('ul' + i, r.ult, r.ult ? 8 : 4)) { t.ult = r.ult; const m = tot[t.agent]; t.pts = m ? [t.ult ? m : 0, m] : null; } }   // prêt : plein ; utilisé : zéro
+      else run['ul' + i] = null;
     });
     const on = R.slots.findIndex(x => x.on), sp = R.slots.findIndex(x => x.spike);
     if (on >= 0) { onAt = now; T.slots.forEach((t, i) => t.on = i === on); } else if (now - onAt > 1500) T.slots.forEach(t => t.on = false);
@@ -85,7 +88,8 @@ function Suivi() {
       if (bas.hp !== null && t.alive) { t.hp = bas.hp / 100; bars[on].length = 0; }
       if (bas.cr !== null && again('cr' + on, bas.cr, 2)) t.cr = bas.cr;
       if (bas.ab && again('ab' + on, bas.ab.join(), 2)) t.ab = bas.ab;
-      if (bas.ult !== null && again('up' + on, Math.round(bas.ult * 20), 2)) { const m = t.pts ? t.pts[1] : 0; t.pts = m ? [Math.round(bas.ult * m), m] : [bas.ult, 0]; }   // sans le tableau, on ne connaît que la part remplie
+      // points d'ultime : on n'en perd qu'en l'utilisant, une baisse doit donc durer 2 s
+      if (bas.ult && t.agent && !t.ult && (!tot[t.agent] || tot[t.agent] === bas.ult[1])) { if (again('up' + on, bas.ult.join(), !t.pts || bas.ult[0] >= t.pts[0] ? 3 : 10)) { t.pts = bas.ult.slice(); tot[t.agent] = bas.ult[1]; } }
     }
     wasOn = on;
     // tableau ouvert (Tab) : chaque ligne est rangée d'après son agent
@@ -96,7 +100,10 @@ function Suivi() {
         // les agents que la barre n'a pas encore reconnus : le portrait le plus proche, puis le dernier par élimination
         rows.forEach((r, i) => { if (at[i] >= 0 || !r.agent) return; const j = free.findIndex(k => !T.slots[k].agent && R.slots[k].near === r.agent); if (j >= 0) at[i] = free.splice(j, 1)[0]; });
         if (free.length === 1 && at.filter(k => k < 0).length === 1) at[at.indexOf(-1)] = free[0];
-        rows.forEach((r, i) => { const t = T.slots[at[i]]; if (!t) return; if (!t.agent && r.agent) t.agent = r.agent; if (r.cr !== null) t.cr = r.cr; if (r.arme) t.arme = r.arme; if (r.arme || r.sh) t.sh = r.sh; if (r.ult) t.pts = r.ult; });
+        rows.forEach((r, i) => { const t = T.slots[at[i]]; if (!t) return; if (!t.agent && r.agent) t.agent = r.agent; if (r.cr !== null) t.cr = r.cr; if (r.arme) t.arme = r.arme; if (r.arme || r.sh) t.sh = r.sh; if (!r.ult) { if (t.faux) { t.faux = false; run['ul' + at[i]] = null; } return; }
+          // un chiffre dans le tableau : l'ultime n'est pas prêt, même si un décor jaune derrière le portrait l'a fait croire
+          if (r.ult[0] < r.ult[1] && (t.ult || R.slots[at[i]].ult)) { t.ult = false; t.faux = true; }
+          t.pts = r.ult; if (t.agent) tot[t.agent] = r.ult[1]; });
       });
     }
     if (T.achat && T.slots.some(t => !t.alive || t.hp < .9)) T.achat = false;   // overlay lancé en plein round
@@ -179,7 +186,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=570879ff'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=34372e0c'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

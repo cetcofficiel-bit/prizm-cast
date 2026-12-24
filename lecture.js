@@ -137,8 +137,29 @@ const Lecture = (() => {
     return b[1] > .43 && b[1] - two > .07 && b[0] <= 9000 ? b : [null, b[1]];
   }
 
+  /* points d'ultime : une rangée de losanges centrée, un par point ; les gagnés sont à la couleur de l'équipe ou jaunes. → [points, total] ou null */
+  function pips(px, g, full) {
+    const P = 5.5, C = 751.8, at = (f, x) => { const i = Math.floor(x), k = x - i; return f(i) * (1 - k) + f(i + 1) * k; };
+    const lum = x => { let v = 0; for (let y = 46; y < 51; y++) v += g[y * W + x] / 5; return v; }, c = x => at(lum, x) - (at(lum, x - P / 2) + at(lum, x + P / 2)) / 2;
+    let b = 0, bs = -1e9, two = -1e9;
+    for (let n = 5; n < 10; n++) {
+      const v = Array.from({ length: n + 6 }, (_, j) => c(C + (j - 3 - (n - 1) / 2) * P)), m = Math.max(4, v.slice(3, n + 3).sort((x, y) => x - y)[n >> 1]);
+      let s = -.55 * n; v.forEach((q, j) => { q = Math.max(-1, Math.min(1, q / m)); s += j < 3 || j >= n + 3 ? -Math.max(0, q) : q; });
+      if (s > bs) { two = bs; bs = s; b = n; } else if (s > two) two = s;
+    }
+    if (bs < .2 * b || bs - two < .5) return null; if (full) return [b, b];
+    // teinte et clarté de chaque losange, moins celles du décor juste au-dessus ; le dernier est toujours éteint tant que l'ultime n'est pas prêt
+    const F = Array.from({ length: b }, (_, j) => {
+      const x = C + (j - (b - 1) / 2) * P, t = (y0, y1) => [0, 1, 2].map(k => at(i => { let v = 0; for (let y = y0; y < y1; y++) v += px[(y * W + i) * 4 + k] / (y1 - y0); return v; }, x)), f = ([r, v, u]) => [v - r, (u - r) * .5, (r * .299 + v * .587 + u * .114) * .6], a = f(t(48, 51)), h = f(t(43, 45));
+      return a.map((v, k) => v - .6 * h[k]); });
+    const mid = L => [0, 1, 2].map(k => L.reduce((s, v) => s + v[k], 0) / L.length), dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+    let n = 0, top = 0, gap = 0, w = 0, big = 0;
+    for (let k = 1; k < b; k++) { const A = F.slice(0, k), B = F.slice(k), ma = mid(A), mb = mid(B), d = dist(ma, mb), e = Math.sqrt((A.reduce((s, v) => s + dist(v, ma) ** 2, 0) + B.reduce((s, v) => s + dist(v, mb) ** 2, 0)) / b), v = d * Math.sqrt(k * (b - k)) / (e + 4); big = Math.max(big, d); if (v > top) { top = v; n = k; gap = d; w = e; } }
+    return big < 12 ? [0, b] : gap > 25 && gap > 3.6 * w ? [n, b] : null;
+  }
+
   /* ---------- bas de l'écran : le joueur observé ----------
-     Lignes 640 à 720. → { hp, cr, ab: [C, Q, E] en [charges pleines, charges], ult: 0..1 } ; null = pas lu */
+     Lignes 640 à 720. → { hp, cr, ab: [C, Q, E] en [charges pleines, charges], ult: [points, total] } ; null = pas lu */
   function low(px) {
     const g = grey(px, H), one = x => { const p = digit(patch(g, x, 43.5, 19, 28.5)), k = best(p, 0, 9); return [k, p[k]]; }; let hp = null;
     const c = [392.5, 407.5, 424.5].map(one), d = [401.5, 418.5].map(one), o = one(410), two = d[0][1] * d[1][1];
@@ -149,11 +170,9 @@ const Lecture = (() => {
     const lum = (x, y) => (g[y * W + x] + g[(y + 1) * W + x]) / 2, top = x => { const p = (56 * W + x) * 4; return Math.max(px[p], px[p + 1], px[p + 2]); };
     const ab = [526, 601, 677].map(x => { let l = 0, r = 0; for (let i = 5; i <= 16; i++) { l += lit(x - i, 56); r += lit(x + i, 56); }
       let gap = 0; for (const i of [-1, 0, 1, 2]) gap = Math.max(gap, Math.min(top(x - 5 + i), top(x + 6 + i)) - top(x + i)); const cut = gap > 45 || (l > 8) !== (r > 8); return cut ? [(l > 8) + (r > 8), 2] : [l + r > 16 ? 1 : 0, 1]; });
-    // points d'ultime : losanges allumés
-    const dot = x => { const p = (49 * W + x) * 4; return px[p + 1] - px[p]; }, base = (dot(772) + dot(774) + dot(776)) / 3, first = (dot(737) + dot(739)) / 2, sg = first > base ? 1 : -1;
-    let on = 0; if (Math.abs(first - base) > 16) { let x = 738; while (x < 773 && (dot(x) + dot(x + 1) - 2 * base) * sg > Math.abs(first - base) * .9) x++; on = x - 734; }
     let full = 0; for (let i = -16; i <= 16; i++) full += lit(753 + i, 56);
-    const cr = money(g, 56.2, 1226, 1244, 1); return { hp, cr: cr[0], ab: hp === null ? null : ab, ult: hp === null ? null : full > 24 ? 1 : Math.min(.95, on / 38) };
+    const pt = pips(px, g, full > 24);
+    const cr = money(g, 56.2, 1226, 1244, 1); return { hp, cr: cr[0], ab: hp === null ? null : ab, ult: hp === null ? null : pt };
   }
 
   /* ---------- tableau des scores (touche Tab) ----------

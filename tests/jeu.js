@@ -143,10 +143,14 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   // argent, compétences, arme : bas de l'écran pour le joueur observé, tableau (Tab) pour les dix
   { const v = await P.evaluate(() => {
       const X = Suivi(), A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], R = () => ({ l: [2, 1], r: [3, 1], time: ['0:25', 1], planted: false, side: 0, atk: 'l', slots: A.map((a, i) => ({ agent: i === 6 ? '' : a, near: a, sim: .9, ok: true, alive: true, bar: 25, cross: 0, hp: 1, col: 'blanc', ult: false, on: i === 1, spike: false })) });
-      let t = 0; const n = (k, b, tab) => { while (k--) X.push(R(), t += 200, b, tab); }, bas = { hp: 97, cr: 2450, ab: [[1, 2], [0, 1], [1, 1]], ult: .5 }; n(10, bas); const a = JSON.parse(JSON.stringify(X.T.slots[1]));
+      let t = 0; const n = (k, b, tab) => { while (k--) X.push(R(), t += 200, b, tab); }, bas = { hp: 97, cr: 2450, ab: [[1, 2], [0, 1], [1, 1]], ult: [3, 7] }; n(10, bas); const a = JSON.parse(JSON.stringify(X.T.slots[1]));
       n(3, bas, [5, 6, 7, 8, 9, 4, 3, 2, 1, 0].map((i, k) => ({ agent: A[i], cr: 1000 + i * 100, arme: 'vandal', sh: k % 3, ult: [i % 7, 7] }))); const T = X.T, o = { a, tab: T.tab, achat: T.achat, cr: T.slots.map(s => s.cr), ag: T.slots[6].agent, up: T.slots[9].pts };
-      n(5, bas); o.ferme = T.tab; return o; });
-    ok(Math.abs(v.a.hp - .97) < .001 && v.a.cr === 2450 && v.a.ab[0][0] === 1 && v.a.pts[0] === .5, 'joueur observé : vie exacte, argent, compétences, ultime');
+      n(5, bas); o.ferme = T.tab;
+      const u = () => T.slots[1].pts.join('/') + (T.slots[1].ult ? ' prêt' : ''), R0 = R; let pret = false; const m = (k, ult) => { while (k--) { const q = R0(); q.slots[1].ult = pret; X.push(q, t += 200, { ...bas, ult }, null); } };
+      o.ult = []; m(4, [5, 7]); o.ult.push(u()); m(4, [2, 7]); o.ult.push(u()); m(4, [6, 9]); o.ult.push(u()); pret = true; m(9, [7, 7]); o.ult.push(u()); pret = false; m(5, null); o.ult.push(u()); m(4, [1, 7]); o.ult.push(u());
+      pret = true; m(9, null); o.ult.push(u()); { const q = R0(); q.slots[1].ult = true; X.push(q, t += 200, bas, A.map((a, i) => ({ agent: a, cr: 100, arme: '', sh: 0, ult: [5, 7] }))); } o.ult.push(u()); m(12, null); o.ult.push(u()); return o; });
+    ok(v.ult.join(', ') === '5/7, 5/7, 5/7, 7/7 prêt, 0/7, 1/7, 7/7 prêt, 5/7, 5/7', 'ultime : points gagnés, mauvaise lecture ignorée, prêt, utilisé, faux « prêt » corrigé par le tableau : ' + v.ult.join(', '));
+    ok(Math.abs(v.a.hp - .97) < .001 && v.a.cr === 2450 && v.a.ab[0][0] === 1 && v.a.pts.join('/') === '3/7', 'joueur observé : vie exacte, argent, compétences, ultime');
     ok(v.tab && v.achat && !v.ferme && v.cr.map((c, i) => i === 1 || c === 1000 + i * 100).every(Boolean) && v.ag === 'Viper' && v.up.join() === '2,7', 'tableau : chaque ligne va au bon joueur, l\'agent manquant est complété : ' + v.cr.join()); }
 
   // une image toute blanche ne change rien

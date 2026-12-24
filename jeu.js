@@ -82,12 +82,18 @@ const HUD = (() => {
       g.drawImage(src, 0, 0, n, n); return flip(a, right);
     }));
   }
-  /* compétences C, Q, E puis ultime : l'icône s'éteint quand il n'en reste plus, un trait par charge */
+  /* compétences C, Q, E : l'icône s'éteint quand il n'en reste plus, un trait par charge */
   const abil = p => {
-    const i = agentInfo(p.agent), ic = (i && i.ab) || []; if (!p.ab && !p.pts && !p.ult) return '';
+    const i = agentInfo(p.agent), ic = (i && i.ab) || []; if (!p.ab) return '';
     const one = (k, on, bars) => ic[k] ? `<span class="${on ? '' : 'no'}"><img src="${esc(ic[k])}" alt="">${bars}</span>` : '';
-    const u = p.ult ? 1 : p.pts ? (p.pts[1] ? p.pts[0] / p.pts[1] : p.pts[0]) : null;
-    return `<div class="ab">${p.ab ? p.ab.map(([n, m], k) => one(k, n > 0, `<u>${Array.from({ length: m }, (_, j) => `<s class="${j < n ? 'o' : ''}"></s>`).join('')}</u>`)).join('') : ''}${u === null ? '' : one(3, u >= 1, `<u class="x"><s style="--u:${u.toFixed(2)}"></s></u>`)}</div>`;
+    return `<div class="ab">${p.ab.map(([n, m], k) => one(k, n > 0, `<u>${Array.from({ length: m }, (_, j) => `<s class="${j < n ? 'o' : ''}"></s>`).join('')}</u>`)).join('')}</div>`;
+  };
+  /* ultime : un rond coupé en autant de segments que de points à gagner, l'icône au centre ; tout jaune quand il est prêt */
+  const ult = p => {
+    const ok = !!p.ult || !!p.pts && p.pts[0] >= p.pts[1]; if (!ok && !p.pts) return '';
+    const i = agentInfo(p.agent), ic = i && i.ab && i.ab[3], n = p.pts ? p.pts[1] : 1, a = 2 * Math.PI / n, e = n > 1 ? .13 : 0, xy = t => `${(20 + 16.5 * Math.sin(t)).toFixed(2)} ${(20 - 16.5 * Math.cos(t)).toFixed(2)}`;
+    const seg = n > 1 ? Array.from({ length: n }, (_, k) => `<path class="${ok || k < p.pts[0] ? 'o' : ''}" d="M${xy(k * a + e)}A16.5 16.5 0 0 1 ${xy((k + 1) * a - e)}"/>`).join('') : '<circle class="o" cx="20" cy="20" r="16.5"/>';
+    return `<div class="ro ${ok ? 'ok' : ''}"><svg viewBox="0 0 40 40" fill="none"><circle class="f" cx="20" cy="20" r="20"/>${ok ? '<circle class="p" cx="20" cy="20" r="12.5"/>' : ''}${seg}</svg>${ic ? `<img src="${esc(ic)}" alt="">` : ''}</div>`;
   };
   const SHIELD = ['', '<svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 2l7 2.6v6C17 15.500 14 18.600 10 20.400 6 18.600 3 15.500 3 10.600v-6Z"/></svg>', '<svg viewBox="0 0 20 22" fill="currentColor"><path d="M10 1l8 3v6.600c0 5.400-3.400 8.800-8 10.800-4.600-2-8-5.400-8-10.800V4Z"/></svg>'];
   const gun = p => `${p.arme ? `<img src="assets/armes/${esc(p.arme)}.webp" alt="">` : ''}${p.sh ? SHIELD[p.sh] : ''}`;
@@ -106,12 +112,12 @@ const HUD = (() => {
     const slot = put(box, mk(72, 72), 'ag');
     head(p.agent, r).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(), r), 'xx');
-    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="ul"></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
   }
   /* argent, compétences, arme : seulement ce qui a été lu depuis le début du round ; sinon le nom de l'agent */
   const kitKey = p => JSON.stringify([p.cr, p.ab, p.pts, p.ult, p.arme, p.sh, p.dead]);
   function kit(box, p) {
-    const q = c => box.querySelector(c), ab = abil(p); q('.cr').textContent = p.dead ? '' : money(p.cr); q('.gu').innerHTML = p.dead ? '' : gun(p);
+    const q = c => box.querySelector(c), ab = abil(p); q('.cr').textContent = p.dead ? '' : money(p.cr); q('.gu').innerHTML = p.dead ? '' : gun(p); q('.ul').innerHTML = p.dead ? '' : ult(p);
     q('.ql').innerHTML = p.dead || !ab ? `<div class="pa">${p.name ? esc(p.agent) : ''}</div>` : ab;
     fit(q('.pn'), 142 - (q('.cr').textContent ? q('.cr').offsetWidth + 8 : 0), 22, 14);
   }
@@ -121,7 +127,7 @@ const HUD = (() => {
     const bx = q('.jx-eco'), c = mk(836, 512), g = c.getContext('2d');
     sheet(g, [[8, 10], [828, 6], [824, 500], [12, 504]], 'dark', 301, .5, 7);
     [left, other(left)].forEach((k, i) => { const h = mk(410, 60), z = h.getContext('2d'); aplat(z, teamOf(S, k).color, 286, 54); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [400, 4], [396, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 418 : 8, 58); });
-    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}`;
+    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}`;
     bx.prepend(c); $$(bx, '.eh b').forEach(n => fit(n, 240, 26, 16));
   }
   let ecoOn = false;
@@ -133,8 +139,8 @@ const HUD = (() => {
         d.players[k].forEach((p, i) => {
           const r = q(`[data-e="${k}${i}"]`), key = kitKey(p) + p.name + p.agent; if (r.dataset.k === key) return; const ag = r.dataset.a; r.dataset.k = key; r.dataset.a = p.agent; r.classList.toggle('ko', !!p.dead);
           if (ag !== p.agent) { const h = r.querySelector('.hh'); h.innerHTML = ''; head(p.agent, k !== d.left).then(a => { if (a && r.dataset.a === p.agent) { const o = mk(72, 72); o.getContext('2d').drawImage(a, 0, 0); h.replaceChildren(o); } }); }
-          const n = r.querySelector('.en'); n.textContent = p.name || p.agent; fit(n, 120, 21, 13);
-          r.querySelector('.ql').innerHTML = abil(p); r.querySelector('.gu').innerHTML = gun(p); r.querySelector('.cr').textContent = money(p.cr);
+          const n = r.querySelector('.en'); n.textContent = p.name || p.agent; fit(n, 90, 21, 13);
+          r.querySelector('.ql').innerHTML = abil(p); r.querySelector('.ul').innerHTML = ult(p) + (p.pts ? `<b class="n">${p.ult ? p.pts[1] : p.pts[0]}/${p.pts[1]}</b>` : ''); r.querySelector('.gu').innerHTML = gun(p); r.querySelector('.cr').textContent = money(p.cr);
         });
       }
     }
@@ -217,7 +223,7 @@ const HUD = (() => {
     const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, achat: false, tab: false, score: { A: 6, B: 5 }, players: { A, B }, event: null };
     const ko = (t, ...i) => i.forEach(n => { t[n].dead = true; t[n].hp = 0; });
     if (cas === 'achat' || cas === 'tab' || cas === 'duel') [...A, ...B].forEach((p, i) => { const G = ['operator', 'vandal', 'phantom', 'vandal', 'spectre', 'phantom', 'vandal', 'sheriff', 'vandal', 'ghost'];
-      Object.assign(p, { cr: [4300, 3800, 350, 950, 600, 3300, 5100, 2700, 9000, 1050][i], ab: [[i % 3, 2], [1, 1], [i % 4 ? 1 : 0, 1]], pts: [i % 7, 7], arme: G[i], sh: i % 4 ? 2 : 1 }); });
+      Object.assign(p, { cr: [4300, 3800, 350, 950, 600, 3300, 5100, 2700, 9000, 1050][i], ab: [[i % 3, 2], [1, 1], [i % 4 ? 1 : 0, 1]], pts: [[8, 2, 7, 5, 3, 4, 6, 1, 0, 6][i], [8, 7, 7, 8, 6, 8, 6, 8, 7, 7][i]], arme: G[i], sh: i % 4 ? 2 : 1 }); });
     if (cas === 'achat' || cas === 'tab') { d.time = '0:16'; d.achat = true; d.tab = cas === 'tab'; B[0].spike = B[4].on = A[2].ult = true; }
     if (cas === 'duel') { d.time = '0:41'; A[0].ult = A[2].ult = B[3].ult = true; ko(A, 3); ko(B, 1); A[0].on = true; A[0].hp = .62; A[4].hp = .35; B[2].hp = .8; B[0].spike = true; }
     if (cas === 'spike') { d.spike = true; ko(A, 1, 3); ko(B, 1, 4); B[0].on = true; B[0].hp = .45; A[2].hp = .7; d.event = { kind: 'spike' }; }
