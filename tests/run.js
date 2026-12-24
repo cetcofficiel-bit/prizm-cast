@@ -1,11 +1,13 @@
 /* Tests de PRIZM Cast dans Chromium (Playwright).
    Lancer depuis la racine du dépôt : python3 -m http.server 8765 & node tests/run.js
+   PART=en|fr|retour|styles|apercu|liaison : une seule partie (elles sont indépendantes, on peut en lancer deux à la fois). Sans PART : tout.
    La liaison Supabase est remplacée par un faux relais (même API) qui passe les messages entre les pages. */
 'use strict';
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'];
 let fails = 0, HEALTH = 200;
+const part = n => !process.env.PART || process.env.PART === n;
 const ok = (c, m, d) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (!c && d ? ' : ' + d : '')); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -39,7 +41,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   }
 
   // 1. chaque écran s'affiche sans erreur, en anglais et en français
-  for (const lang of ['en', 'fr']) {
+  for (const lang of ['en', 'fr'].filter(part)) {
     const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.addInitScript(l => { const s = JSON.parse(localStorage.getItem('prizm.post.v1') || 'null'); if (!s) { localStorage.setItem('prizm.post.v1', JSON.stringify({ teamA: { name: 'NOVA ESPORTS', tag: 'NOVA' }, brand: { lang: l } })); } }, lang);
@@ -49,12 +51,12 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
       const n = await p.evaluate(() => document.getElementById('screen').children.length);
       ok(n === 1 && !errs.length, `écran ${s} (${lang})${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
     }
-    if (lang === 'fr') ok(await p.evaluate(() => document.body.innerText.includes('À SUIVRE') || document.body.innerText.includes('À suivre')), 'textes en français');
+    if (lang === 'fr') ok(await p.evaluate(() => /match suivant/i.test(document.body.innerText)), 'textes en français');
     await c.close();
   }
 
   // 1 bis. retour au jeu depuis chaque écran posé (un écran au fond PRIZM restait à l'antenne)
-  {
+  if (part('retour')) {
     const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + 'overlay.html?preview=1'); await p.waitForFunction(() => window.ready);
@@ -70,7 +72,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   }
 
   // 1 ter. les deux styles de l'overlay : chaque écran monté, puis le style change à l'antenne
-  {
+  if (part('styles')) {
     const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + 'overlay.html?preview=1&screen=winner'); await p.waitForFunction(() => window.ready); await p.waitForSelector('.wn-strip .m-pl', { state: 'attached', timeout: 8000 }).catch(() => {});
@@ -99,7 +101,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   }
 
   // 1 quinquies. page Aperçu : boutons et touches sur place, sans toucher à la régie ; versions des fichiers
-  {
+  if (part('apercu')) {
     let v = true; try { require('child_process').execFileSync('node', [require('path').join(__dirname, '..', 'outils', 'version.js'), '--check']); } catch (e) { v = false; }
     ok(v, 'versions des fichiers à jour dans les pages (sinon : node outils/version.js)');
     const c = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -116,7 +118,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   }
 
   // 1 quater. écrans préparés en avance, copies légères des maps
-  {
+  if (part('apercu')) {
     const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message)); await p.route('**/assets/maps/split.webp', r => r.abort());   // copie locale absente
     await p.goto(BASE + 'overlay.html?preview=1&screen=winner'); await p.waitForFunction(() => window.ready);
@@ -129,6 +131,9 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     await c.close();
   }
 
+  const fin = async () => { await b.close(); console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon'); process.exit(fails ? 1 : 0); };
+  if (!part('liaison')) return fin();
+
   // 2. overlay (OBS) + régie A ; puis une régie neuve B doit récupérer le match depuis l'overlay, sans l'écraser
   const ov = await ctxPage('overlay.html?room=TEST');
   await ov.waitForFunction(() => window.ready);
@@ -137,6 +142,12 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   await A.evaluate(() => { const i = document.querySelector('[data-k="teamA.name"]'); i.value = 'ALPHA SQUAD'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await wait(4600);
   ok(await ov.evaluate(() => window.PRIZM.S.teamA.name) === 'ALPHA SQUAD', 'la régie A pilote l\'overlay');
+  // boutons rouges puis verts : la transition sur mesure est-elle prête ?
+  { const cls = s => A.evaluate(s => { const c = document.querySelector(`[data-s="${s}"]`).classList; return c.contains('oui') ? 'vert' : c.contains('non') ? 'rouge' : ''; }, s), until = async (f, ms) => { const t = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t > ms) return v; await wait(100); } };
+    const t0 = Date.now(); ok(await until(async () => await cls('scoreboard') === 'vert' && await cls('mvp') === 'vert', 70000), `boutons verts une fois les écrans prêts (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+    await A.evaluate(() => go('scoreboard')); ok(await cls('mvp') === 'rouge', 'bouton rouge dès qu\'un écran est lancé'); await wait(700); ok(await cls('mvp') === 'rouge', 'rouge tant que l\'écran entre');
+    ok(await until(async () => await cls('mvp') === 'vert', 20000), 'vert quand l\'écran est posé'); await A.evaluate(() => go('mvp'));
+    ok(await until(() => ov.evaluate(() => ENGINE.custom === true), 3000), 'au vert, la transition sur mesure part bien'); await until(async () => await cls('none') === 'vert', 20000); await A.evaluate(() => go('none')); await wait(3000); }
   await A.close();
   const B = await ctxPage('control.html?room=TEST', { width: 390, height: 844 });
   await wait(2500);
@@ -209,7 +220,5 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   }
 
   pages.forEach(p => ok(!p.errs.length, 'pas d\'erreur JS dans ' + p.url().split('/').pop() + (p.errs.length ? ' : ' + p.errs.join(' | ') : '')));
-  await b.close();
-  console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon');
-  process.exit(fails ? 1 : 0);
+  await fin();
 })();

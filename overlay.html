@@ -15,7 +15,7 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=6af93866"></script>
+<script src="core.js?v=a2d1ed72"></script>
 <link rel="stylesheet" href="jeu.css?v=08e6d18c">
 <link rel="stylesheet" href="matiere.css?v=a0e08f46">
 <style>
@@ -542,8 +542,8 @@ svg{display:block}
   </div>
 </div>
 
-<script src="fluide.js?v=590e0cd8"></script>
-<script src="matiere.js?v=819719ba"></script>
+<script src="fluide.js?v=091add04"></script>
+<script src="matiere.js?v=86e84034"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1322,7 +1322,7 @@ function winnerScreen(series) {
       const name = vName(t.name || t.tag || T('WINNER'));
       const ss = seriesScore(S), cm = CM(), sa = series ? ss.a : num(cm.a), sb = series ? ss.b : num(cm.b);
       const side = kk => { const tt = teamOf(S, kk), lose = k === kk ? '' : ' lose';
-        const lg = `<div class="lg">${logo(tt)}</div>`, tg = `<div class="tg${lose}">${esc(vName(tt.tag || tt.name))}</div>`;
+        const lg = safeLogo(tt.logo) ? `<div class="lg">${logo(tt)}</div>` : '', tg = `<div class="tg${lose}">${esc(vName(tt.tag || tt.name))}</div>`;
         return `<div class="tm ${kk.toLowerCase()}">${kk === 'A' ? lg + tg : tg + lg}</div>`; };
       r.innerHTML = `<div class="wn">
         ${bgHTML()}
@@ -1557,7 +1557,7 @@ SCREENS.mvp = {
       <div class="mv-r">
         <div class="kick">${T(ser ? 'Series MVP' : 'Most valuable player')}</div>
         <div class="mv-name">${chars(vName(p.name))}</div>
-        <div class="mv-team"><i class="sd ${mv.k}"></i><div class="lg">${logo(t)}</div><span>${esc(t.name)}</span><em>· ${esc(p.agent || '')}</em></div>
+        <div class="mv-team"><i class="sd ${mv.k}"></i>${safeLogo(t.logo) ? `<div class="lg">${logo(t)}</div>` : ''}<span>${esc(t.name)}</span><em>· ${esc(p.agent || '')}</em></div>
         <div class="mv-stats">${stats.map(s => `<div class="mv-st${s[3] ? ' hi' : ''}"><div class="lb">${s[0]}</div><div class="vl num"${s[2] ? ` data-v="${s[1]}"` : ''}>${s[1]}</div></div>`).join('')}</div>
         <div class="mv-foot">${foot}</div>
       </div>
@@ -1836,7 +1836,7 @@ function holdScreen(pause) {
     assets: () => pause ? [bgA(CM().name)] : [],
     build(r) {
       const cm = CM();
-      const side = k => { const t = teamOf(S, k), lg = `<div class="lg">${logo(t)}</div>`, tg = `<div class="tg">${esc(vName(t.tag || t.name))}</div>`;
+      const side = k => { const t = teamOf(S, k), lg = safeLogo(t.logo) ? `<div class="lg">${logo(t)}</div>` : '', tg = `<div class="tg">${esc(vName(t.tag || t.name))}</div>`;
         return `<div class="tm ${k.toLowerCase()}">${k === 'A' ? lg + tg : tg + lg}</div>`; };
       const mid = pause ? `<div class="sc num sa">${num(cm.a)}</div><div class="dash">–</div><div class="sc num sbb">${num(cm.b)}</div>` : '<div class="vs">vs</div>';
       const sub = pause ? (S.pre.pause ? `<div class="hd-msg">${esc(S.pre.pause)}</div>` : '')
@@ -2263,24 +2263,34 @@ function preload() {
 /* écrans suivants préparés en avance, quand rien ne bouge à l'image : leurs photos une par une, puis une répétition.
    Chaque écran est monté et retiré dans la même tâche (jamais visible) : ses papiers restent en mémoire (MAT), il n'y a plus qu'à les recopier */
 const PREP = {
-  ORDER: ['soon', 'intro', 'veto', 'rosters', 'casters', 'winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'maps', 'series', 'next', 'pause'], t: 0, id: 0, key: '',
+  ORDER: ['soon', 'intro', 'veto', 'rosters', 'casters', 'winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'maps', 'series', 'next', 'pause'], t: 0, id: 0, key: '', did: new Set(), seen: new Set(),   // did : écrans répétés avec ces réglages ; seen : images chargées, ou introuvables
+  assets(n) { try { return (SCREENS[n].assets ? SCREENS[n].assets() : []).filter(([u]) => u).map(([u, sp]) => [u, sp, cKey(u, sp)]); } catch (e) { return []; } },
   ask() { if (LITE || DEBUG) return; clearTimeout(this.t); const id = ++this.id; this.t = setTimeout(() => this.go(id), 1200); },
   async go(id) {
     const wait = ms => new Promise(f => setTimeout(f, ms)), moving = () => [ENGINE.tl, ENGINE.stgTl].some(t => t && t.progress() < 1);
     const calm = async () => { while (id === this.id && moving()) await wait(250); return id === this.id; };
     const at = this.ORDER.indexOf(S.screen) + 1, L = this.ORDER.slice(at).concat(this.ORDER.slice(0, at));
     for (const n of L) {
-      let A = []; try { A = SCREENS[n].assets ? SCREENS[n].assets() : []; } catch (e) {}
-      for (const [u, sp] of A) if (u && !CDONE.has(cKey(u, sp))) { if (!await calm()) return; await getCrop(u, sp); await wait(40); }
+      for (const [u, sp, k] of this.assets(n)) if (!CDONE.has(k)) { if (!await calm()) return; await getCrop(u, sp); this.seen.add(k); await wait(40); }
     }
-    const k = JSON.stringify([MAT.style, S.brand, S.teamA, S.teamB, S.maps.length]); if (k === this.key) return;
+    const k = JSON.stringify([MAT.style, S.brand, S.teamA, S.teamB, S.maps.length]); if (k !== this.key) { this.key = k; this.did.clear(); }
     for (const n of L) {
+      if (this.did.has(n)) continue;
       await wait(200); if (!await calm()) return; const on = new Set(SCREEN.children);
       try { ENGINE.mount(n); } catch (e) {}   // données pas encore remplies : l'écran sera préparé plus tard
-      [...SCREEN.children].filter(x => !on.has(x)).forEach(drop);
+      [...SCREEN.children].filter(x => !on.has(x)).forEach(drop); this.did.add(n);
     }
-    this.key = k;
   }
+};
+/* ce que la régie colore en vert : les écrans dont la transition sur mesure peut partir maintenant.
+   Rien n'est prêt tant qu'une transition ou une entrée est en cours (changer là donnerait le volet de base) ; ensuite, chaque écran dès que ses images sont là */
+const PRET = {
+  last: '',
+  list() {
+    if ([ENGINE.tl, ENGINE.stgTl].some(t => t && t.progress() < 1)) return [];
+    return ['none'].concat(PREP.ORDER.filter(n => PREP.did.has(n) && PREP.assets(n).every(([, , k]) => CDONE.has(k) || PREP.seen.has(k))));
+  },
+  send(force) { if (!LNK || !window.ready) return; const l = this.list(), k = l.join(); if (k === this.last && !force) return; this.last = k; LNK.send('pret', { l }); }
 };
 /* again : même état, mais un logo attendu vient d'arriver : on remonte l'écran */
 function apply(ns, force, again) {
@@ -2357,15 +2367,16 @@ if (!PREVIEW) {
     onState: remoteState,
     onLogo: p => { const d = p && p.id && safeLogo(p.data); if (!d) return; logoCache[p.id] = d; if (lastPack && Object.values(lastPack.logos || {}).includes(p.id)) applyPack(lastPack, true); },
     // une régie arrive : l'overlay lui renvoie le match en cours et ses logos (il a le dernier état, la régie n'a peut-être rien)
-    onHello: p => { if (!p || p.role !== 'control' || !(S.ts > 1)) return; clearTimeout(helloT); helloT = setTimeout(() => { sentLogo.clear(); sendPack(LNK, S, sentLogo, true); sendObs(); if (auto()) auto().report(true); }, 120); },
+    onHello: p => { if (!p || p.role !== 'control' || !(S.ts > 1)) return; clearTimeout(helloT); helloT = setTimeout(() => { sentLogo.clear(); sendPack(LNK, S, sentLogo, true); sendObs(); PRET.send(true); if (auto()) auto().report(true); }, 120); },
     onPeers: r => {
       stEl.textContent = r.control ? 'Régie connectée' : 'En attente du téléphone';
       if (r.control) { try { localStorage.setItem(pairKey(), '1'); } catch (e) {} if (pairEl.classList.contains('on')) gsap.to(pairEl, { opacity: 0, duration: .4, onComplete: () => { setPair(false); gsap.set(pairEl, { opacity: 1 }); } }); }
     },
     onStatus: st => { stEl.textContent = st === 'off' ? 'Liaison indisponible (pas d’internet ?)' : st === 'err' ? 'Connexion perdue, nouvel essai…' : st === 'wait' ? 'Connexion…' : stEl.textContent; },
-    onReady: () => { LNK.send('hello', {}); sendObs(); if (auto()) auto().report(true); }
+    onReady: () => { LNK.send('hello', {}); sendObs(); PRET.send(true); if (auto()) auto().report(true); }
   });
 }
+if (!PREVIEW) setInterval(() => PRET.send(), 150);
 /* noms des scènes OBS et niveau d'accès, pour la régie */
 function sendObs() {
   if (!LNK || !window.obsstudio) return;

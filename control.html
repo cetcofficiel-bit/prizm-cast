@@ -11,7 +11,7 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=6af93866"></script>
+<script src="core.js?v=a2d1ed72"></script>
 <script src="presets.js?v=da756dd7"></script>
 <script src="obs.js?v=af4c631f"></script>
 <style>
@@ -75,7 +75,10 @@ body[data-tab="plus"] .col-r [data-tab]:not([data-tab="plus"]){display:none}
 .sbtn:hover{background:var(--f2)}
 kbd{font:500 13px/1 system-ui,sans-serif;color:var(--t2)}
 .sbtn kbd{position:absolute;right:9px;top:9px}
-.sbtn.on,.btn.on[data-s="pause"]{background:var(--live);border-color:var(--live);color:#fff}
+:is(.sbtn,.btn[data-s]).oui{background:color-mix(in srgb,var(--ok) 20%,var(--f));border-color:var(--ok)}
+:is(.sbtn,.btn[data-s]).non{background:color-mix(in srgb,var(--live) 20%,var(--f));border-color:var(--live)}
+/* à l'antenne : encre pleine, pour ne pas le confondre avec le rouge « pas prêt » */
+:is(.sbtn,.btn[data-s]).on{background:var(--ink);border-color:var(--ink);color:var(--on)}
 .on>kbd{color:inherit}
 .btn.on[data-s="none"]{background:var(--ink);border-color:var(--ink);color:var(--on)}
 @media(pointer:coarse),(max-width:999px){.btn kbd,.sbtn kbd{display:none}.sbtn{padding-right:12px}}
@@ -531,9 +534,9 @@ function connect() {
     },
     onHello: p => { if (!syncing) pushRemote(true); },
     onObs: p => { if (p && Array.isArray(p.scenes)) { OBSL = { scenes: p.scenes.slice(0, 60).map(String), level: num(p.level) }; $('#obsScenes').innerHTML = OBSL.scenes.map(n => `<option value="${esc(n)}">`).join(''); obsInfo(); } },
-    onJeu,
+    onJeu, onPret,
     onError: t => { $('#linkHelp').textContent = t; },
-    onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay absent'; },
+    onPeers: r => { if (!r.overlay) { PRETS = {}; pretInfo(); } pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay absent'; },
     onStatus: st => {
       pill.classList.toggle('err', st === 'err' || st === 'off');
       if (st === 'off') pt.textContent = 'Liaison indisponible'; else if (st === 'err') pt.textContent = 'Reconnexion…'; else if (st === 'wait') pt.textContent = 'Connexion…';
@@ -887,7 +890,15 @@ function go(s) {
     const ss = seriesScore(S);
     if (!ss.done && !confirm(`La série n'est pas finie (${tagOf('A')} ${ss.a}–${ss.b} ${tagOf('B')}, premier à ${ss.need}). L'écran annoncera ${teamOf(S, seriesWinner(S)).name} vainqueur de la série. L'afficher quand même ?`)) return;
   }
-  S.screen = s; commit();
+  if (s !== S.screen) { pretT = Date.now() + 1200; setTimeout(pretInfo, 1250); }   // rouge tout de suite, sans attendre la réponse de l'overlay
+  S.screen = s; commit(); pretInfo();
+}
+/* boutons verts : la transition sur mesure est prête ; rouges : changer maintenant donnerait le volet de base. Sans couleur si aucun overlay ne répond */
+let PRETS = {}, pretT = 0;
+function onPret(p) { if (!p || !Array.isArray(p.l)) return; if (!p.l.length) pretT = 0; PRETS[p.from] = new Set(p.l.map(String)); pretInfo(); }
+function pretInfo() {
+  const L = Object.values(PRETS), wait = Date.now() < pretT;
+  $$('[data-s]').forEach(b => { const s = b.dataset.s, y = !wait && L.every(l => l.has(s)); b.classList.toggle('oui', !!L.length && y); b.classList.toggle('non', !!L.length && !y); b.title = !L.length ? '' : y ? 'Transition prête' : 'Transition pas encore prête'; });
 }
 /* changer de map : les stats de la map quittée restent rangées avec elle, celles de la map choisie reviennent (ou zéro) */
 function switchMap(n) {

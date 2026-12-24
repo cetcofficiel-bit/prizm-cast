@@ -117,11 +117,11 @@ void main(){
   const h1 = (i, s) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const cl = x => Math.max(0, Math.min(1, x)), out = x => 1 - Math.pow(1 - cl(x), 3), back = x => { x = cl(x) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; };
   /* éclaboussure : une flaque au centre, des bras qui partent, quelques gouttes ; k : 0 rien … 1 posée */
-  function splash(w, h, seed, k) {
+  function splash(w, h, seed, k, v = 0) {   // v : temps ; au repos, les bras s'allongent et se rétractent doucement
     const B = [], cx = w / 2, cy = h / 2, g = back(k * 1.5); if (k <= 0) return B; const n = 9, a0 = h1(1, seed) * 6.283, L = Math.max(0, (w - h) * .42), m = 26 + h * .03;
-    B.push([cx - L * g, cy, cx + L * g, cy, h * .355 * g, h * .34 * g]);
+    B.push([cx - L * g, cy, cx + L * g, cy, h * (.355 + .008 * Math.sin(v * 1.1)) * g, h * (.34 + .01 * Math.sin(v * .9 + 2)) * g]);
     for (let i = 0; i < n; i++) {
-      const a = a0 + (i + (h1(i, seed + 3) - .5) * .7) / n * 6.283, d = back((k - .12 - .05 * (i % 3)) * 1.6), R = .80 + .2 * h1(i, seed + 5), c = Math.cos(a), s = Math.sin(a), r = h * (.045 + .05 * h1(i, seed + 7)), X = w / 2 - r - m, Y = h / 2 - r - m; if (d <= 0) continue;
+      const a = a0 + (i + (h1(i, seed + 3) - .5) * .7) / n * 6.283, d = back((k - .12 - .05 * (i % 3)) * 1.6) * (v ? 1 - .075 * (.5 + .5 * Math.sin(v * (.7 + .5 * h1(i, seed + 11)) + i * 2.4)) : 1), R = .80 + .2 * h1(i, seed + 5), c = Math.cos(a), s = Math.sin(a), r = h * (.045 + .05 * h1(i, seed + 7)), X = w / 2 - r - m, Y = h / 2 - r - m; if (d <= 0) continue;
       // le bras suit un cadre arrondi : il remplit aussi les coins sans toucher le bord
       const q = Math.pow(Math.pow(Math.abs(c), 3) + Math.pow(Math.abs(s), 3), -1 / 3), x = c * q * X * R, y = s * q * Y * R;
       B.push([cx + x * .45 * d, cy + y * .45 * d, cx + x * d, cy + y * d, h * .15 * d, r * d]);
@@ -134,7 +134,7 @@ void main(){
     if (!B.length) return; const px = Math.min(RES * (o.px || 1) * (low() < 1 ? .6 : 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
     g.save(); g.translate(x, y); g.drawImage(c, 0, c.height - H, W, H, 0, 0, w, h); g.restore();
   }
-  const burst = (g, hex, cx, cy, w, h, seed, k, t, p = h * .12) => put(g, cx - w / 2 - p, cy - h / 2 - p, w + p * 2, h + p * 2, splash(w, h, seed, k).map(b => [b[0] + p, b[1] + p, b[2] + p, b[3] + p, b[4], b[5]]), { hex, sd: seed, t: t || seed, z: Math.max(.9, Math.min(2.6, 620 / h)), ve: .045, wb: 36 });
+  const burst = (g, hex, cx, cy, w, h, seed, k, t, p = h * .12) => put(g, cx - w / 2 - p, cy - h / 2 - p, w + p * 2, h + p * 2, splash(w, h, seed, k, t ? t - seed : 0).map(b => [b[0] + p, b[1] + p, b[2] + p, b[3] + p, b[4], b[5]]), { hex, sd: seed, t: t || seed, z: Math.max(.9, Math.min(2.6, 620 / h)), ve: .045, wb: 36 });
 
   /* ---------- nappe : la peinture du fond ----------
      Un seul calque, vivant, qui passe d'un écran à l'autre : elle déferle, se retire et reprend sa place. */
@@ -153,12 +153,30 @@ void main(){
         B.push([X, Y, X + l, Y + l * .4, r, r * .5]);
       } return B;
     },
-    draw() { const s = this.st; this.p.draw({ w: 1920, h: 1080, px: this.cv.width / 1920, t: this.t, fr: [s.a, s.pos + s.off, s.wild], b: this.jets().concat(this.pools || []), hex: this.hex || '#3b6cff', ve: .075, wb: 40 }); },
+    /* distance au bord de la nappe, comme dans F1 (sans les gouttes) : dit où une goutte peut se détacher */
+    edge(x, y) {
+      const s = this.st, ca = Math.cos(s.a), sa = Math.sin(s.a), fr = s.pos + s.off, qx = x * ca + y * sa, qy = -x * sa + y * ca; let u = (qx - fr * .8) * .0021 + 1.3, v = qy * .0040 + 4.1, fq = 1, a = 1, b = 0, c = 0, d = 1, u3 = 0, v3 = 0;   // Q : colonnes (a, b) et (c, d)
+      for (let i = 0; i < 8; i++) {
+        const zx = (a * u + c * v) * fq, zy = (b * u + d * v) * fq, k = .62 / fq, m = Math.sin(zy + this.t * (.25 + .05 * i)) * k, n = Math.sin(zx + i * 2.1) * k; u += m * a + n * b; v += m * c + n * d;
+        const R = [.7986, .6018, -.6018, .7986], A = R[0] * a + R[2] * b, B = R[1] * a + R[3] * b, C = R[0] * c + R[2] * d, D = R[1] * c + R[3] * d; a = A; b = B; c = C; d = D; fq *= 1.42; if (i === 3) { u3 = u; v3 = v; }
+      }
+      const big = .5 + .25 * Math.sin(v3 * 1.9 + u3 * .7) + .25 * Math.sin(v3 * 3.7 - u3 * 1.1 + 1), mid = .5 + .5 * Math.sin(v * 7.3 + u * 2.1); return qx - fr + ((big - .5) * 620 + (mid - .5) * 95) * s.wild;
+    },
+    /* au repos : des gouttes se détachent du bord, flottent, puis y retournent */
+    drops() {
+      if (this.st.e > .3 || this.pools) return []; const B = [], D = this.dr || (this.dr = [0, 1, 2, 3, 4].map(i => ({ n: i, t0: this.t - i * 1.1 }))), lim = 1 - this.st.e / .3;
+      D.forEach((g, i) => {
+        const L = 4.2 + 1.7 * h1(i, 21); let q = (this.t - g.t0) / L; if (q >= 1 || q < 0 || g.x === undefined) {
+          g.n += 5; g.t0 = this.t; q = 0; g.y = 150 + 780 * h1(g.n, 31); let x = -40; while (x < 1960 && this.edge(x, g.y) < 0) x += 24; g.x = x; }
+        if (g.x > 1930) return; const f = Math.sin(Math.PI * q), z = Math.min(1, .45 + this.st.wild * .55), far = (60 + 95 * h1(g.n, 33)) * z, r = (13 + 17 * h1(g.n, 35)) * z * Math.min(1, f * 1.8) * lim, X = g.x + 30 - (far + 30) * Math.pow(f, .8), Y = g.y + Math.sin(q * 5 + i) * 16; if (r > 1) B.push([X, Y, X + r * .7 * f, Y + r * .3, r, r * .72]);
+      }); return B;
+    },
+    draw() { const s = this.st; if (this.lvl < 1) s.br = Math.sin(this.t * .9) * 16 * Math.min(1, s.wild + .2); this.p.draw({ w: 1920, h: 1080, px: this.cv.width / 1920, t: this.t, fr: [s.a, s.pos + s.off + (s.br || 0), s.wild], b: this.jets().concat(this.pools || [], this.lvl < 1 ? this.drops() : []), hex: this.hex || '#3b6cff', ve: .075, wb: 40 }); },
     /* au repos : 30 images par seconde ; en mouvement : toutes. Machine trop lente : la nappe ne bouge plus au repos */
     tick() {
       const now = performance.now(), dt = Math.min(.1, (now - this.last) / 1000), busy = this.st.e > .002; if (!this.cv.isConnected || !this.on) { this.last = now; return; }
       if (!busy && (dt < .03 || this.lvl > 0 && !this.dirty)) return; this.last = now;
-      this.t += dt * (.42 + 2.6 * this.st.e); this.dirty = false; this.draw();
+      this.t += dt * (.62 + 2.6 * this.st.e); this.dirty = false; this.draw();
       if (!busy && !LITE) { this.slow = dt > .06 ? this.slow + 1 : Math.max(0, this.slow - 1); if (this.slow > 24) this.lvl = 1; }
     },
     color(hex) { if (hex !== this.hex) { this.hex = hex; this.dirty = true; } },
@@ -196,7 +214,7 @@ void main(){
   float oW = front(w, uOut.x + 360., uOut.y, 2.) + e, oA = front(w, uOut.x + 60., uOut.y * .6, 2.5) + e * 1.1, oC = front(w, uOut.x - 60., uOut.y * .42, 3.) + e;
   float ds = uSh > .2 ? word(p - vec2(.55, .8) * uSh) : 1e5, d = min(word(p), top); if (oW > -400.) d = smin(d, -oW * .6, 90.);
   float H = m.x * dome(fW, 80.) + 40. * dome(fA, 70.) + 40. * dome(fD, 70.);
-  H = mix(H, 60. + m.x * .3, .75 * dome(-min(d, ds), 30.)) + 46. * dome(-d, 20.) + 14. * dome(-ds, 10.) + 22. * dome(-da, 9.) + 40. * dome(oA, 70.);
+  float out2 = smoothstep(-300., -60., oW); H += (46. * dome(-d, 20.)) * out2 + 22. * dome(-da, 9.) + 40. * dome(oA, 70.);   // le mot est posé par-dessus, dans la seconde passe
   a0 = vec4(H * dome(-oC, 80.), fW, fA, fD); a1 = vec4(oW, oA, oC, d); a2 = vec4(m.y, ds, da, 0.);
 }`, VF2 = `#version 300 es
 precision highp float; out vec4 o; uniform sampler2D u0, u1, u2; uniform vec2 uR; uniform vec3 uAc, uNk;
@@ -210,6 +228,10 @@ void main(){
   float hx = texture(u0, t + vec2(e.x, 0.)).x - texture(u0, t - vec2(e.x, 0.)).x, hy = texture(u0, t - vec2(0., e.y)).x - texture(u0, t + vec2(0., e.y)).x;
   float ink = cov(a.w) * (1. - max(max(cov(-b.w), cov(b.x)), max(cov(-c.y), cov(-c.z)))); vec2 lp = (gl_FragCoord.xy / uR - vec2(.5, .537)) * vec2(1.9, 3.2);
   col = lit(col, hx * (1. - .35 * ink), hy * (1. - .35 * ink), 5.7, 1. - ink * mix(.86, .5, smoothstep(.5, 1.5, length(lp)))); float al = cov(a.y) * (1. - cov(b.z));
+  // le mot : à plat, au-dessus de la vague, avec sa propre ombre. Il ne redevient de la peinture que lorsque la vague blanche l'emporte
+  float net = 1. - smoothstep(-300., -60., b.x), s2 = texture(u1, t + vec2(-9., 15.) * k).w; col *= 1. - net * (.62 * smoothstep(34., -16., s1.w) + .25 * smoothstep(8., -6., s2));
+  float dx = texture(u1, t + vec2(e.x, 0.)).w - texture(u1, t - vec2(e.x, 0.)).w, dy = texture(u1, t - vec2(0., e.y)).w - texture(u1, t + vec2(0., e.y)).w, bev = smoothstep(-11., -1., b.w) * clamp((dx * .5 + dy * .8) / 4.4, 0., 1.);
+  col = mix(col, uAc, cov(-c.y) * net); col = mix(col, vec3(.985) * (1. - .16 * bev), cov(-b.w) * net);
   vec4 f = texture(u0, t + vec2(-16., 26.) * k), g = texture(u1, t + vec2(-16., 26.) * k); float sh = smoothstep(-50., 30., f.y) * smoothstep(-50., 30., -g.z) * .5;
   o = vec4(col * al, al) + vec4(vec3(.02, .025, .06) * sh, sh) * (1. - al);
 }`;
@@ -232,5 +254,5 @@ void main(){
     return V;
   }
 
-  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, splash, NAP, volet, get ok() { return ok === true; } };
+  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, splash, NAP, volet, get ok() { return ok === true; }, get lent() { return low() < 1; } };
 })();

@@ -44,7 +44,8 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `tests/affiches.js` | Tests de la page Affiches |
 | `obs.js` | Fabrique le fichier à importer dans OBS |
 | `jeu.js`, `jeu.css` | Overlay de jeu : l'affichage |
-| `lecture.js` | Overlay de jeu : lit la barre de Valorant sur l'image d'OBS |
+| `lecture.js` | Overlay de jeu : lit la barre, le joueur observé et le tableau de Valorant sur l'image d'OBS |
+| `assets/armes/` | Silhouettes des armes |
 | `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 | `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
@@ -108,10 +109,10 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie.
 
-Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en rouge. La régie suit le mode clair ou sombre de l'appareil.
+Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en noir plein (blanc en mode sombre). Les autres sont **verts** quand leur transition est prête, **rouges** sinon : changer à ce moment-là donne le volet de base. La régie suit le mode clair ou sombre de l'appareil.
 
 - **Antenne** : les écrans dans l'ordre de la soirée, par moment (avant le match, après chaque map, fin de la série). Dans cet ordre, chaque écran a sa transition vers le suivant (voir plus haut). La pause technique se lance à tout moment. Sur ordinateur, la lettre ou le chiffre dans le coin de chaque bouton est son raccourci clavier.
-- **Préparer** : les équipes (nom, tag, logo, couleur) ; l'heure de début ou un raccourci « 5, 10, 15 min » pour le compte à rebours ; les casters ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; le match suivant (équipes, logos facultatifs, phase, date, heure) pour l'écran « Up next ».
+- **Préparer** : les équipes (nom, tag, logo, couleur) ; l'heure de début ou un raccourci « 5, 10, 15 min » pour le compte à rebours ; les casters ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; le match suivant (équipes, logos facultatifs, phase, date, heure) pour l'écran « Next match ».
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
 - **Joueurs** : un tableau par équipe sur ordinateur ; sur téléphone, une ligne par joueur à toucher pour modifier. **« Remplir depuis une photo »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
@@ -164,7 +165,7 @@ Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déj
 
 ### Overlay de jeu automatique
 
-Pendant la partie, l'overlay lit lui-même la barre du haut de Valorant sur l'image d'OBS, cinq fois par seconde. Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
+Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant sur l'image d'OBS, cinq fois par seconde. Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
 
 1. Dans OBS : **Outils → Paramètres du serveur WebSocket**, coche « Activer le serveur WebSocket » (OBS 28 ou plus récent).
 2. « Afficher les informations de connexion », copie le mot de passe et colle-le dans la régie, « Réglages → OBS ».
@@ -176,6 +177,8 @@ Pendant la partie, l'overlay lit lui-même la barre du haut de Valorant sur l'im
 | --- | --- |
 | Score, chrono, spike posé, porteur du spike | Numéro du round, round gagné, balle de map ou de match |
 | Agents, vie, éliminés, ultimes prêts, joueur observé | Nom des joueurs (d'après les agents des compos), 1 contre plusieurs |
+| Joueur observé (bas de l'écran) | Vie exacte, argent, charges des compétences, points d'ultime |
+| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et ultime des dix joueurs |
 | Barre rouge (attaque) ou verte (défense) | Côté de chaque équipe, même après la mi-temps |
 
 La régie se remplit aussi : score de la map, mi-temps, pistols, première équipe en attaque, et passage à la map suivante quand une nouvelle partie commence. Tout reste modifiable à la main. Elle doit être ouverte quelque part (téléphone ou PC) pour enregistrer le score.
@@ -184,7 +187,9 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 
 - Mets les **agents** dans les compositions avant la map : c'est comme ça que l'overlay retrouve les noms et place les équipes. Sans eux, il affiche le nom des agents. Équipes dans le mauvais sens : « Inverser les équipes ».
 - Valorant en 16:9 (1920×1080 conseillé), avec l'affichage d'observateur d'origine visible. Ne mets rien par-dessus la barre du haut dans le jeu ; dans OBS, tu peux.
-- Les crédits, les armes et les kills des dix joueurs ne sont pas à l'écran en permanence dans Valorant : l'overlay ne peut pas les lire.
+- **Argent et armes des dix joueurs** : Valorant ne les montre que dans le tableau. Pendant la phase d'achat, l'observateur appuie un instant sur **Tab** : l'overlay recouvre le tableau par un panneau « Phase d'achat », puis garde ces infos dans les cartes jusqu'à la fin du round.
+- **Compétences** : lues sur le joueur observé, puis retenues. Passe d'un joueur à l'autre pendant l'achat pour les avoir toutes.
+- **Alt+Tab, menu, OBS qui perd le jeu** : l'overlay garde la dernière image, 2 minutes au plus. Il part tout de suite si tu lances un écran, et 5 secondes après la fin d'une map.
 - Le mot de passe d'OBS reste sur ton PC : dans ce navigateur, dans le fichier OBS et dans l'adresse de la source. Il n'est jamais envoyé dans la salle. Ne partage pas le fichier ni cette adresse.
 
 ### À la main

@@ -63,7 +63,7 @@ const MAT = (() => {
   const pop = x => { x = Math.min(1, x) - 1; return 1 + 2 * x * x * x + x * x; };   // pousse, dépasse à peine, se pose
   /* grande touche autour d'un point (peinture jetée) */
   function burst(g, hex, cx, cy, w, h, o) {
-    o = o || {}; const n = o.g === undefined ? 1 : o.g; if (wet()) return FLU.burst(g, o.k ? dark(hex, o.k) : hex, cx, cy, w, h, o.sd || 1 + Math.round(cx * 7 + w) % 61, n);
+    o = o || {}; const n = o.g === undefined ? 1 : o.g; if (wet()) return FLU.burst(g, o.k ? dark(hex, o.k) : hex, cx, cy, w, h, o.sd || 1 + Math.round(cx * 7 + w) % 61, n, o.v ? (o.sd || 1) + o.v : undefined);
     if (n <= 0) return; g.save(); g.translate(cx, cy); if (n < 1) { const z = pop(n * 1.4); g.scale(z, z); } if (o.r) g.rotate(o.r); g.scale(o.fx ? -1 : 1, 1); shadow(g, .5, 16, 8); g.drawImage(piece('tache', hex, o.k), -w / 2, -h / 2, w, h); g.restore();
   }
 
@@ -114,7 +114,15 @@ const MAT = (() => {
   function flow(el, draw) { const r = el.closest('.scr'); if (!r || !wet()) return draw(1); (r._flow = r._flow || []).push({ k: 0, el, draw }); draw(0); }
   function grow(tl, r, at) {
     (r._flow || []).forEach((p, i, L) => { const box = p.el.getBoundingClientRect(), x = box.left / (SCREEN.getBoundingClientRect().width || 1);
-      tl.fromTo(p, { k: 0 }, { k: 1, duration: 1.05, ease: 'none', onUpdate: () => { if (p.el.isConnected) p.draw(p.k); } }, at + .22 + x * .3 + (L.length > 6 ? i * .035 : i * .1)); });
+      tl.fromTo(p, { k: 0 }, { k: 1, duration: 1.05, ease: 'none', onUpdate: () => { if (p.el.isConnected) p.draw(p.k); }, onComplete: () => vit(p) }, at + .22 + x * .3 + (L.length > 6 ? i * .035 : i * .1)); });
+  }
+  /* une fois posée, la peinture continue de bouger : 30 images par seconde, arrêtée si la machine ne suit pas */
+  function vit(p) {
+    if (LITE || FLU.lent) return; let last = performance.now(), v = 0, slow = 0; if (p.vit) return; p.vit = true;
+    const f = () => {
+      if (!p.el.isConnected) return gsap.ticker.remove(f); const now = performance.now(), dt = (now - last) / 1000; if (dt < .03) return; last = now;
+      if (dt > .06) { if (++slow > 24) return gsap.ticker.remove(f); } else slow = Math.max(0, slow - 1); v += Math.min(.1, dt); p.draw(1, v);
+    }; gsap.ticker.add(f);
   }
   function plate(el, tone, seed, o) {
     if (!el) return; o = o || {}; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
@@ -256,7 +264,7 @@ const MAT = (() => {
     all('.ts-row').forEach((e, i) => plate(e, 'light', 60 + i));
     all('.tp').forEach((e, i) => plate(e, 'light', 70 + i, { over: mark(i ? B : A, 1, 112) }));
     all('.mv-st').forEach((e, i) => e.classList.contains('hi') ? plate(e, 'dark', 80 + i, { over: mark(dark(colorOf(mvpRef(S, statSet(S)).k), .8), 1, 999) }) : plate(e, 'light', 80 + i));
-    if (s === 'mvp') { const art = q('.mv-art'), g = canvas(art, 'm-fond', 1110, 1080); flow(art, k => { g.clearRect(0, 0, 1110, 1080); burst(g, colorOf(mvpRef(S, statSet(S)).k), 530, 520, 1080, 1000, { g: k, sd: 5 }); }); }
+    if (s === 'mvp') { const art = q('.mv-art'), g = canvas(art, 'm-fond', 1110, 1080); flow(art, (k, v) => { g.clearRect(0, 0, 1110, 1080); burst(g, colorOf(mvpRef(S, statSet(S)).k), 530, 520, 1080, 1000, { g: k, sd: 5, v }); }); }
     all('.ro-row').forEach((e, i) => plate(e, 'dark', 90 + i, { over: mark(i < 5 ? A : B, i < 5 ? 1 : -1, 100) }));
     all('.cs-plate').forEach((e, i) => plate(e, 'dark', 110 + i, { over: mark(S.brand.accent, -1, 30) }));
     all('.cs-frame').forEach((e, i) => {   // ouverture déchirée autour de la webcam

@@ -391,7 +391,7 @@ function PrizmLink(role, room, h) {
   const client = window.supabase.createClient(LINK_URL, LINK_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   ch = client.channel('prizmpost:' + room, { config: { broadcast: { self: false }, presence: { key: role + ':' + me } } });
   const on = (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload && payload.from !== me) fn(payload); });
-  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p)); on('jeu', p => h.onJeu && h.onJeu(p));
+  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p)); on('jeu', p => h.onJeu && h.onJeu(p)); on('pret', p => h.onPret && h.onPret(p));
   /* test de la liaison : chaque page répond toute seule à un ping */
   const pongs = {};
   on('ping', p => { if (p && p.id) send('pong', { id: p.id, to: p.from }); });
