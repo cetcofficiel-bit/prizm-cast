@@ -101,6 +101,13 @@ void main(){
 
   /* ---------- atelier : touches et traits, dessinés à la demande puis recopiés ---------- */
   let atl, ok = null;
+  /* sans carte graphique (accélération matérielle coupée dans OBS, serveur de tests), tout est calculé par le processeur :
+     mêmes images en plus petit, sinon un écran mettrait des secondes à arriver. ?hq garde la pleine qualité */
+  let soft = null;
+  const low = () => {
+    if (soft === null) try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'); soft = !qp.has('hq') && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } catch (e) { soft = false; }
+    return soft ? .36 : 1;
+  };
   const AW = 1300, AH = 1100;
   function init() {
     if (ok !== null) return ok; ok = false;
@@ -134,7 +141,7 @@ void main(){
   const barre = (len, h, k) => { const x = Math.max(h * .5, len - h * .55) * out(k); return k <= 0 ? [] : [[-h, h / 2, x, h / 2, h * .40, h * .34], [x * .2, h * .42, x * .7, h * .40, h * .42, h * .3]]; };
   /* dessine dans g un rectangle w × h de peinture dont le coin est en (x, y) ; dir -1 : miroir */
   function put(g, x, y, w, h, B, o) {
-    if (!B.length) return; const px = Math.min(RES * (o.px || 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
+    if (!B.length) return; const px = Math.min(RES * (o.px || 1) * (low() < 1 ? .6 : 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
     g.save(); g.translate(x, y); if (o.dir < 0) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, c.height - H, W, H, 0, 0, w, h); g.restore();
   }
   const burst = (g, hex, cx, cy, w, h, seed, k, t, p = h * .12) => put(g, cx - w / 2 - p, cy - h / 2 - p, w + p * 2, h + p * 2, splash(w, h, seed, k).map(b => [b[0] + p, b[1] + p, b[2] + p, b[3] + p, b[4], b[5]]), { hex, sd: seed, t: t || seed, z: Math.max(.9, Math.min(2.6, 620 / h)), ve: .045, wb: 36 });
@@ -146,7 +153,7 @@ void main(){
     cv: null, p: null, t: 3, lvl: 0, slow: 0, last: 0, on: false,
     st: { pos: 1300, off: 0, wild: 1, a: .35, e: 0, jet: 0 },
     make() {
-      if (this.cv) return this.p; const c = this.cv = document.createElement('canvas'); c.className = 'm-nappe'; c.width = Math.round(1920 * RES); c.height = Math.round(1080 * RES);
+      if (this.cv) return this.p; const c = this.cv = document.createElement('canvas'); c.className = 'm-nappe'; c.width = Math.round(1920 * RES * low()); c.height = Math.round(1080 * RES * low());
       try { this.p = new Peinture(c, .66); gsap.ticker.add(() => this.tick()); } catch (e) { console.warn('nappe indisponible', e); this.p = null; } return this.p;
     },
     /* gouttes lancées devant la vague, de droite à gauche */
@@ -166,7 +173,7 @@ void main(){
       if (!busy && !LITE) { this.slow = dt > .06 ? this.slow + 1 : Math.max(0, this.slow - 1); if (this.slow > 24) this.lvl = 1; }
     },
     color(hex) { if (hex !== this.hex) { this.hex = hex; this.dirty = true; } },
-    place(el) { if (this.cv.parentNode !== el) el.appendChild(this.cv); this.on = true; this.dirty = true; if (LITE) this.lvl = 1; },
+    place(el) { if (this.cv.parentNode !== el) el.appendChild(this.cv); this.on = true; this.dirty = true; if (LITE || low() < 1) this.lvl = 1; },
     set([pos, wild, a]) { gsap.killTweensOf(this.st); Object.assign(this.st, { pos, off: 0, wild, a: a === undefined ? .35 : a, e: 0, jet: 0 }); this.dirty = true; },
     /* arrivée sous le volet : la peinture finit de se retirer, avec un léger ressac */
     land(tl, at) { const s = this.st, up = () => { this.dirty = true; }; tl.fromTo(s, { off: -520 }, { off: 40, duration: 1.15, ease: 'power3.out', onUpdate: up }, at).to(s, { off: 0, duration: 1.3, ease: 'sine.inOut', onUpdate: up }, at + 1.15).fromTo(s, { e: .9 }, { e: 0, duration: 2, ease: 'power2.out' }, at); },
@@ -222,7 +229,7 @@ void main(){
       init() {
         if (this.ok !== null) return this.ok && !this.gl.isContextLost(); this.ok = false;
         try {
-          const cv = document.createElement('canvas'), q = .75; cv.className = 's-gl'; cv.width = Math.round(1920 * RES); cv.height = Math.round(1080 * RES);
+          const cv = document.createElement('canvas'), q = .75; cv.className = 's-gl'; cv.width = Math.round(1920 * RES * low()); cv.height = Math.round(1080 * RES * low());
           const w = Math.round(cv.width * q), h = Math.round(cv.height * q), c = open(cv, w, h, 3), gl = c.gl; this.c = c; this.A = prog(gl, VF1); this.B = prog(gl, VF2); this.u = this.A.u;
           gl.useProgram(this.B.p); ['u0', 'u1', 'u2'].forEach((n, i) => gl.uniform1i(this.B.u[n], i)); gl.uniform2f(this.B.u.uR, cv.width, cv.height);
           gl.useProgram(this.A.p); this.gl = gl; this.letters(gl); gl.uniform1f(this.u.uK, 1920 / w); gl.uniform1f(this.u.uH, h);
