@@ -64,7 +64,7 @@ function dessin(CH) {
     s.p.forEach((p, i) => { const x = X[i], R = i > 4; if (p.dead) return;
       if (p.ult) { g.fillStyle = 'rgba(225,215,110,.75)'; g.fillRect(x - 14, 12, 28, 35); }
       g.save(); if (R) { g.translate(2 * x, 0); g.scale(-1, 1); } g.drawImage(face(p.a), x - 13 + (R ? 0 : 1), 20); g.restore();
-      const h = p.hp === undefined ? 1 : p.hp; g.fillStyle = 'rgba(235,235,235,.55)'; g.fillRect(x - 13, 50, 27, 5); g.fillStyle = p.soin ? '#3fe08c' : h < .5 ? '#e0394a' : '#fff'; g.fillRect(x - 13, 50, 27 * h, 5);
+      const h = p.hp === undefined ? 1 : p.hp; g.fillStyle = 'rgba(235,235,235,.55)'; g.fillRect(x - 13, 50, 27, 5); g.fillStyle = p.soin ? '#5ff6ac' : h < .5 ? '#c85a66' : '#fff'; g.fillRect(x - 13, 50, 27 * h, 5);
       if (p.spike) { const tr = (w, h, y, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.lineTo(x + w - 7, y + h); g.lineTo(x - w + 7, y + h); g.fill(); }, rd = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, 70, r, 0, 7); g.fill(); };
         tr(16, 19, 59, '#9aa0a8'); tr(14.5, 18, 60, '#15171c'); tr(13, 17, 61.5, '#fff'); rd(6.5, '#15171c'); rd(4.5, '#aaa'); rd(3, '#15171c'); } });
     if (s.on !== undefined) { const x = X[s.on]; g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 1.6; los(x, 11.5, 5); g.stroke(); los(x - 8.5, 11.5, 2.4); g.fill(); los(x + 8.5, 11.5, 2.4); g.fill(); }
@@ -182,6 +182,17 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
       jeu(5, 2, 1, 30); jeu(20, 2, 1, 100); jeu(20, 2, 1, 0, { planted: true }); jeu(5, 2, 2, 6, { ko: [0, 1, 2, 3, 4] }); jeu(5, 2, 2, 30); jeu(100, 2, 2, 100); jeu(5, 3, 2, 6); o.direct = lit(X); return o; });
     ok(v.lu === v.vrai, 'rounds précédents lus dans le tableau : ' + v.lu); ok(!v.faux, 'lecture qui contredit le score : ignorée');
     ok(v.direct === 'le ld rx re lt', 'rounds vus en direct : élimination, désamorcé, explosion, élimination, temps écoulé : ' + v.direct); }
+
+  // suivi : ce qui doit tenir quand l'image est difficile à lire
+  { const v = await P.evaluate(() => {
+      const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], X = Suivi(), T = X.T, o = {}; let t = 0;
+      const n = (k, l, r, from, q = {}) => { for (let i = 0; i < k; i++) { const c = Math.max(0, Math.ceil(from - i / 10)); X.push({ l: [l, 1], r: [r, 1], time: q.sans ? ['', 0] : [(c / 60 | 0) + ':' + String(c % 60).padStart(2, '0'), 1], planted: false, side: 0, atk: 'l',
+        slots: A.map((a, i) => ({ agent: a, near: a, sim: .9, ok: true, alive: !(q.ko || []).includes(i), bar: 25, cross: 0, hp: q.hp === undefined ? 1 : q.hp, col: 'blanc', ult: false, on: false, spike: q.sp === i, spv: q.sp === i ? .6 : i === 2 ? q.spv || 0 : 0 })) }, t += 100, null, null, null); } };
+      n(20, 1, 1, 29); o.debut = T.achat; n(40, 1, 1, 100, { sp: 2 }); o.porteur = T.slots[2].spike; n(20, 1, 1, 96, { sp: 7, spv: .3 }); o.defenseur = T.slots[7].spike || !T.slots[2].spike;
+      n(5, 1, 1, 94, { ko: [5, 6, 7, 8, 9] }); n(20, 2, 1, 93.5, { ko: [5, 6, 7, 8, 9] }); n(3, 2, 1, 29, { ko: [5, 6, 7, 8, 9] }); n(20, 2, 1, 28.7, { hp: null }); o.achat = T.achat; o.vie = T.slots.map(s => s.hp).join();
+      n(265, 2, 1, 26.7); n(10, 2, 1, 0, { sans: 1 }); o.depart = T.time + ' ' + T.achat; n(20, 2, 1, 98); n(3, 9, 1, 96); o.score = T.score.l; return o; });
+    ok(v.debut && v.achat, 'achats vus dès que le chrono redescend, même si les morts ne sont pas encore revenus'); ok(v.vie === '1,1,1,1,1,1,1,1,1,1', 'retour des joueurs, barre illisible : vie pleine : ' + v.vie);
+    ok(v.porteur && !v.defenseur, 'un défenseur ne porte jamais le spike'); ok(/^1:(40|39) false$/.test(v.depart), 'chrono illisible à la fin des achats : 1:40 : ' + v.depart); ok(v.score === 2, 'un score impossible est ignoré'); }
 
   // changement de côté : au round 13 tout de suite, en prolongation dès que la barre change de couleur, jamais ailleurs, et seulement pendant les achats
   { const v = await P.evaluate(() => {

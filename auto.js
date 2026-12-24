@@ -12,7 +12,7 @@ function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
   const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, cote: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, kda: null, d0: null, ...vide() })) };
   const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
-  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
+  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, parti = 0, finAt = -1e9, tAv = 0, sainAt = 0, qui = -1, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite, depuis au moins ms */
   let now = 0; const again = (k, v, n, ms) => { const r = run[k]; if (r && r.v === v) r.n++; else run[k] = { v, n: 1, t: now }; return run[k].n >= n && now - run[k].t >= (ms || 0); };
   /* preuves : chaque lecture pèse selon sa netteté, une lecture contraire en retire. Une lecture nette va vite, une lecture douteuse doit durer */
@@ -21,7 +21,7 @@ function Suivi() {
   const other = k => k === 'l' ? 'r' : 'l';
   /* historique : T.hist[n - 1] = { s: côté gagnant, how: 'e' élimination, 'd' désamorcé, 't' temps écoulé, 'x' explosion, null pas su }.
      Vu en direct, on le déduit ; le tableau (Tab) donne tous les rounds, même ceux d'avant le lancement, et a le dernier mot. */
-  let fin = null, plant = null, vus = [], avant = null;
+  let fin = null, plant = null, vus = [], avant = null; const cible = [], moy = Array(10).fill(0), moyS = Array(10).fill(0);
   const half = n => n <= 12 ? 0 : n <= 24 ? 1 : n - 23, attack = n => T.atk && ((half(n) - half(T.live ? T.round : sum(T.score))) & 1 ? other(T.atk) : T.atk);
   /* plant : heure de la pose, 0 si on ne l'a pas vue, null sans spike posé ; il explose 45 s après */
   function conclu() {
@@ -66,15 +66,23 @@ function Suivi() {
     // chrono : il descend d'une seconde par seconde ; une valeur qui saute doit être lue deux fois
     const guess = anchor ? anchor.s - (now - anchor.t) / 1000 : null, P = R.time[2]; let s = tm ? sec(R.time[0]) : null, jump = false;
     if (s === null && P && guess !== null && guess > 0) { let b = 0, k = 0; for (let i = Math.max(0, Math.floor(guess) - 1); i <= Math.min(100, Math.ceil(guess) + 1); i++) if (P[i] > b) { b = P[i]; k = i; } if (b > .3) s = k; }   // décor clair : on sait à peu près quelle heure il est, une lecture moyenne suffit
+    if (s === null && P && T.achat && guess !== null && guess < 1.2 && Math.max(P[100], P[99]) > .2) { s = P[100] > P[99] ? 100 : 99; run.time = { s, t: now - 1, w: 2 }; }   // fin des achats : le chrono repart de 1:40
+    if (s === null && P && !R.planted && R.time[1] > .25) s = sec(R.time[0]);   // lecture douteuse : elle compte pour ce qu'elle vaut, jusqu'à en avoir assez
     if (s !== null && s <= 105) {
-      if (anchor && Math.abs(s - guess) <= 1.6) { anchor = { s, t: now }; T.time = txt(s); }
-      else if (run.time && now - run.time.t < 1500 && Math.abs(run.time.s - (now - run.time.t) / 1000 - s) <= 1.6) { jump = guess === null || s > guess + 4; anchor = { s, t: now }; T.time = txt(s); run.time = null; if (jump) T.achat = s <= 46 && !T.planted; }
-      else run.time = { s, t: now };
-    } else if (anchor && now - anchor.t < 10000 && !T.planted) T.time = txt(Math.max(0, Math.ceil(guess)));
+      if (anchor && Math.abs(s - guess) <= 1.6) { if (!s || s !== anchor.s && s !== anchor.lu || Math.abs(s - guess - .5) > .8) anchor = { s, t: now }; anchor.lu = s; T.time = txt(s); run.time = null; }   // calé sur l'instant où le chiffre change
+      else if (run.time && now - run.time.t < 1500 && Math.abs(run.time.s - (now - run.time.t) / 1000 - s) <= 1.6 && (run.time.w = (run.time.w || 1) + (tm ? 1 : R.time[1])) > (guess === null || guess < 1.5 || Math.abs(s - guess) > 8 ? 1.5 : tm && s > guess ? 3 : 5)) {   // un petit écart alors que l'heure est connue : presque toujours un chiffre mal lu
+        jump = guess === null || s > guess + 4 || !T.live && s > 8;   // round fini avant la fin du temps : le chrono descend d'un coup à celui des achats
+        anchor = { s, t: now }; T.time = txt(s); run.time = null; if (jump) T.achat = s <= 46; }
+      else if (!run.time || now - run.time.t > 1500 || Math.abs(run.time.s - (now - run.time.t) / 1000 - s) > 1.6) run.time = { s, t: now, w: tm ? 1 : R.time[1] };
+    } else if (T.achat && T.live && anchor && guess < (anchor.s ? -.15 : -1)) { anchor = { s: 100, t: anchor.t + anchor.s * 1000 }; T.time = txt(100); T.achat = false; run.time = null; }   // chrono illisible à la fin des achats : le round part toujours de 1:40
+    else if (anchor && now - anchor.t < 10000 && !T.planted) T.time = txt(Math.max(0, Math.ceil(guess)));
 
-    // spike posé
-    if (R.planted !== T.planted && again('planted', R.planted, R.planted ? 2 : 3, R.planted || tm ? 0 : 4000)) { T.planted = R.planted; if (T.planted) { plant = seen > 9 && T.live ? now : 0; anchor = null; T.achat = false; if (T.score) ev.push({ kind: 'spike' }); } }
-    if (R.planted === T.planted) run.planted = null;
+    // spike posé : deux images nettes ; sur un décor rouge ou orange, l'icône se devine et le chrono, qu'on devrait lire, a disparu : une seconde. Il le reste tant qu'elle se devine et qu'aucun chrono n'est lisible
+    const devine = R.plv && !tm && Math.abs(R.plv[1]) > .35, net = !R.plv || R.plv[0] > 1.1;
+    if (T.planted ? !R.planted && !devine && again('planted', false, 3, tm ? 0 : 4000) : preuve('pose', R.planted ? net ? 1 : .6 : R.plv && R.plv[0] > .3 && R.time[1] < .1 && R.tc < 120 ? .2 : -.6, 2)) {
+      T.planted = !T.planted; run.planted = null; if (T.planted) { plant = seen > 9 && T.live ? now : 0; anchor = null; T.achat = false; if (T.score) ev.push({ kind: 'spike' }); }
+    }
+    if (T.planted && (R.planted || devine)) run.planted = null;
 
     // attaque : la barre rouge
     if (R.atk && R.atk !== T.atk && again('atk', R.atk, 4, 500)) T.atk = R.atk; else if (R.atk === T.atk) run.atk = null;
@@ -84,8 +92,10 @@ function Suivi() {
     let plus = null; const c = T.score, pl = R.l[2], pr = R.r[2];
     if (c && pl && pr) {
       const q = (l, r) => (pl[l] || 0) * (pr[r] || 0), q0 = q(c.l, c.r), ql = q(c.l + 1, c.r), qr = q(c.l, c.r + 1), libre = now - scoreAt > 8000;
+      // un round finit par une équipe éliminée, le spike ou le temps ; sinon il en faut trois fois plus pour y croire
+      if (T.planted || guess === null || guess < 2 || !T.live || !T.slots.slice(0, 5).some(t => t.alive) || !T.slots.slice(5).some(t => t.alive)) finAt = now; const finir = now - finAt < 12000;
       if (q0 > .5) T.sur = true;
-      for (const [k, a, b] of [['l', ql, qr], ['r', qr, ql]]) if (preuve('plus' + k, Math.log((a + .02) / (Math.max(q0, b) + .02)), 5.5) && libre && T.sur) plus = { l: c.l + (k === 'l'), r: c.r + (k === 'r') };
+      for (const [k, a, b] of [['l', ql, qr], ['r', qr, ql]]) if (preuve('plus' + k, a < .25 ? -.3 : Math.log((a + .1) / (Math.max(q0, b) + .1)), finir ? 4.5 : 14) && libre && T.sur) plus = { l: c.l + (k === 'l'), r: c.r + (k === 'r') };
     }
     if (plus || R.l[1] > .9 && R.r[1] > .9) {
       const n = plus || { l: R.l[0], r: R.r[0] }, d = c && [n.l - c.l, n.r - c.r], one = d && ((d[0] === 1 && !d[1]) || (d[1] === 1 && !d[0]));
@@ -109,21 +119,41 @@ function Suivi() {
 
     // joueurs
     const bar = R.slots.some(x => x.ok || x.bar >= 20);
+    /* vie : la nouvelle valeur doit expliquer l'image nettement mieux que la valeur affichée ; les preuves s'additionnent, une image illisible (décor blanc) n'en apporte pas */
+    function vie(t, r, i) {
+      const k = 'hp' + i, c = cible[i]; if (!r.alive || !t.alive || r.hp === null) { if (!r.alive) poids[k] = 0; return; }
+      const h = r.hp, at = v => { const x = Math.max(1, Math.min(27, v * 26.4 + .5)), a = Math.floor(x); return r.pr[a] + (a < 27 ? (r.pr[a + 1] - r.pr[a]) * (x - a) : 0); };
+      if (Math.abs(h - t.hp) < .025) { poids[k] = 0; return; }
+      if (c === undefined || Math.abs(h - c) > .05) poids[k] = 0; cible[i] = h;
+      if (preuve(k, r.pr ? Math.max(-2, Math.min(2.5, Math.max(at(h), r.pr[Math.round(Math.max(1, Math.min(27, h * 26.4 + .5)))]) - at(t.hp) - .6)) : 2.5, 4)) t.hp = h;
+    }
     if (bar) R.slots.forEach((r, i) => {
       const t = T.slots[i];
       if (r.agent && r.agent !== t.agent) { if (again('ag' + i, r.agent, r.sim > .78 ? 3 : 4, r.sim > .78 ? 0 : 3000)) t.agent = r.agent; } else run['ag' + i] = null;   // portrait noyé dans le décor : on attend 3 s de lectures d'accord
-      if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.sur === false ? 4 : 2, r.sur === false ? 350 : 0)) { t.alive = r.alive; t.hp = t.alive ? r.hp : 0; if (!t.alive && t.kda && t.d0 !== null) t.kda = [t.kda[0], Math.max(t.kda[1], t.d0 + 1), t.kda[2]]; } } else run['al' + i] = null;
-      // vie : deux lectures d'accord, sinon la valeur du milieu des trois dernières ; rien si la barre se confond avec le décor
-      const L = bars[i]; if (!r.alive) L.length = 0; else if (r.hp !== null) { L.push(r.hp); if (L.length > 3) L.shift(); }
-      if (t.alive && L.length > 1) { const u = L[L.length - 1], v = L[L.length - 2], h = Math.abs(u - v) < .04 ? u : L.length > 2 ? L.slice().sort((a, b) => a - b)[1] : t.hp; if (Math.abs(h - t.hp) >= .03 || h === 1) t.hp = h; }
+      if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.sur === false ? 4 : 2, r.sur === false ? 350 : 0)) { t.alive = r.alive; t.hp = t.alive ? r.hp === null ? 1 : r.hp : 0; if (!t.alive && t.kda && t.d0 !== null) t.kda = [t.kda[0], Math.max(t.kda[1], t.d0 + 1), t.kda[2]]; } } else run['al' + i] = null;
+      vie(t, r, i);
       t.soin = r.alive && r.col === 'vert';
       if (!r.ult && r.ok) { if (t.faux && again('fx' + i, 1, 4)) t.faux = false; } else run['fx' + i] = null;
-      const uv = r.ultv === undefined ? 1 : Math.max(-1, Math.min(1, (r.ultv - 10) / 110)) * (t.ult ? -1 : 1);   // boîte jaune nette : 3 lectures ; à peine visible : plus longtemps
+      const uv = r.ultv === undefined ? 1 : Math.max(-1, Math.min(1, (r.ultv - 3) / 70)) * (t.ult ? -1 : 1);   // boîte jaune nette : 3 lectures ; à peine visible : plus longtemps
       if (r.ok && !t.faux && (uv > 0 ? r.ult !== t.ult : poids['ul' + i] > 0)) { if (preuve('ul' + i, uv, 3)) { t.ult = r.ult; const m = tot[t.agent]; t.pts = m ? [t.ult ? m : 0, m] : null; } }   // prêt : plein ; utilisé : zéro
       else if (r.ok) poids['ul' + i] = 0;
     });
-    const on = R.slots.findIndex(x => x.on), porte = T.slots.findIndex(x => x.spike), vu = R.slots.findIndex(x => x.spike), sp = vu < 0 && porte >= 0 && R.slots[porte].alive && R.slots[porte].spv > .25 ? porte : vu;   // sur un décor blanc le spike se devine : on ne l'enlève que s'il a vraiment disparu
-    if (on >= 0 && (T.slots[on].on || !(R.slots[on].onv < .6) || again('on', on, 2))) { onAt = now; run.on = null; T.slots.forEach((t, i) => t.on = i === on); } else if (now - onAt > 1500) T.slots.forEach(t => t.on = false);
+    // porteur du spike : toujours un attaquant ; il le garde tant que l'icône se devine sous lui et qu'aucune autre n'est plus nette
+    const porte = T.slots.findIndex(x => x.spike), camp = T.live && !T.cote && R.atk === T.atk && T.atk; let sp = R.slots.findIndex(x => x.spike);
+    R.slots.forEach((r, i) => { moyS[i] = porte < 0 && sp < 0 && r.alive ? moyS[i] + ((r.spv || 0) - moyS[i]) * .1 : 0; });
+    if (sp >= 0 && camp && (sp < 5 ? 'l' : 'r') !== camp) sp = -1;
+    if (sp < 0 && camp && porte < 0) { const d = camp === 'l' ? 0 : 5, m = moyS.slice(d, d + 5), h = Math.max(...m); if (h > .22 && m.every(v => v === h || v < h - .12)) sp = d + m.indexOf(h); }   // décor blanc : à peine visible, mais toujours au même endroit
+    if (porte >= 0 && porte !== sp && R.slots[porte].alive && R.slots[porte].spv > .25 && (sp < 0 || R.slots[sp].spv < R.slots[porte].spv + .25)) sp = porte;
+    // joueur observé : une marque nette suffit, une marque faible doit dépasser l'ancienne plusieurs fois
+    R.slots.forEach((r, i) => { moy[i] += ((r.onv || 0) - moy[i]) * .1; });
+    const on = R.slots.findIndex(x => x.on), av = T.slots.findIndex(x => x.on), ona = av < 0 ? 0 : R.slots[av].onv || 0;
+    if (on >= 0 && (on === av || R.slots[on].onv === undefined || preuve('on' + on, R.slots[on].onv - Math.max(0, ona) - .15, .4))) { onAt = now; if (on !== av) moy.fill(0); parti = 0; T.slots.forEach((t, i) => t.on = i === on); }
+    // marque presque invisible (décor blanc) : la moyenne sur une à deux secondes finit par désigner quelqu'un
+    else if (R.slots[0].onv !== undefined && (() => { let a = 0, b = -1; moy.forEach((v, i) => { if (v > moy[a]) a = i; }); moy.forEach((v, i) => { if (i !== a && v > b) b = v; }); return a !== av && moy[a] > .2 && moy[a] - b > .1 && (av < 0 || moy[av] < .12) && (qui = a) >= 0; })()) { onAt = now; parti = 0; T.slots.forEach((t, i) => t.on = i === qui); }
+    // plus personne (caméra libre) : seulement si le décor laisserait voir la marque
+    else if (av < 0 || R.slots[av].onv === undefined) { if (now - onAt > 1500) T.slots.forEach(t => t.on = false); }
+    else { const pas = Math.min(500, now - tAv); parti = Math.max(0, parti + (ona > .36 ? -1e9 : R.slots[av].onc > 180 ? 0 : ona > .15 ? -pas : R.slots[av].onc < 120 && ona < .1 ? pas * 3 : pas)); if (parti > 1500) { T.slots.forEach(t => t.on = false); moy.fill(0); } }
+    if (on < 0) R.slots.forEach((_, i) => { poids['on' + i] = 0; });
     // joueur observé : le bas de l'écran donne sa vie exacte, son argent et ses compétences
     if (bas && on >= 0 && on === wasOn) {
       const t = T.slots[on];
@@ -133,7 +163,7 @@ function Suivi() {
       // points d'ultime : on n'en perd qu'en l'utilisant, une baisse doit donc durer 2 s
       if (bas.ult && t.agent && !t.ult && (!tot[t.agent] || tot[t.agent] === bas.ult[1])) { if (again('up' + on, bas.ult.join(), 3, !t.pts || bas.ult[0] >= t.pts[0] ? 0 : 2000)) { t.pts = bas.ult.slice(); tot[t.agent] = bas.ult[1]; } }
     }
-    wasOn = on;
+    wasOn = on; tAv = now;
     // tableau ouvert (Tab) : chaque ligne est rangée d'après son agent
     if (tab) {
       tabAt = now; const has = (k, r) => T.slots.slice(k, k + 5).some(t => t.agent === r.agent), n = tab.reduce((s, r, i) => s + (r.agent ? (has(0, r) ? 1 : 0) - (has(5, r) ? 1 : 0) : 0) * (i < 5 ? 1 : -1), 0); 
@@ -151,7 +181,8 @@ function Suivi() {
       });
     }
     if (hist) frise(hist);
-    if (T.achat && T.slots.some(t => !t.alive || t.hp < .9)) T.achat = false;   // overlay lancé en plein round
+    // overlay lancé en plein round : des morts ou des blessés. Il faut que ça dure, les morts du round d'avant reviennent un instant après le chrono
+    if (!T.achat || !T.slots.some(t => !t.alive || t.hp < .9 && now - scoreAt > 60000)) sainAt = now; else if (now - sainAt > 1500) T.achat = false;
     // changement de côté, dit pendant les achats : au round 13 c'est la règle, sans attendre la barre ; en prolongation, dès que la barre change de couleur
     const chg = T.live && T.achat && avant && avant.atk && avant.n === T.round && half(T.round) !== half(T.round - 1);
     T.cote = chg ? T.round === 13 ? other(avant.atk) : T.atk !== avant.atk ? T.atk : T.cote : null;
@@ -242,7 +273,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=e39fca8d'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=fa1c70bc'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

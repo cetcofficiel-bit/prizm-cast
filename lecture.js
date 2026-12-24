@@ -57,12 +57,13 @@ const Lecture = (() => {
   function like(g, t, x) {
     let s = 0, c = 0; const o = t.y * W + x - t.w / 2;
     for (const l of t.L) { const n = l.at.length; let m = 0; for (let i = 0; i < n; i++) m += g[o + l.at[i]]; m /= n; for (let i = 0; i < n; i++) { const v = g[o + l.at[i]] - m; s += v * v; c += v * l.v[i]; } }
-    return s / (t.w * t.h) < 8 ? 0 : c / Math.sqrt(s * t.s);
+    return s / (t.w * t.h) < 1.5 ? 0 : c / Math.sqrt(s * t.s);
   }
 
+  const clair = (g, x) => { let s = 0; for (let y = 6; y < 18; y++) for (let i = -12; i < 12; i++) s += g[y * W + x + i]; return s / 288; };   // décor derrière la marque : sur du blanc elle ne se voit pas
   const grey = (px, h) => { const g = new Uint8Array(W * h); for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = Math.min(px[p], px[p + 1], px[p + 2]); return g; };
 
-  /* ---------- portraits : comparés aux icônes des agents (retournées pour l'équipe de droite) ---------- */
+  /* ---------- portraits : comparés aux icônes des agents (retournées pour l'équipe de droite) ; la barre les coupe à la 24e ligne ---------- */
   const A = 27; let AG = [];
   function prep(px, n0, flip, rows) {   // px : icône réduite à n0×n0, RVBA ; rows : lignes visibles
     const c = [], v = [], m = [0, 0, 0]; let n = 0;
@@ -70,7 +71,7 @@ const Lecture = (() => {
     const mean = v.reduce((a, b) => a + b, 0) / v.length; let s = 0; for (let i = 0; i < v.length; i++) { v[i] -= mean; s += v[i] * v[i]; }
     return { at: Int32Array.from(c), v: Float32Array.from(v), s };
   }
-  const agents = list => { DERN.fill(null); AG = list.map(a => ({ name: a.name, l: prep(a.px, A, false), r: prep(a.px, A, true), t: a.small ? prep(a.small, 21, false, 19) : null })); };
+  const agents = list => { DERN.fill(null); AG = list.map(a => ({ name: a.name, l: prep(a.px, A, false, 24), r: prep(a.px, A, true, 24), t: a.small ? prep(a.small, 21, false, 19) : null })); };
   function match(px, t, o) {   // [ressemblance, force] : la force tombe quand le portrait n'est plus qu'un fantôme
     let m = 0, s = 0, c = 0; const n = t.at.length * 3;
     for (let i = 0; i < t.at.length; i++) { const p = (o + t.at[i]) * 4; m += px[p] + px[p + 1] + px[p + 2]; } m /= n;
@@ -80,9 +81,10 @@ const Lecture = (() => {
   const DERN = new Array(10).fill(null);   // dernier agent reconnu à chaque place : s'il est toujours là, inutile de comparer aux autres
   function face(px, k) {
     const right = k > 4, x = X[k] + (right ? 0 : 1) - 13; let b = null;
-    const essai = a => { for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, 20 * W + x + dx); if (!b || r > b.r) b = { name: a.name, r, f, a }; } };
+    const essai = (a, dy = 0) => { for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, (20 + dy) * W + x + dx); if (!b || r > b.r) b = { name: a.name, r, f, a }; } };
     if (DERN[k]) { essai(DERN[k]); if (b.r > .8) return b; }
     for (const a of AG) if (a !== DERN[k]) essai(a);
+    if (b && b.r > .5 && b.r < .85) { const a = b.a; essai(a, -1); essai(a, 1); }   // image réduite autrement : le portrait peut tomber une ligne plus haut ou plus bas
     DERN[k] = b && b.r > .8 ? b.a : null; return b || { name: '', r: 0, f: 0 };
   }
 
@@ -90,54 +92,63 @@ const Lecture = (() => {
      Blanche ; rouge quand il reste peu de vie ; verte pendant un soin. La partie vide laisse voir le décor à travers un voile blanc (65 %).
      hp = null : décor trop clair pour voir où la barre s'arrête, on garde la dernière valeur sûre. */
   const BL = 26.9, BN = 27, BF = [252, 249, 246];   // longueur en pixels ; couleur de la partie pleine
-  const bv = new Float32Array(BN * 3), bd = new Float32Array(BN * 3), be = new Float32Array(BN * 3), bh = new Float32Array(BN * 3);
+  const TEINTES = [['blanc', BF, 13, BN], ['rouge', [200, 90, 102], 1, 14], ['vert', [95, 246, 172], 1, BN]];   // longueurs possibles, en colonnes
+  const bv = new Float32Array(BN * 3), bd = new Float32Array(BN * 3), ba = new Float32Array(BN * 3), bh = new Float32Array(BN * 3);
   function barre(px, k) {
     const x0 = X[k] + (k > 4 ? -14.1 : -13.32), a0 = Math.floor(x0), u = x0 - a0, at = (y, i, c) => { const p = (y * W + a0 + i) * 4 + c; return px[p] * (1 - u) + px[p + 4] * u; };   // bord gauche mesuré sur des captures : il n'est pas le même des deux côtés
     let pn = 0, pd = 300, sn = 0, sd = 300;   // présence : 1 sur une barre blanche, 0 sans barre ; s : même mesure contre le plus clair du dessus et du dessous (un bord de décor clair ne passe pas)
     for (let i = 0; i < BN; i++) {
       for (let c = 0; c < 3; c++) {
-        const v = bv[i * 3 + c] = (at(52, i, c) + at(53, i, c)) / 2, d = bd[i * 3 + c] = (at(58, i, c) + at(59, i, c)) / 2, h = (at(47, i, c) + 2 * d) / 3; bh[i * 3 + c] = h;
-        be[i * 3 + c] = 164 + 4 * (2 - c) + (.31 + .01 * c) * d; if (i > 1 && i < 25) { pn += (v - h) * (BF[c] - h); pd += (BF[c] - h) ** 2; const m = Math.max(at(47, i, c), d); sn += (v - m) * (BF[c] - m); sd += (BF[c] - m) ** 2; }
+        const v = bv[i * 3 + c] = (at(52, i, c) + at(53, i, c)) / 2, d = bd[i * 3 + c] = (at(58, i, c) + at(59, i, c)) / 2, h = (at(47, i, c) + 2 * d) / 3; bh[i * 3 + c] = h; ba[i * 3 + c] = at(47, i, c);
+        if (i > 1 && i < 25) { pn += (v - h) * (BF[c] - h); pd += (BF[c] - h) ** 2; const m = Math.max(at(47, i, c), d); sn += (v - m) * (BF[c] - m); sd += (BF[c] - m) ** 2; }
       }
     }
     const p = pn / pd, s2 = sn / sd, n = p > .5 ? 25 : 0;
-    const V = i => [bv[i * 3], bv[i * 3 + 1], bv[i * 3 + 2]], avg = (f, a, b) => { let s = 0; for (let i = a; i < b; i++) s += f(V(i)); return s / (b - a); };
-    // couleur : on cherche où la teinte de gauche s'arrête
-    const edge = (f, min) => {
-      const base = Math.min(avg(f, 16, 21), avg(f, 20, 25)), peak = Math.max(avg(f, 1, 3), avg(f, 2, 4), avg(f, 3, 5)); if (peak - base < min) return 0;
-      const half = base + (peak - base) * .5; let k = 2; while (k < 25 && f(V(k)) > half) k++; if (k >= 25) return 1;
-      const u = f(V(k - 1)), w = f(V(k)); return Math.max(.02, Math.min(1, (k - 1 + (u - half) / Math.max(1, u - w) - .6) / BL));
-    };
-    const red = v => v[0] - (v[1] + v[2]) / 2, green = v => v[1] - v[0];
-    const rb = red([bh[6], bh[7], bh[8]]), r = edge(red, 30); if (r && r < .72 && Math.max(avg(red, 1, 4), avg(red, 2, 5)) - rb > 25 && Math.max(avg(v => v[0] - v[1], 1, 4), avg(v => v[0] - v[1], 2, 5)) > 35) return { hp: r, col: 'rouge', n: 25, p: 1, s: 1, q: 9 };
-    if (!n && p > .2 && Math.max(red(V(0)), red(V(1)), red(V(2)), red(V(3))) - Math.max(rb, avg(red, 7, 21)) > 18) return { hp: .06, col: 'rouge', n: 25, p: 1, s: 1, q: 2 };
-    const gl = avg(green, 2, 5), gb = (bd[7] - bd[6] + bd[19] - bd[18]) / 2;
-    if (gl > 70 && gl - gb > 55 && avg(v => v[1], 2, 5) > 170) return { hp: edge(green, 35) || 1, col: 'vert', n: 25, p: 1, s: 1, q: 9 };
-    // blanche : la longueur qui explique le mieux l'image, colonne par colonne
-    let s = 0, tot = 0, w = 0; const D = [], T = [0], C = [];
-    for (let i = 0; i < BN; i++) { let d = 0, c = 0, f = 0; for (let j = 0; j < 3; j++) { const v = bv[i * 3 + j], e = be[i * 3 + j]; d += Math.max(-60, Math.min(60, Math.abs(v - e) - Math.abs(v - BF[j]))); c += Math.abs(e - BF[j]); f += Math.abs(v - BF[j]); } D.push(d); C.push(c); T.push(s += d); if (i > 0 && i < 7) w += f / 6; }
-    let b = 1; for (let i = 2; i <= BN; i++) if (T[i] > T[b]) b = i;
-    let alt = -1e9; for (let i = 1; i <= BN; i++) if (Math.abs(i - b) > 2 && T[i] > alt) alt = T[i];
-    const q = (T[b] - alt) / 30; if (!n || w > 70 || b < 3) return { hp: null, col: 'blanc', n, p, s: s2, q: 0 };
-    const part = i => i < 0 || i >= BN ? 0 : Math.max(0, Math.min(1, .5 + D[i] / 2 / Math.max(8, C[i]))), hp = (b - 1 + part(b - 1) + part(b) - .5) / (BL - .5);
-    return { hp: q < 1.5 ? null : hp > .945 ? 1 : Math.max(.02, hp), col: 'blanc', n, p, s: s2, q };
+    /* pour chaque couleur (blanche à partir de 50, rouge en dessous, verte pendant un soin) et chaque longueur : à quel point elle explique l'image, colonne par colonne.
+       La partie vide laisse voir le décor : on la compare à ce qu'elle donnerait avec le décor du dessus, du dessous ou un mélange. Décor blanc : plein et vide se valent, le résultat pèse zéro */
+    const pr = new Float32Array(BN + 1).fill(-99); let b = 0, col = 'blanc', D = null;
+    // rouge ou verte seulement si le début de la barre l'est nettement plus que le décor ; presque vide (r0) : seulement plus que la suite de la barre et que le décor à sa gauche
+    const teinte = (z, i0, i1, f) => { let m = 0; for (let i = i0; i < i1; i++) m += f(z[i * 3], z[i * 3 + 1], z[i * 3 + 2]); return m / (i1 - i0); };
+    const net = f => { const e = Math.max(teinte(bv, 0, 2, f), teinte(bv, 1, 3, f), teinte(bv, 2, 4, f)); return Math.min(e, e - teinte(bd, 0, 5, f), e - teinte(ba, 0, 5, f)); };
+    const rou = (r, g, b) => r - (g + b) / 2, m = [0, 1, 2].map(c => (at(52, -2, c) + at(53, -2, c)) / 2), r0 = bv[1] < 185 ? Math.min(teinte(bv, 0, 1, rou) - teinte(bv, 5, 14, rou), teinte(bv, 0, 1, rou) - rou(m[0], m[1], m[2])) : 0, nr = net(rou), nv = net((r, g) => g - r);
+    for (const [nom, c, i0, i1] of TEINTES) {
+      if (nom === 'blanc' && r0 > 22 || nom === 'rouge' && Math.max(nr, r0) < 8 || nom === 'vert' && nv < 55) continue;
+      const d = []; let t = 0; if (!i0) pr[0] = Math.max(pr[0], 0);
+      for (let i = 0; i < BN; i++) {
+        let f = 0, ea = 0, eb = 0, em = 0; for (let j = 0; j < 3; j++) { const v = bv[i * 3 + j], x = 164 + 4 * (2 - j), g = .31 + .01 * j, a = x + g * ba[i * 3 + j], u = x + g * bd[i * 3 + j]; f += Math.abs(v - c[j]); ea += Math.abs(v - a); eb += Math.abs(v - u); em += Math.abs(v - (a + u) / 2); }
+        d.push(Math.max(-120, Math.min(120, Math.min(ea, eb, em) - f))); t += d[i] / 30; const n = i + 1;
+        if (n >= i0 && n <= i1 && t > pr[n]) { pr[n] = t; if (!b || t > pr[b]) { b = n; col = nom; D = d; } }
+      }
+    }
+    const vue = col === 'rouge' ? nr > 30 || r0 > 16 : col === 'vert';
+    return n || !b ? fin(n, p, s2) : vue && pr[b] > (p > .2 ? 1.5 : 4) ? fin(25, 1, 1) : fin(0, p, s2);
+    function fin(n, p, s) {
+      if (!b || pr[b] < -1.5) return { hp: null, col: 'blanc', n, p, s, q: 0, pr: null };   // aucune longueur ne va
+      let alt = -1e9; for (let i = 1; i <= BN; i++) if (Math.abs(i - b) > 2 && pr[i] > alt) alt = pr[i];
+      const part = i => i < 0 || i >= BN ? 0 : Math.max(0, Math.min(1, .5 + D[i] / 160)), hp = (b - 1 + part(b - 1) + part(b) - .5) / (BL - .5), q = pr[b] - alt;
+      return { hp: q < .5 ? null : hp > .945 ? 1 : Math.max(.02, hp), col, n, p, s, q, pr };
+    }
   }
 
-  const YE = [237, 246, 155], GR = [75, 165, 125];
+  const YE = [237, 246, 155], GR = [75, 165, 125], ULT = [[14, 21, .57], [23, 29, .5], [36, 43, .5]];
   function slot(px, g, k) {
     const x = X[k], f = face(px, k), at = (y, i, c) => px[(y * W + x + i) * 4 + c];
     const v = barre(px, k), bar = v.n;
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
     const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45, alive = !dead && (ok || bar >= 20 && v.s > .35);
-    // boîte jaune derrière le portrait : ultime prêt. À chaque bord on compare le dedans à ce que donnerait la boîte jaune, la boîte verte ou rien
+    // boîte jaune derrière le portrait : ultime prêt. De chaque côté du portrait et ligne par ligne, le dedans est comparé à ce que donnerait la boîte jaune, la boîte verte ou rien, d'après le décor juste à côté
     let ult = 0;
-    for (const sd of [-1, 1]) {
-      const inn = [0, 0, 0], out = [0, 0, 0]; for (let y = 15; y < 21; y++) for (let c = 0; c < 3; c++) { inn[c] += (at(y, sd * 11, c) + at(y, sd * 12, c)) / 12; out[c] += (at(y, sd * 18, c) + at(y, sd * 19, c) + at(y, sd * 20, c)) / 18; }
-      const e = (a, h) => { let s = 0; for (let c = 0; c < 3; c++) s += Math.min(60, Math.abs(inn[c] - a * out[c] - (1 - a) * h[c])); return s; }; ult += Math.min(e(1, YE), e(.45, GR)) - e(.43, YE);
-    }
+    for (const [y0, y1, a] of ULT) { let s = 0; for (let y = y0; y < y1; y++) for (const sd of [-1, 1]) {
+      let e0 = 0, eg = 0, e1 = 0;
+      for (let c = 0; c < 3; c++) {
+        const i = (at(y, sd * 11, c) + at(y, sd * 12, c)) / 2, o = (at(y, sd * 16, c) + at(y, sd * 17, c) + at(y, sd * 18, c)) / 3, b = (i - a * YE[c]) / (1 - a);
+        e0 += Math.abs(i - o); eg += Math.abs(i - .45 * o - .55 * GR[c]); e1 += Math.abs(i - (1 - a) * o - a * YE[c]) + (Math.max(0, -20 - b) + Math.max(0, b - 275)) * (1 - a);
+      }
+      s += Math.min(75, e0, eg) - Math.min(75, e1);
+    } ult += s / (y1 - y0); }
     // sur : la lecture « en vie » ou « mort » ne fait aucun doute
-    return { agent: f.r > .7 ? f.name : '', near: f.name, sim: f.r, ok, alive, sur: alive ? f.r > .8 && bar >= 20 : cross > 90 || f.r < .6 && Math.abs(v.p) < .15, bar, cross, hp: v.hp, col: v.col, q: v.q, ultv: ult, ult: ult > 35, ultn: ult < -15, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
+    return { agent: f.r > .7 ? f.name : '', near: f.name, sim: f.r, ok, alive, sur: alive ? f.r > .8 && bar >= 20 : cross > 90 || f.r < .6 && Math.abs(v.p) < .15, bar, cross, hp: v.hp, col: v.col, q: v.q, pr: v.pr, ultv: ult, ult: ult > 3, ultn: ult < -20, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
   }
 
 
@@ -263,19 +274,24 @@ const Lecture = (() => {
     });
   }
 
+  /* ---------- spike posé : l'icône rouge à la place du chrono ----------
+     Comparée à un modèle, un point sur deux, de deux façons : l'écart entre le rouge et les autres couleurs, et le vert seul (décors rouges ou orange). Rend [les deux additionnées, la première] */
+  const POSE = ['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'].map(t => { const v = Float32Array.from(b64(t)), m = v.reduce((a, b) => a + b) / v.length; let s = 0; v.forEach((x, i) => { v[i] = x - m; s += v[i] * v[i]; }); return { v, s, p: new Float32Array(v.length) }; });
+  function pose(px) {
+    let n = 0; const [a, b] = POSE;
+    for (let y = 0; y < 29; y++) for (let x = 0; x < 33; x++, n++) { let u = 0, v = 0; for (const o of [0, 1, W, W + 1]) { const p = ((6 + y * 2) * W + 608 + x * 2 + o) * 4; u += px[p] - Math.max(px[p + 1], px[p + 2]); v += px[p + 1]; } a.p[n] = u / 4; b.p[n] = v / 4; }
+    const [r, g] = POSE.map(t => { let m = 0, s = 0, c = 0; for (const v of t.p) m += v; m /= n; for (let i = 0; i < n; i++) { const v = t.p[i] - m; s += v * v; c += v * t.v[i]; } return c / Math.sqrt((s + 1e4) * t.s); }); return [r + Math.max(0, g), r];
+  }
+
   function read(px) {
     const g = grey(px, H);
-    // spike posé : triangle rouge à la place du chrono, sans rouge autour
-    let ri = 0, ni = 0, ro = 0, no = 0;
-    for (let y = 11; y < 56; y++) for (let x = 609; x < 674; x++) { const d = Math.abs(x - 641), h = 27 * (60 - y) / 52, inn = d < h - 3; if (!inn && !(d > h + 5 && y > 26)) continue;
-      const p = (y * W + x) * 4, r = px[p], z = r > 105 && r > 1.9 * px[p + 1] && r > 1.9 * px[p + 2]; if (inn) { ni++; ri += z; } else { no++; ro += z; } }
-    const time = timer(g), planted = ri / ni - ro / no > .15 && time[1] < .9;
+    const time = timer(g), plv = pose(px), planted = plv[0] > .85 && time[1] < .9;
     // fond de chaque équipe : rouge pour celle qui attaque, vert pour celle qui défend
     const tint = x0 => { let s = 0; for (let y = 23; y < 43; y++) for (let x = x0; x < x0 + 12; x++) { const p = (y * W + x) * 4; s += px[p] - px[p + 1]; } return s / 240; }, side = tint(500) - tint(768);
     const slots = X.map((_, k) => slot(px, g, k)), pick = k => { const b = Math.max(...slots.map(s => s[k])), at = slots.findIndex(s => s[k] === b), two = Math.max(...slots.filter((_, i) => i !== at).map(s => s[k])); return [at, b, two]; };
     const on = pick('on'), sp = pick('spike');
-    slots.forEach((s, i) => { s.onv = s.on; s.spv = s.spike; s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
-    return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
+    slots.forEach((s, i) => { s.onv = s.on; s.onc = clair(g, X[i]); s.spv = s.spike; s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
+    return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, plv, tc: clair(g, 641), side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
   return { read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
 })();
