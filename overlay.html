@@ -127,6 +127,7 @@ svg{display:block}
 #stg .s-in{position:absolute;left:0;top:0;width:352px;height:100%;background:var(--bg);border-left:8px solid var(--acc);border-right:6px solid var(--acc)}
 #stg .s-bk{position:absolute;inset:0;background:var(--bg);visibility:hidden}
 /* logo : un tourbillon d'eau blanc se resserre et devient le logo (calque SVG centré sur le logo : 960, 500) */
+#stg .s-gl{position:absolute;left:0;top:0;width:1920px;height:1080px;visibility:hidden}
 #stg .s-wat{position:absolute;left:410px;top:150px;width:1100px;height:700px;overflow:visible;visibility:hidden}
 #stg .s-rule{position:absolute;left:810px;top:688px;width:300px;height:2px;background:var(--acc)}
 #stg .s-sub{position:absolute;left:0;right:0;top:712px;height:40px;overflow:hidden;text-align:center;font:600 30px/40px var(--label);letter-spacing:.04em;color:var(--t2)}
@@ -522,8 +523,8 @@ svg{display:block}
    Rien ne boucle une fois l'écran posé. Pas de flou ni de fusion de calques : ça reste fluide dans OBS.
 
    Fond : entre en biais de gauche à droite avec un filet d'accent (0.8 s), le contenu suit à 0.32
-   Stinger (≈2.5) : 7 lamelles inclinées se ferment de droite à gauche (couverture à 0.62), un tourbillon d'eau blanc
-                    se resserre et devient le logo, puis le logo redevient de l'eau et les lamelles se rouvrent
+   Stinger « Remous » (≈2.3, WebGL) : l'eau avale l'écran en tournant (couverture à 0.62), les courants deviennent le logo,
+                    puis il refond en eau et tout se vide par le centre ; sans WebGL, lamelles inclinées (≈2.5)
    Chaque écran : dalles, cartes et lignes s'ouvrent le long de la coupe à 20°, noms qui montent en suivant
                   la pente, chiffres comptés ; à la sortie le contenu part d'abord, puis le fond
    ===================================================================== */
@@ -787,18 +788,150 @@ function bgOut(tl, r, at) {
     .fromTo(n, { x: 0 }, { x: -BW, duration: .6, ease: 'power3.in', immediateRender: false }, at);
 }
 
+/* ================= VOLET « REMOUS » (WebGL) =================
+   L'eau avale l'écran depuis les bords en tournant (front d'écume blanche), des courants blancs tourbillonnent vers le centre
+   et se condensent en logo PRIZM ; puis le logo refond en eau et tout se vide par le centre du remous sur l'écran suivant.
+   Un seul shader plein écran piloté par la timeline (cov : couverture, mor : courants → logo, dra : vidange, t : écoulement).
+   Sans WebGL, le volet d'avant (lamelles) prend le relais. */
+const REMOUS = {
+  ok: null, gl: null, u: {}, cv: null,
+  init() {
+    if (this.ok !== null) return this.ok;
+    this.ok = false;
+    try {
+      const cv = document.createElement('canvas'); cv.className = 's-gl';
+      cv.width = Math.round(1920 * RES); cv.height = Math.round(1080 * RES);
+      const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false });
+      if (!gl) return false;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+      const pg = gl.createProgram();
+      gl.attachShader(pg, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+      gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, this.FS)); gl.linkProgram(pg);
+      if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pg));
+      gl.useProgram(pg);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      ['uT', 'uCov', 'uMor', 'uDra', 'uBg', 'uLB', 'uLS'].forEach(k => { this.u[k] = gl.getUniformLocation(pg, k); });
+      // le logo, net et flouté (le flou sert de champ pour que l'eau « coule » dans sa forme), centré en 960, 500
+      const logoCv = blur => { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d');
+        if (blur) x.filter = `blur(${blur}px)`;
+        const s = 900 / 1559; x.setTransform(s, 0, 0, s, 510, 500 - 441 * s / 2); x.fillStyle = '#fff';
+        PRIZM_LETTERS.forEach(([, d]) => x.fill(new Path2D(d), 'evenodd')); return c; };
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      [[gl.TEXTURE0, logoCv(9), 'uLB', 0], [gl.TEXTURE1, logoCv(0), 'uLS', 1]].forEach(([unit, c, name, i]) => {
+        gl.activeTexture(unit); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(w => gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.uniform1i(this.u[name], i);
+      });
+      const bg = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0a0c10');
+      gl.uniform3f(this.u.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
+      gl.viewport(0, 0, cv.width, cv.height);
+      STG.el.insertBefore(cv, $(STG.el, '.s-rule'));
+      this.gl = gl; this.cv = cv; this.ok = true;
+    } catch (e) { console.warn('volet WebGL indisponible', e); this.ok = false; }
+    return this.ok;
+  },
+  draw(st) {
+    const gl = this.gl, u = this.u;
+    gl.uniform1f(u.uT, st.t); gl.uniform1f(u.uCov, st.cov); gl.uniform1f(u.uMor, st.mor); gl.uniform1f(u.uDra, st.dra);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  },
+  FS: `precision highp float;
+varying vec2 v;
+uniform float uT, uCov, uMor, uDra;
+uniform vec3 uBg;
+uniform sampler2D uLB, uLS;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 w = f * f * (3. - 2. * f);
+  return mix(mix(h(i), h(i + vec2(1., 0.)), w.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), w.x), w.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 3; i++){ s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+void main(){
+  vec2 px = vec2(v.x, 1. - v.y) * vec2(1920., 1080.);
+  vec2 d = px - vec2(960., 500.); d.y *= 1.3;
+  float r = length(d), a = atan(d.y, d.x), lr = log(r + 40.);
+  // le front d'eau : il tourne en spirale et bouillonne
+  float sp = a + 2.2 * lr - uT * 2.6;
+  float q = fbm(vec2(sp * 1.3 + 3., lr * 2.5 - uT * 1.2));
+  float edge = 80. * sin(3. * sp) + 140. * (q - .5);
+  float rc = mix(1120., -320., uCov), rd = mix(1400., -320., uDra);
+  float dist = min((r + edge) - rc, rd - (r + edge));
+  float dark = smoothstep(-1.5, 1.5, dist);
+  // écume : une bande blanche déchirée sur le front, des embruns juste devant
+  float fw = 14. + 34. * fbm(vec2(sp * 4., r * .012 - uT * 3.));
+  float foam = smoothstep(-1.5, 1.5, fw - abs(dist) + 26. * (fbm(vec2(sp * 9., r * .03 + uT)) - .5));
+  float spray = step(.80, fbm(vec2(sp * 14., r * .06 - uT * 4.))) * smoothstep(-90., -10., dist) * (1. - dark);
+  // les courants : des bras d'eau blanche qui tournent et se resserrent vers le centre…
+  float k = 1. - .8 * uMor, r2 = r / k, l2 = log(r2 + 40.);
+  float s2 = a + 2.0 * l2 - uT * 3.4;
+  float arm = .5 + .5 * sin(5. * s2 + 4. * (fbm(vec2(s2 * 1.5, l2 * 4. - uT)) - .5));
+  float fine = .5 + .5 * sin(13. * s2 + 6. * q);
+  float env = smoothstep(1300., 380., r2) * smoothstep(20., 140., r2);
+  float fs = max(arm * .7, fine * .6 * smoothstep(.25, .9, arm)) * env * (1. - smoothstep(.25, .8, uMor));
+  // … et le logo sort du remous : vrillé en spirale, il se déroule à sa place en se remplissant
+  float e = smoothstep(.05, 1., uMor);
+  float tw = (1. - e) * 7. * exp(-length(px - vec2(960., 500.)) / 380.) - (1. - e) * uT * .6;
+  vec2 o = px - vec2(960., 500.), ro = vec2(cos(tw) * o.x - sin(tw) * o.y, sin(tw) * o.x + cos(tw) * o.y) / (.55 + .45 * e);
+  vec2 lu = (vec2(960., 500.) + ro) / vec2(1920., 1080.); lu.y = 1. - lu.y;
+  float lb = texture2D(uLB, lu).a, ls = texture2D(uLS, v).a;
+  float FL = lb + (e - 1.) * .55;
+  float F = max(fs, FL);
+  float wht = smoothstep(.49, .51, F);
+  wht = mix(wht, ls, smoothstep(.9, 1., uMor));
+  // l'eau sombre n'est pas plate : de légers courants plus clairs la traversent
+  float tex = .5 + .5 * sin(7. * s2 + 3. * q);
+  float A = max(dark, max(foam, spray));
+  float W = max(wht * dark, max(foam, spray));
+  vec3 col = mix(uBg + dark * .022 * tex, vec3(1.), W);
+  gl_FragColor = vec4(col * A, A);
+}`
+};
+
 /* ================= STINGER ================= */
 const STG = {
   el: document.getElementById('stg'), tl: null,
   COVER: .62, REVEAL: 1.62,
-  build(onCover, onReveal) {
+  build(onCover, onReveal) { return REMOUS.init() ? this.buildWater(onCover, onReveal) : this.buildSlats(onCover, onReveal); },
+  buildWater(onCover, onReveal) {
+    const el = this.el, bk = $(el, '.s-bk'), rule = $(el, '.s-rule'), sub = $(el, '#stgSub'), cv = REMOUS.cv;
+    sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
+    const C = this.COVER, R = 1.6, DR = R + .12, END = DR + .62;
+    const st = { t: 0, cov: 0, mor: 0, dra: 0 }, draw = () => REMOUS.draw(st);
+    const tl = gsap.timeline({ onUpdate: draw, onStart: draw });
+    tl.set(el, { visibility: 'visible' }).set('#stgStrips', { visibility: 'hidden' }).set(bk, { autoAlpha: 0 }).set(cv, { autoAlpha: 1 })
+      .to(st, { t: END, duration: END, ease: 'none' }, 0)
+      // l'eau avale l'écran depuis les bords, en tournant
+      .to(st, { cov: 1, duration: C, ease: 'power1.inOut' }, 0)
+      .set(bk, { autoAlpha: 1 }, C)
+      // les courants se resserrent et deviennent le logo
+      .to(st, { mor: 1, duration: .75, ease: 'power2.inOut' }, C - .12)
+      .fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: IN }, C + .45)
+      .fromTo(sub, { yPercent: 110 }, { yPercent: 0, duration: .5, ease: IN }, C + .5)
+      // le logo refond en eau, tout se vide par le centre
+      .to(st, { mor: 0, duration: .35, ease: 'power2.in' }, R)
+      .to(rule, { scaleX: 0, transformOrigin: '100% 50%', duration: .25, ease: OUT }, R)
+      .to(sub, { yPercent: -110, duration: .25, ease: OUT }, R)
+      .set(bk, { autoAlpha: 0 }, DR)
+      .to(st, { dra: 1, duration: END - DR, ease: 'power2.in' }, DR)
+      .set(rule, { transformOrigin: '50% 50%' })
+      .set(cv, { autoAlpha: 0 }, END)
+      .set(el, { visibility: 'hidden' }, END);
+    if (onCover) tl.call(onCover, null, C);
+    if (onReveal) tl.call(onReveal, null, DR);
+    tl.call(() => sfx('whoosh', .7), null, R + .05);
+    return tl;
+  },
+  buildSlats(onCover, onReveal) {
     const el = this.el, bk = $(el, '.s-bk'), ins = $$(el, '.s-in').reverse(), rule = $(el, '.s-rule'), sub = $(el, '#stgSub');
     const wat = $(el, '.s-wat'), all = $(wat, '.w-all'), sw = $(wat, '.w-sw'), arms = $$(wat, '.w-arm'), drops = $$(wat, '.w-drop'), lg = $(wat, '.w-lg');
     const disp = $(wat, 'feDisplacementMap'), blur = $(wat, 'feGaussianBlur'), LQ = LITE ? 'none' : 'url(#stgLq)';
     sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
     const C = this.COVER, R = this.REVEAL, W = C - .06;
     const tl = gsap.timeline();
-    tl.set(el, { visibility: 'visible' }).set(bk, { autoAlpha: 0 })
+    tl.set(el, { visibility: 'visible' }).set('#stgStrips', { visibility: 'visible' }).set(bk, { autoAlpha: 0 })
       .set(bk, { autoAlpha: 1 }, C)
       .fromTo(ins, { x: 338 }, { x: -8, duration: .44, ease: 'power3.inOut', stagger: .03 }, 0)
       // l'eau : les bras se dessinent de l'extérieur vers le centre en tournant, le remous se resserre
