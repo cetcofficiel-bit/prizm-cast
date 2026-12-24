@@ -148,22 +148,24 @@ function afEfface(g, fond) {
 /* dessine l'affiche dans un canvas ; renvoie ce qui n'a pas pu être chargé */
 async function afDraw(canvas, P, alive) {
   const kind = AF_KINDS[P.kind] ? P.kind : 'match', lost = kind === 'defeat', won = kind === 'victory';
-  await afLoad(); const [fond, carte, haut, car, cav, clo] = await Promise.all([...['fond-', 'peinture-', 'haut-', 'cristal-ar-', 'cristal-av-'].map(n => afLayer(n + kind)), afLayer('logo-taille')]);
+  const taille = P.style === 'cristal';
+  await afLoad(); const [fond, haut, ...mat] = await Promise.all([...['fond-', 'haut-'], ...(taille ? ['cristal-ar-', 'cristal-av-'] : ['peinture-'])].map(n => afLayer(n + kind)).concat(taille ? afLayer('logo-taille') : []));
   const miss = [], grab = (pr, what) => pr.catch(() => { miss.push(what); return null; });
   const [agent, la, lb] = await Promise.all([grab(afAgent(P.agent, lost), 'agent'), grab(afLogo(P.a.logo), 'logo 1'), grab(afLogo(P.b.logo), 'logo 2')]);
   if (!agent && !miss.includes('agent')) miss.push('agent');
   if (alive && !alive()) return null;
   canvas.width = AF_W; canvas.height = AF_H;
   const g = canvas.getContext('2d'), f = afFrame({ ...P, kind }); g.imageSmoothingQuality = 'high';
-  const paint = () => { g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color, kind, carte), 0, 0); g.restore(); };
+  const paint = () => { g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color, kind, mat[0]), 0, 0); g.restore(); };
   const hero = (dx = 0, dy = 0) => { if (!agent) return; g.save(); g.shadowColor = 'rgba(6,10,30,.55)'; g.shadowBlur = 36; g.shadowOffsetX = 7; g.shadowOffsetY = 18; g.translate(f.x + dx, f.y + dy); g.scale(f.flip ? -f.k : f.k, f.k); g.drawImage(agent, -f.hx, -f.hy); g.restore(); };
   const half = (y, dx, dy) => { g.save(); g.beginPath(); g.moveTo(0, AF_CUT(0)); g.lineTo(AF_W, AF_CUT(AF_W)); g.lineTo(AF_W, y); g.lineTo(0, y); g.closePath(); g.clip(); hero(dx, dy); g.restore(); };
   const pierre = (im, nom, hex) => { g.save(); g.shadowColor = 'rgba(4,7,24,.7)'; g.shadowBlur = 30; g.shadowOffsetX = 5; g.shadowOffsetY = 12; g.drawImage(afPierre(nom + kind, hex, im), 0, 0); g.restore(); };
-  g.drawImage(fond, 0, 0); afEfface(g, fond);
-  if (lost) { pierre(car, 'ar', '#5b6377'); half(0, 0, 0); half(AF_H, 130, 60); } else { pierre(car, 'ar', P.color); hero(); }
-  pierre(cav, 'av', P.color);
+  g.drawImage(fond, 0, 0);
+  if (taille) { afEfface(g, fond); pierre(mat[0], 'ar', lost ? '#5b6377' : P.color); } else paint();
+  if (lost) { half(0, 0, 0); half(AF_H, 130, 60); } else hero();
+  if (taille) pierre(mat[1], 'av', P.color);
   g.drawImage(haut, 0, 0);
-  { const l = afPierre('logo', lost ? '#d5dbe8' : P.color, clo), w = 470; g.save(); g.shadowColor = 'rgba(4,7,18,.5)'; g.shadowBlur = 14; g.shadowOffsetX = 3; g.shadowOffsetY = 7; g.drawImage(l, 36, 118, w, w * l.height / l.width); g.restore(); }
+  if (taille) { const l = afPierre('logo', lost ? '#d5dbe8' : P.color, mat[2]), w = 470; g.save(); g.shadowColor = 'rgba(4,7,18,.5)'; g.shadowBlur = 14; g.shadowOffsetX = 3; g.shadowOffsetY = 7; g.drawImage(l, 36, 118, w, w * l.height / l.width); g.restore(); }
 
   const F = "700 $px 'Saira Semi Condensed'", main = kind === 'match' ? afDate(P) : String(P.maps || ''), sub = String(P.info || ''), sc = [num(P.sa), num(P.sb)];
   if (won) {
@@ -204,7 +206,7 @@ function afClean(o) {
   return {
     a: team(o.a), b: team(o.b), date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : '', time: String(o.time || '').slice(0, 12), info: String(o.info || '').slice(0, 80),
     kind: AF_KINDS[o.kind] ? o.kind : 'match', sa: Math.max(0, Math.min(99, num(o.sa))), sb: Math.max(0, Math.min(99, num(o.sb))), maps: String(o.maps || '').slice(0, 120),
-    agent: AGENT_NAMES.includes(o.agent) ? o.agent : 'Waylay', color: safeHex(o.color, AF_BLUE), lang: o.lang === 'en' ? 'en' : 'fr', frames
+    agent: AGENT_NAMES.includes(o.agent) ? o.agent : 'Waylay', color: safeHex(o.color, AF_BLUE), style: o.style === 'cristal' ? 'cristal' : 'papier', lang: o.lang === 'en' ? 'en' : 'fr', frames
   };
 }
 /* « match-day-vitality-g2.png » */

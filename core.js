@@ -19,7 +19,7 @@ const DEFAULT_STATE = {
   screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
   replay: 0,
   /* bg : fond des écrans sans map · lang : langue des écrans (en, fr) · sound : son des transitions · scope : stats du MVP et des meilleurs joueurs (map, series) */
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
+  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', style: 'papier', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
   teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '', color: '#3fa2ff' },
   teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '', color: '#ff4655' },
   series: { format: 3 },
@@ -112,6 +112,7 @@ function prizmMerge(s) {
   Object.keys(LOGO_SLOTS).forEach(k => setLogo(out, k, safeLogo(getLogo(out, k))));
   ['A', 'B'].forEach(k => { const t = teamOf(out, k); t.color = safeHex(t.color, DEFAULT_STATE['team' + k].color); });
   out.brand.accent = safeHex(out.brand.accent, DEFAULT_STATE.brand.accent);
+  out.brand.style = ['papier', 'cristal', 'nuit'].includes(out.brand.style) ? out.brand.style : 'papier';
   out.brand.lang = out.brand.lang === 'fr' ? 'fr' : 'en';
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
   out.brand.sound = !!out.brand.sound;

@@ -371,9 +371,11 @@ details.set>div{padding:4px 0 16px}
           <label class="f"><span>Phase</span><input type="text" data-k="brand.stage"></label>
           <label class="f" style="grid-column:1/-1"><span>Message de pause technique</span><input type="text" data-k="pre.pause" maxlength="80"></label>
         </div>
+        <p class="sub">Style de l'overlay</p>
+        <div class="seg" id="styleSeg"><button data-style="papier">Papier</button><button data-style="cristal">Cristal</button><button data-style="nuit">Sombre</button></div>
         <p class="sub">Couleur de l'overlay</p>
         <div class="sw" id="sw"></div>
-        <p class="sub">Fond des écrans sans map</p>
+        <p class="sub" id="bgLbl">Fond des écrans sans map</p>
         <div class="seg bgs" id="bgSeg"><button data-bg="prism">Prisme</button><button data-bg="tactical">Tactique</button><button data-bg="type">Typo</button><button data-bg="agent">Agent</button><button data-bg="lineup">Line-up</button><button data-bg="plain">Sobre</button></div>
         <label class="f" id="bgAgentF" style="margin-top:10px"><span>Agent du fond</span><input type="text" list="agents" data-k="brand.bgAgent" placeholder="Jett"></label>
         <p class="sub">Langue des écrans</p>
@@ -800,7 +802,9 @@ function renderLive() {
   renderPre();
   $$('#sw [data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === String(S.brand.accent).toLowerCase()));
   $$('#bgSeg [data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === (S.brand.bg || 'prism')));
-  $('#bgAgentF').style.display = S.brand.bg === 'agent' ? '' : 'none';
+  $$('#styleSeg [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === S.brand.style));
+  $('#bgLbl').hidden = $('#bgSeg').hidden = S.brand.style !== 'nuit';   // le papier a son propre fond
+  $('#bgAgentF').style.display = S.brand.style === 'nuit' && S.brand.bg === 'agent' ? '' : 'none';
 }
 function renderPresets() {
   if (typeof PRIZM_PRESETS === 'undefined') return;
@@ -837,6 +841,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-acc]'); if (!t) return;
   if (t.dataset.s) return go(t.dataset.s);
   if (t.dataset.acc) { S.brand.accent = t.dataset.acc; commit(); renderSw(); return; }
+  if (t.dataset.style) { S.brand.style = t.dataset.style; commit(); renderSw(); return; }
   if (t.dataset.bg) { S.brand.bg = t.dataset.bg; commit(); renderLive(); return; }
   if (t.dataset.preset) { loadPreset(t.dataset.preset); return; }
   if (t.dataset.m) { switchMap(+t.dataset.m); return; }

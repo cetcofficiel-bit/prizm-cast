@@ -29,10 +29,13 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `affiches.html` | Les affiches pour les réseaux : jour de match, victoire, défaite |
 | `site.css` | Le style de l'accueil, de la régie et des affiches (l'overlay a le sien) |
 | `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, score, textes) |
-| `assets/affiche/` | Les calques fixes de chaque affiche : `fond-` (derrière l'agent), `peinture-`, `haut-` (devant) |
+| `assets/affiche/` | Les calques fixes de chaque affiche : `fond-` (derrière l'agent), `peinture-` ou `cristal-`, `haut-` (devant), et le logo taillé |
 | `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
-| `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
+| `matiere.js`, `matiere.css` | Les styles Papier et Cristal de l'overlay : posés sur les écrans après leur montage, sans toucher aux animations |
+| `assets/matiere/` | Les textures de ces styles : papiers, `peinture-`, `cristal-` (en gris, la couleur est posée par le code) |
+| `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py cristal_tache` (Pillow, numpy, scipy) |
+| `vendor/` | GSAP 3.15.1, supabase-js 2.120.1, qrcode-generator 1.4.4 et la police Anton (licence OFL), copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
 | `obs.js` | Fabrique le fichier à importer dans OBS |
@@ -47,6 +50,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 `affiches.html` crée trois images à publier, en 1080×1920 (story, Reels, TikTok, Shorts) : **Match day** (papier clair, le mot derrière l'agent), **Victory** (la peinture envahit tout, le mot monte devant l'agent) et **Defeat** (affiche noire déchirée en deux, le mot dans la déchirure). Les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
 
 - **Match** : les deux équipes, leurs logos et le tournoi, puis la date et l'heure (Match day) ou le score et le détail des maps (Victory, Defeat). « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Pour un résultat, l'équipe 1 est celle dont on parle : la gagnante pour Victory, la perdante pour Defeat. Dans un BO1, le score est celui de la map.
+- **Style** : Papier (peinture) ou Cristal (cristaux et logo taillés).
 - Dans la régie, « Faire l'affiche de ce match » (Préparer › Match suivant) et « Faire l'affiche du résultat » (Match › Série) ouvrent la page déjà remplie.
 - **Agent** : les 30 agents, déjà cadrés. On peut les agrandir, les déplacer (curseurs, ou à la souris sur l'affiche) et les retourner ; le cadrage est retenu pour chaque agent. Sur Defeat, l'agent est en noir et blanc.
 - **Couleur de la peinture** : bleu PRIZM par défaut, cinq autres couleurs prêtes, ou une couleur au choix.
@@ -110,7 +114,7 @@ Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à dr
 - **Stats par map** : chaque map garde ses stats de joueurs. Changer de map (boutons Map 1, 2, 3… ou « Passer à la map suivante ») range celles de la map quittée et ramène celles de la map choisie. Dans « Joueurs », « Stats calculées sur » : la map en cours, ou toute la série (kills, morts, assists, first bloods additionnés ; ACS pondéré par les rounds joués). Les écrans MVP et Meilleurs joueurs suivent ce choix.
 - **Bandeau en jeu** (sous les écrans) : sur « Retour au jeu », un petit bandeau avec les logos, les tags, le score de la série, le format et la map en cours. Masqué par défaut ; position au choix dans les quatre coins.
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
-- **Réglages** : événement, message de pause, couleur de l'overlay, fond, langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
+- **Réglages** : événement, message de pause, style de l'overlay (Papier, Cristal ou Sombre), couleur, fond (style Sombre), langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
 
 Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
 

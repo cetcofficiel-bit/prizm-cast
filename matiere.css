@@ -1,0 +1,121 @@
+/* PRIZM Cast : matières de l'overlay (papier et cristal). Rien ici ne s'applique au style « Sombre ».
+   matiere.js pose les papiers, la peinture et les cristaux ; ici, la mise en place et les couleurs de texte. */
+@font-face{font-family:AntonM;src:url(vendor/anton-ext.woff2) format("woff2");font-weight:400 900;size-adjust:84%;ascent-override:135%;descent-override:52%;line-gap-override:0%}
+@font-face{font-family:AntonM;src:url(vendor/anton.woff2) format("woff2");font-weight:400 900;size-adjust:84%;ascent-override:135%;descent-override:52%;line-gap-override:0%;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Extra Condensed",sans-serif}
+/* deux encres : noire sur papier clair, blanche sur papier noir */
+[data-mat] .m-lt{--t1:#0b0c11;--t2:rgba(11,12,17,.82);--t3:rgba(11,12,17,.68);--line:rgba(11,12,17,.24);--acc-hi:var(--acc-ink);--win:#0a7a3f;--ta:var(--ta-ink);--tb:var(--tb-ink);color:var(--t1)}
+[data-mat] .m-dk{--t1:#f4f2ec;--t2:rgba(244,242,236,.84);--t3:rgba(244,242,236,.66);--line:rgba(244,242,236,.2);--win:#4be08c;color:var(--t1)}
+[data-mat] .m-c{position:absolute;left:0;top:0;pointer-events:none}
+[data-mat] .m-pl{z-index:-1}
+[data-mat] .m-in{position:absolute;inset:0;overflow:hidden}
+[data-mat] .m-in .inf{z-index:1}
+
+/* fond */
+[data-mat] .m-mv{position:absolute;inset:0}
+[data-mat] :is(.m-ground,.m-decor,.m-bande){position:absolute;left:0;top:0;width:1920px;height:1080px}
+[data-mat] .bx-in{background:#14161c}
+[data-mat] .bx-gl{display:none}
+[data-mat] .bx-pt{width:9px;height:9px!important;border-radius:58% 42% 55% 45%;transform:none}
+[data-style=cristal] .bx-pt{width:12px;height:26px!important;border-radius:0;clip-path:polygon(38% 0,100% 58%,62% 100%,0 44%)}
+[data-mat] .bx-pt[style*="rgba"]{background:var(--t1)!important}
+
+/* encre usée sur les grands titres */
+[data-mat] :is(.wn-name,.hd-title,.nx-stage,.ld-title,.sv-name,.sv-word,.sv-pass,.in-name,.sb-score,.ld-v){-webkit-mask-image:var(--usure);-webkit-mask-size:1120px 672px}
+[data-mat] :is(.in-name,.nx-stage,.sv-name){-webkit-mask-position:-160px -120px}
+
+/* en-tête */
+[data-mat] .chr-tl{color:var(--t1);font-weight:600}
+[data-mat] .chr-tl svg{height:36px}
+[data-mat] .m-logo{display:block;margin:-6px -2px -6px -14px}
+[data-mat] .chr-tr{height:46px;top:49px;padding:0 20px;font-weight:600;color:var(--t1);isolation:isolate}
+[data-mat] .chr-rule{height:2px;right:96px}
+[data-mat] .kick{color:var(--t1)!important}
+[data-mat] .wn-wins{color:var(--t1)}
+[data-mat] .m-dk :is(.nm,.pn,.wn-name,.mv-name,.wn-wins,.kick,.mv-team,.mv-foot,.rs,.sb-score){text-shadow:0 2px 10px rgba(6,8,14,.45)}
+[data-mat] .m-lt :is(.pn,.nm,.n){text-shadow:none}
+
+/* feuilles : le papier remplace le fond et le filet */
+[data-mat] :is(.wn-strip,.ts-row,.tp,.mv-st,.ro-row,.cs-plate,.cs-frame,#bug){background:none!important;border:0!important;isolation:isolate}
+[data-mat] :is(.wn-strip,.mv-st,.sv-chip){position:relative}
+[data-mat] .mono{color:#f4f2ec;background:#1b1e25;border:0}
+[data-mat] .wn-strip .tm.a,[data-mat] .wn-strip .tm.b{border:0}
+[data-mat] .wn-strip .tm.a{padding-left:36px}
+[data-mat] .wn-strip .tm.b{padding-right:36px}
+[data-mat] .wn-strip{height:112px}
+[data-mat] .tp.a{padding-left:28px}[data-mat] .tp.b{padding-left:28px}
+[data-mat] .tp .ic,[data-mat] .ro-row .ic0{background:none}
+
+/* dalles des logos : une feuille posée sur la couleur */
+[data-mat] :is(.wn-slab,.nx-slab,.in-slab){transform:none;background:none;border:0}
+[data-mat] .wn-slab{left:94px;top:190px;width:780px;height:700px}
+[data-mat] .nx-slab{top:342px;width:860px;height:444px}
+[data-mat] .nx-slab.a{left:90px}[data-mat] .nx-slab.b{left:970px}
+[data-mat] .in-slab{top:322px;width:860px;height:480px}
+[data-mat] .in-slab.a{left:90px}[data-mat] .in-slab.b{left:970px}
+[data-mat] .wn-logo{--t1:#0b0c11}
+[data-mat] .wn-logo img{padding:26px}
+[data-mat] .wn-logo .mono{font-size:160px;color:#0b0c11;background:none}
+[data-mat] :is(.nx-name,.nx-logo,.in-logo){--t1:#f4f2ec;color:#f4f2ec}
+[data-mat] :is(.in-logo,.sv-logo,#bug .lg) .mono{background:none}
+[data-mat] .in-logo .mono{font-size:112px;color:#f4f2ec}
+[data-mat] .in-name{top:812px}
+[data-mat] .in-vs,[data-mat] .nx-vs{color:var(--t1);z-index:1}
+
+/* scores et équipes */
+[data-mat] .sb-team::before,[data-mat] .ro-team::before{width:12px;height:84px;clip-path:polygon(30% 0,100% 6%,78% 52%,100% 96%,12% 100%,34% 48%,0 8%)}
+[data-style=cristal] .sb-team::before,[data-style=cristal] .ro-team::before{width:16px;height:96px;clip-path:polygon(58% 0,100% 40%,44% 100%,0 34%)}
+[data-mat] .sb-rule,[data-mat] .ro-rule{height:2px}
+
+/* cartes et maps */
+[data-mat] :is(.card,.ld-card,.mp-tile,.vt-tile,.sb-map){background:none}
+[data-mat] :is(.card,.ld-card,.mp-tile,.vt-tile,.sb-map) :is(.edge,.ed,.side,.tint){display:none}
+[data-mat] .sb-map .m-in{background:#14161c}
+[data-mat] .card .inf{bottom:20px;left:14px;right:17px}
+[data-mat] .card .rw b.sm{font-size:21px}
+[data-mat] .card .mvt{left:8px;top:44px;transform:rotate(-4deg);font-size:24px;padding:8px 10px 6px;clip-path:polygon(0 6%,97% 0,100% 92%,4% 100%)}
+[data-mat] .mp-tile .pk,[data-mat] .vt-tile .n{color:#f4f2ec;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+[data-mat] .mp-tile.cur .m-rim{filter:none}
+[data-mat] .vt-tile .x::before,[data-mat] .vt-tile .x::after{display:none}
+[data-mat] .vt-tile .m-x{left:-110px;top:-150px}
+[data-mat] .vt-tile.ban .ac{color:#ff6b75}
+[data-mat] .vt-tile .inf{bottom:22px}
+
+/* barres : un trait de peinture ou une lame */
+[data-mat] .ts-row .bar{top:19px;height:38px;transform:none;background:none}
+[data-mat] .ts-row .bar i{background:none!important;opacity:.5}
+[data-mat] .ts-row .bar i.hi{opacity:1}
+[data-mat] .ts-row .lb{color:var(--t1)}
+
+/* MVP */
+[data-mat] .mv-top{display:none}
+[data-mat] .mv-fade{display:none}
+[data-mat] .mv-st.hi .vl,[data-mat] .mv-st.hi .lb{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+
+/* casters */
+[data-mat] .cs-frame{width:848px;height:500px;margin:-21px 0 0 -23px}
+[data-mat] .cs-plate{height:108px}
+
+/* vainqueur de la série */
+[data-mat] .sv-dark{background:#14161c}
+[data-mat] .sv-dark::before{display:none}
+[data-mat] .sw-door{background:#14161c url(assets/matiere/papier-noir.webp) 0 0/1920px 1080px}
+[data-mat] .sv-logo{isolation:isolate}
+[data-mat] .sv-logo .m-pl{left:-240px;top:-32px}
+[data-mat] .sv-logo img{padding:62px;box-sizing:border-box}
+[data-mat] .sv-logo .mono{top:8px;color:#0b0c11;font-size:120px}
+[data-mat] .sv-score .sc.l,[data-mat] .sv-score .dash{color:rgba(244,242,236,.6)}
+[data-mat] .sv-kick{color:#f4f2ec;margin-top:-30px}
+[data-mat] .sv-chip{background:none;border:0;transform:none;isolation:isolate;height:58px;padding:0 28px}
+[data-mat] .sv-chip>span{transform:none}
+[data-mat] .sv-chip b.w{color:var(--t1)}
+[data-mat] .sv-line{height:4px}
+
+/* bandeau en jeu */
+#bug{isolation:isolate}
+[data-mat] #bug{height:62px}
+[data-mat] #bug .bg-t.a,[data-mat] #bug .bg-t.b{border:0}
+[data-mat] #bug .bg-t{padding:0 20px;font-size:30px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+[data-mat] #bug .bg-sc{position:relative;isolation:isolate;background:none;font-size:38px;padding:0 24px;color:#0b0c11}
+[data-mat] #bug .bg-m{border:0;color:rgba(244,242,236,.85);padding:0 22px 0 10px}
