@@ -33,7 +33,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
 | `matiere.js`, `matiere.css` | Le style Papier de l'overlay : posé sur les écrans après leur montage, sans toucher aux animations |
-| `fluide.js` | La peinture liquide (WebGL 2) : le volet, le fond qui passe d'un écran à l'autre et la touche derrière l'agent du MVP. Croix, logos, barres et marques d'équipe restent des aplats nets. Sans carte graphique, elle est calculée en plus petit (`?hq` garde la pleine qualité) ; sans WebGL 2, les images de `assets/matiere/` prennent le relais |
+| `fluide.js` | La peinture liquide (WebGL 2) : le volet, le fond qui passe d'un écran à l'autre, la touche derrière l'agent du MVP et, en jeu, la couleur des équipes. Croix, logos et barres restent des aplats nets. Sans carte graphique, elle est calculée en plus petit (`?hq` garde la pleine qualité) ; sans WebGL 2, les images de `assets/matiere/` prennent le relais |
 | `assets/matiere/` | Les textures de ce style : papiers et `peinture-` (en gris, la couleur est posée par le code) |
 | `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py peinture` (Pillow, numpy, scipy) |
 | `assets/maps/` | Une copie légère de chaque map (environ 200 Ko au lieu de 2 à 7 Mo) ; une map absente vient de valorant-api |

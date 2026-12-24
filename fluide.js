@@ -131,7 +131,7 @@ void main(){
   }
   /* dessine dans g un rectangle w × h de peinture dont le coin est en (x, y) */
   function put(g, x, y, w, h, B, o) {
-    if (!B.length) return; const px = Math.min(RES * (o.px || 1) * (low() < 1 ? .6 : 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
+    if (!B.length && !o.fr) return; const px = Math.min(RES * (o.px || 1) * (low() < 1 ? .6 : 1), AW * RES / w, AH * RES / h), c = atl.draw(Object.assign({ w, h, px, b: B, t: 0 }, o)), W = Math.round(w * px), H = Math.round(h * px);
     g.save(); g.translate(x, y); g.drawImage(c, 0, c.height - H, W, H, 0, 0, w, h); g.restore();
   }
   const burst = (g, hex, cx, cy, w, h, seed, k, t, p = h * .12) => put(g, cx - w / 2 - p, cy - h / 2 - p, w + p * 2, h + p * 2, splash(w, h, seed, k, t ? t - seed : 0).map(b => [b[0] + p, b[1] + p, b[2] + p, b[3] + p, b[4], b[5]]), { hex, sd: seed, t: t || seed, z: Math.max(.9, Math.min(2.6, 620 / h)), ve: .045, wb: 36 });
@@ -254,5 +254,8 @@ void main(){
     return V;
   }
 
-  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, splash, NAP, volet, get ok() { return ok === true; }, get lent() { return low() < 1; } };
+  /* coulée : la peinture vient de la gauche jusqu'à len, au bord incliné et ondulant */
+  const coulee = (g, hex, len, w, h, seed, t, o) => { const n = Math.hypot(1, .3); put(g, 0, 0, w, h, [], Object.assign({ hex, fr: [Math.PI + Math.atan(.3), -(len + h * .3) / n, .075], z: 2.5, sd: seed, t: seed + (t || 0), ve: 0, sh: .8 }, o)); };
+
+  return { Peinture, open, prog, rgb, MATTER, LIGHT, init, burst, coulee, splash, NAP, volet, get ok() { return ok === true; }, get lent() { return low() < 1; } };
 })();

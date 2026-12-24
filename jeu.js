@@ -38,6 +38,19 @@ const HUD = (() => {
     z.fillStyle = onDark(hex) ? '#' + hexRgb(hex).map(v => Math.round(v * .84).toString(16).padStart(2, '0')).join('') : hex;
     z.beginPath(); z.moveTo(0, -40); z.lineTo(len + (h + 40) * .36, -40); z.lineTo(len, h); z.lineTo(0, h); z.fill();
   }
+  /* la couleur d'une équipe est une coulée de peinture, calmée par un voile de la même couleur pour que le texte reste net ; sans WebGL 2, un aplat */
+  function coulee(z, hex, len, w, h, seed, t, voile) {
+    if (!FLU.init()) return aplat(z, hex, len, h);
+    const c = onDark(hex) ? '#' + hexRgb(hex).map(v => Math.round(v * .86).toString(16).padStart(2, '0')).join('') : hex;
+    FLU.coulee(z, c, len, w, h, seed, t); z.save(); z.globalCompositeOperation = 'source-atop'; z.globalAlpha = voile; aplat(z, hex, len - h * .3, h); z.restore();
+  }
+  /* bandeau : les deux coulées bougent lentement (25 images par seconde), et celle du vainqueur déferle à la fin du round */
+  const BANDE = [], onde = () => {
+    const now = performance.now(), dt = (now - onde.last) / 1000; if (dt < .038) return; onde.last = now; if (!el || getComputedStyle(el).visibility === 'hidden') return;
+    if (dt > .08) { if (++onde.slow > 24) return gsap.ticker.remove(onde); } else onde.slow = Math.max(0, onde.slow - 1);   // machine trop lente : la peinture se fige
+    BANDE.forEach(b => { b.t += Math.min(.1, dt) * (.28 + 2.4 * b.e); b.draw(); });
+  };
+  onde.last = onde.slow = 0;
   const flip = (c, r) => { if (!r) return c; const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; };
   const put = (box, c, cls) => { c.className = cls || ''; box.appendChild(c); return c; };
 
@@ -48,7 +61,7 @@ const HUD = (() => {
     const right = other(left), ss = seriesScore(S), wins = { A: ss.a, B: ss.b }, col = k => teamOf(S, k).color;
     const team = (k, c) => { const t = teamOf(S, k), lg = safeLogo(t.logo);
       return `<div class="jx-tm ${c} ${onDark(t.color) ? '' : 'dk'}">${lg ? `<div class="lg">${logo(t)}</div>` : ''}<div class="tx"><div class="nm">${esc(t.name || t.tag)}</div>
-        <div class="ro"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
+        <div class="rl"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
     el.innerHTML = `<div class="jx-ev"></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
@@ -56,9 +69,13 @@ const HUD = (() => {
     // barre : papier noir, puis la couleur de chaque équipe. Au plus juste : les vies de Valorant vont jusqu'à y 82, son triangle du spike posé jusqu'à y 90 au centre
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 85], [716, 85], [690, 93], [470, 93], [444, 85], [18, 84]], 'dark', 5, .3, 6);
-    [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
-      aplat(z, col(k), 318, 90); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[8, -30], [430, -30], [424, 90], [16, 82]], 40 + i, .4, 2).o); g.drawImage(flip(c, i), i ? 730 : 0, 0); });
-    q('.jx-top').prepend(bar);
+    BANDE.length = 0; const bandes = [left, right].map((k, i) => {
+      const c = mk(430, 100), z = c.getContext('2d'), bord = tear([[8, -30], [430, -30], [424, 90], [16, 82]], 40 + i, .4, 2).o, b = { t: 0, e: 0, draw() {
+        z.save(); z.clearRect(0, 0, 430, 100); if (i) { z.translate(430, 0); z.scale(-1, 1); }
+        coulee(z, col(k), 318 + 70 * b.e, 430, 100, 11 + i * 23, b.t, .5); z.globalCompositeOperation = 'destination-in'; z.fill(bord); z.restore(); } };
+      b.draw(); b.k = k; BANDE.push(b); c.className = i ? 'r' : ''; return c; });
+    gsap.ticker.remove(onde); if (!LITE && FLU.init() && !FLU.lent) gsap.ticker.add(onde);
+    q('.jx-top').prepend(bar, ...bandes);
     $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(80, 80); sheet(c.getContext('2d'), [[7, 6], [72, 5], [74, 72], [6, 74]], 'light', 70 + i, .3, 4); b.prepend(c); });
     [left, right].forEach((k, i) => {   // nom complet s'il tient, sinon le tag
       const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 320;
@@ -105,7 +122,7 @@ const HUD = (() => {
     box.innerHTML = '';
     ['dark', 'light'].forEach(tone => { const c = mk(372, 112), w = tone === 'light' ? 364 : 322; sheet(c.getContext('2d'), [[6, 9], [w, 7], [w - 12, 103], [9, 105]], tone, seed, .26, 5); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
     const pt = mk(180, 112), z = pt.getContext('2d');
-    z.translate(12, 14); z.beginPath(); z.rect(0, 0, 160, 85); z.clip(); aplat(z, teamOf(S, k).color, 92, 85);
+    z.translate(12, 14); z.beginPath(); z.rect(0, 0, 160, 85); z.clip(); coulee(z, teamOf(S, k).color, 94, 160, 85, seed, 0, .25);
     put(box, flip(pt, r), 'pt');
     const slot = put(box, mk(96, 96), 'ag');
     head(p.agent, r, 96).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
@@ -124,7 +141,7 @@ const HUD = (() => {
   function ecoBuild(left) {
     const bx = q('.jx-eco'), c = mk(836, 600), g = c.getContext('2d');
     sheet(g, [[8, 10], [828, 6], [824, 588], [12, 592]], 'dark', 301, .5, 7);
-    [left, other(left)].forEach((k, i) => { const h = mk(410, 60), z = h.getContext('2d'); aplat(z, teamOf(S, k).color, 286, 54); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [400, 4], [396, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 418 : 8, 58); });
+    [left, other(left)].forEach((k, i) => { const h = mk(410, 60), z = h.getContext('2d'); coulee(z, teamOf(S, k).color, 286, 410, 60, 310 + i * 9, 0, .5); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [400, 4], [396, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 418 : 8, 58); });
     bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}<div class="fr"></div>`; friseKey = '';
     bx.prepend(c); $$(bx, '.eh b').forEach(n => fit(n, 240, 26, 16));
   }
@@ -165,7 +182,7 @@ const HUD = (() => {
     const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1 vs ${ev.n}`, ev.name || ''] }[ev.kind];
     if (ev.kind === 'round') {   // Valorant affiche le sien de 690 à 1230 × 135 à 278 : cette affiche le couvre en entier
       const c = mk(700, 230), g = c.getContext('2d'), W = 610, x = 350 - W / 2, col = teinte(t.color); c.style.left = '-350px'; c.style.top = '6px';
-      sheet(g, [[x - 14, 38], [x + W + 8, 30], [x + W + 14, 204], [x - 4, 208]], 'light', 101, .4, 5, col); sheet(g, [[x, 26], [x + W, 22], [x + W - 6, 192], [x + 7, 195]], 'light', 211, .35, 5);
+      c.jet = { hex: t.color, x: 350, y: 90, w: W + 190, h: 300 }; if (!FLU.init()) sheet(g, [[x - 14, 38], [x + W + 8, 30], [x + W + 14, 204], [x - 4, 208]], 'light', 101, .4, 5, col); sheet(g, [[x, 26], [x + W, 22], [x + W - 6, 192], [x + 7, 195]], 'light', 211, .35, 5);
       const m = mk(700, 230), z = m.getContext('2d'); z.fillStyle = INK; z.textAlign = 'center'; z.textBaseline = 'middle'; z.font = '400 82px Anton'; z.fillText(big.toUpperCase(), 350, 92, W - 50);
       g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, -30, -150, 760, 456); z.globalCompositeOperation = 'source-over';
       z.font = '600 30px "Saira Semi Condensed",sans-serif'; z.fillText(sub || '', 350, 164, W - 60); g.drawImage(m, 0, 0); return c;
@@ -173,7 +190,8 @@ const HUD = (() => {
     const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
     g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
     const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
-    if (!thin) sheet(g, [[x0 - 14, y0 + 14], [x0 + w + 6, y0 + 8], [x0 + w + 12, y0 + h + 12], [x0 - 4, y0 + h + 15]], 'light', 90 + B.length, .4, 5, teinte(ev.kind === 'spike' ? RED : t.color));
+    if (!thin) c.jet = { hex: ev.kind === 'spike' ? RED : t.color, x: 350, y: cy + 4, w: w + 120, h: 150 };
+    if (!thin && !FLU.init()) sheet(g, [[x0 - 14, y0 + 14], [x0 + w + 6, y0 + 8], [x0 + w + 12, y0 + h + 12], [x0 - 4, y0 + h + 15]], 'light', 90 + B.length, .4, 5, teinte(ev.kind === 'spike' ? RED : t.color));
     sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, .35, 5);
     const m = mk(700, 170), z = m.getContext('2d'); z.fillStyle = INK; z.textBaseline = 'middle'; z.font = `400 ${fs}px Anton`; z.fillText(B, 350 - (bw + sw) / 2, cy + 2);
     if (!thin) { g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, sub ? -60 : 0, sub ? -10 : -120, 760, 456); z.globalCompositeOperation = 'source-over'; }
@@ -185,10 +203,12 @@ const HUD = (() => {
     const bx = q('.jx-ev'), old = $$(bx, 'canvas'); evTl = gsap.timeline();
     if (old.length) evTl.to(old, { y: 90, x: 30, rotation: 9, opacity: 0, duration: still ? 0 : .28, ease: OUT, onComplete: () => old.forEach(o => { o.width = 0; o.remove(); }) });
     if (!ev) return;
-    const c = eventArt(ev); bx.appendChild(c); gsap.set(bx, { visibility: 'inherit' });
+    const c = eventArt(ev), J = FLU.init() && c.jet; let p = null; if (J) { p = mk(860, 330); p.style.left = '-430px'; p.style.top = parseFloat(c.style.top) - 40 + 'px'; bx.appendChild(p); } bx.appendChild(c); gsap.set(bx, { visibility: 'inherit' });
     const rot = ev.kind === 'match' || ev.kind === 'map' ? 0 : ev.kind === 'round' ? .5 : -1.6;
     evTl.fromTo(c, { scale: 1.55, rotation: rot - 9, opacity: 0 }, { scale: 1, rotation: rot, opacity: 1, duration: .28, ease: 'power3.in' }, old.length ? '-=.1' : 0).fromTo(c, { y: 0 }, { y: 4, duration: .06, yoyo: true, repeat: 1 });
-    if (still) evTl.progress(1); else evTl.to(c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => c.remove() }, ev.kind === 'round' ? '+=6' : '+=4');   // l'info reste 4 s ; round gagné : aussi longtemps que dans Valorant
+    if (p) { const o = { k: 0 }, z = p.getContext('2d'); evTl.to(o, { k: 1, duration: .85, ease: 'none', onUpdate: () => { z.clearRect(0, 0, 860, 330); FLU.burst(z, J.hex, 430 + J.x - 350, 40 + J.y, J.w, J.h, 19, o.k, 0, 14); } }, '-=.16'); }
+    const w = ev.kind === 'round' && BANDE.find(b => b.k === ev.team); if (w && !still) gsap.timeline().to(w, { e: 1, duration: .5, ease: 'power2.out' }).to(w, { e: 0, duration: 1.8, ease: 'sine.inOut' }, 1.1);
+    if (still) evTl.progress(1); else evTl.to(p ? [p, c] : c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => { c.remove(); if (p) p.remove(); } }, ev.kind === 'round' ? '+=6' : '+=4');   // l'info reste 4 s ; round gagné : aussi longtemps que dans Valorant
   }
 
   /* noms, couleurs ou logos changés : tout est redessiné au prochain set */

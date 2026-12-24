@@ -5,7 +5,7 @@
 #jeu{position:absolute;inset:0;z-index:20;visibility:hidden;pointer-events:none;color:#fff;font-family:var(--label);--ink:#0b0c11;--big:Anton,"Saira Extra Condensed",sans-serif}
 #jeu canvas{position:absolute;display:block}
 .jx-top{position:absolute;left:380px;top:0;width:1160px;height:120px}
-.jx-top>canvas{left:0;top:0}
+.jx-top>canvas{left:0;top:0}.jx-top>canvas.r{left:730px}
 .jx-tm{position:absolute;top:0;width:350px;height:80px;display:flex;align-items:center;gap:12px}
 .jx-tm.l{left:24px}.jx-tm.r{right:24px;flex-direction:row-reverse}
 .jx-tm .lg{position:relative;width:70px;height:70px;margin-top:2px;flex:none}
@@ -13,9 +13,9 @@
 .jx-tm .lg img{position:absolute;left:11px;top:11px;width:48px;height:48px;object-fit:contain}
 .jx-tm.l .lg{transform:rotate(-3deg)}.jx-tm.r .lg{transform:rotate(2deg)}
 .jx-tm .nm{font:400 30px/1.1 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-.jx-tm .ro{margin-top:3px;font:600 17px/1 var(--label);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35)}
-.jx-tm .ro i{font-style:normal;margin-left:14px}
-.jx-tm.dk .nm,.jx-tm.dk .ro{color:var(--ink);text-shadow:none}
+.jx-tm .rl{margin-top:3px;font:600 17px/1 var(--label);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35)}
+.jx-tm .rl i{font-style:normal;margin-left:14px}
+.jx-tm.dk .nm,.jx-tm.dk .rl{color:var(--ink);text-shadow:none}
 .jx-tm.r .tx{text-align:right}
 .jx-sc{position:absolute;top:0;width:104px;height:104px}
 .jx-sc.l{left:366px;transform:rotate(-2deg)}.jx-sc.r{right:366px;transform:rotate(1.5deg)}
