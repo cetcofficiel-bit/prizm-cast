@@ -26,7 +26,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // 2. les cadres du fichier tombent sur les trous de l'écran Casters
   const q = await c.newPage(); q.on('pageerror', e => errs.push(e.message)); await q.setViewportSize({ width: 1920, height: 1080 });
-  await q.addInitScript(() => { window.__sc = []; window.obsstudio = { getControlLevel: f => f(4), getScenes: f => f(['Jeu', 'Écrans']), getStatus: f => f({ streaming: true }), setCurrentScene: n => __sc.push([n, performance.now()]) }; });
+  await q.addInitScript(() => { window.__sc = []; window.obsstudio = { getControlLevel: f => f(4), getScenes: f => f(['Jeu', 'Écrans']), getStatus: f => f({ streaming: true }), setCurrentScene: n => __sc.push([n, performance.now(), ![...document.querySelectorAll('.scr .bgx')].some(e => e.style.clipPath && !e.classList.contains('tz-hide')), !!ENGINE.stgTl && ENGINE.stgTl.time() >= STG.COVER - .06]) }; });
   await q.goto(BASE + 'overlay.html?room=' + room); await wait(1500);
 
   // 3. moment du changement : une fois l'image couverte à l'aller, tout de suite au retour
@@ -36,9 +36,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const al = await q.screenshot({ omitBackground: true, path: process.env.OUT ? process.env.OUT + '.png' : undefined });
   const holes = await q.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'); k.width = 1920; k.height = 1080; const g = k.getContext('2d'); g.drawImage(i, 0, 0); return [[520, 557], [1400, 557], [130, 342], [1790, 772], [100, 557], [960, 557]].map(([x, y]) => g.getImageData(x, y, 1, 1).data[3]); }, 'data:image/png;base64,' + al.toString('base64'));
   ok(holes[0] === 0 && holes[1] === 0 && holes[4] > 200 && holes[5] > 200, 'les trous des webcams sont aux mêmes endroits que dans le fichier ' + holes);
-  await go('veto'); await wait(1500); ok(await q.evaluate(() => __sc.length) === 1, 'd\'un écran à l\'autre, la scène ne change pas');
-  await go('none'); await wait(250); ok(await q.evaluate(() => __sc.map(x => x[0]).join()) === 'Écrans,Jeu', 'retour au jeu : la scène change tout de suite');
-  await wait(1500); await go('soon'); await wait(300); await go('none'); await wait(1300); ok(await q.evaluate(() => __sc[__sc.length - 1][0]) === 'Jeu', 'écran annulé aussitôt : on reste sur la scène du jeu');
+  // webcams seulement sur Casters. couvert : aucun trou de webcam ouvert, ou volet qui cache tout
+  const sc = () => q.evaluate(() => __sc.map(x => x[0]).join()), clear = () => q.evaluate(() => { __sc.length = 0; });
+  await clear(); await go('veto'); await wait(500); ok(await sc() === '', 'Casters → Veto : les webcams restent tant que leurs trous sont ouverts');
+  await wait(1500); ok(await sc() === 'Jeu' && await q.evaluate(() => __sc[0][2]), 'puis elles sont masquées, trous refermés');
+  await clear(); await go('soon'); await wait(2500); ok(await sc() === '', 'entre deux autres écrans, rien ne change');
+  await go('casters'); await wait(2500); ok(await sc() === 'Écrans' && await q.evaluate(() => __sc[0][2]), 'Attente → Casters : webcams montrées avant l\'ouverture des trous');
+  await clear(); await go('pause'); await wait(3500); ok(await sc() === 'Jeu' && await q.evaluate(() => __sc[0][3]), 'Casters → Pause : masquées sous le volet');
+  await clear(); await go('casters'); await wait(3500); ok(await sc() === 'Écrans' && await q.evaluate(() => __sc[0][3]), 'Pause → Casters : montrées sous le volet');
+  await clear(); await go('none'); await wait(250); ok(await sc() === 'Jeu', 'retour au jeu : masquées tout de suite');
+  await wait(1500); await clear(); await go('scoreboard'); await wait(2500); ok(await sc() === '', 'jeu → Scoreboard : les webcams restent masquées');
+  await go('none'); await wait(1500); await go('casters'); await wait(300); await go('none'); await wait(1300); ok(!/Écrans/.test(await sc()), 'Casters annulé aussitôt : webcams jamais montrées');
 
   ok(!errs.length, 'pas d\'erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon'); process.exit(fails ? 1 : 0);

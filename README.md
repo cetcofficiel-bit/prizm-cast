@@ -135,7 +135,7 @@ Dans la régie, « Réglages → OBS » (ou « Installer dans OBS » sur l'accue
 2. Dans le même menu, sélectionne **PRIZM Cast**.
 3. Double-clique sur « Webcam caster 1 » et « Webcam caster 2 » pour choisir les caméras.
 
-Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la scène « Écrans » (les deux webcams à leur place et le même overlay), le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
+Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la scène « Écrans » (les deux webcams à leur place et le même overlay ; elle sert à l'écran Casters), le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
 
 ### À la main
 
@@ -147,15 +147,15 @@ Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la sc�
 
 L'overlay garde le dernier état du match et le renvoie à chaque régie qui se connecte. Une régie neuve (autre téléphone, navigation privée, ou Safari qui a vidé ses données après 7 jours sans visite) récupère donc le match au lieu de l'écraser avec les données d'exemple.
 
-### Changer de scène tout seul (webcams)
+### Webcams visibles seulement sur l'écran Casters
 
 Pendant le jeu, l'overlay est transparent : des webcams placées dessous se verraient par-dessus la partie. L'overlay peut changer de scène lui-même :
 
 1. Fais deux scènes : « Jeu » (capture du jeu + overlay) et « Écrans » (webcams + overlay). Ajoute **la même** source navigateur dans les deux (« Ajouter une source existante »), et décoche « Arrêter la source quand elle n'est pas visible ».
 2. Dans les propriétés de la source navigateur : « Permissions de la page » sur **Accès avancé**.
-3. Dans la régie, « Réglages → OBS », « Changer de scène tout seul » : « Oui », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
+3. Dans la régie, « Réglages → OBS », « Webcams seulement sur Casters » : « Oui », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
 
-Le fichier OBS fait tout cela pour toi. OBS passe sur la scène des écrans dès que l'écran couvre l'image, et sur la scène du jeu dès le retour au jeu : les webcams ne passent jamais par-dessus la partie. Utilise la transition « Coupe » dans OBS.
+Le fichier OBS fait tout cela pour toi. OBS ne passe sur la scène des webcams que pour l'écran Casters. Pour tous les autres écrans et pendant le jeu, il reste sur la scène du jeu. Le changement se fait quand l'image est couverte. Utilise la transition « Coupe » dans OBS.
 
 ### Si la liaison ne marche plus
 

@@ -397,12 +397,12 @@ details.set>div{padding:4px 0 16px}
           <li>Dans le même menu, sélectionne « PRIZM Cast »</li>
           <li>Double-clique sur chaque webcam pour choisir ta caméra</li>
         </ol>
-        <p class="sub">Changer de scène tout seul</p>
+        <p class="sub">Webcams seulement sur Casters</p>
         <div class="seg" id="obsSeg"><button data-obs="0">Non</button><button data-obs="1">Oui</button></div>
         <div id="obsBox">
           <div class="grid g2" style="margin-top:12px">
             <label class="f"><span>Scène du jeu</span><input type="text" list="obsScenes" data-k="obs.game" maxlength="80" placeholder="Jeu"></label>
-            <label class="f"><span>Scène des écrans</span><input type="text" list="obsScenes" data-k="obs.screens" maxlength="80" placeholder="Écrans"></label>
+            <label class="f"><span>Scène des webcams</span><input type="text" list="obsScenes" data-k="obs.screens" maxlength="80" placeholder="Écrans"></label>
           </div>
           <p class="hint" id="obsInfo"></p>
         </div>
@@ -727,7 +727,7 @@ function renderLive() {
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
   $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? '1' : '0')));
   $$('#obsSeg button').forEach(b => b.classList.toggle('on', b.dataset.obs === (S.obs.on ? '1' : '0')));
-  $('#sumObs').textContent = S.obs.on ? 'changement de scène activé' : '';
+  $('#sumObs').textContent = S.obs.on ? 'webcams automatiques' : '';
   ['A', 'B'].forEach(k => document.documentElement.style.setProperty('--t' + k.toLowerCase(), teamOf(S, k).color));
   $$('.pl').forEach(el => {
     const i = +el.dataset.pl, p = S.players[tab][i];
