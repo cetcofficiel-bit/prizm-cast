@@ -6,34 +6,32 @@
 #jeu canvas{position:absolute;display:block}
 .jx-top{position:absolute;left:380px;top:0;width:1160px;height:120px}
 .jx-top>canvas{left:0;top:0}
-.jx-tm{position:absolute;top:0;width:350px;height:86px;display:flex;align-items:center;gap:12px}
+.jx-tm{position:absolute;top:0;width:350px;height:80px;display:flex;align-items:center;gap:12px}
 .jx-tm.l{left:24px}.jx-tm.r{right:24px;flex-direction:row-reverse}
-.jx-tm .lg{position:relative;width:78px;height:78px;margin-top:2px;flex:none}
+.jx-tm .lg{position:relative;width:70px;height:70px;margin-top:2px;flex:none}
 .jx-tm .lg canvas{left:-4px;top:-4px}
-.jx-tm .lg img{position:absolute;left:12px;top:12px;width:54px;height:54px;object-fit:contain}
+.jx-tm .lg img{position:absolute;left:11px;top:11px;width:48px;height:48px;object-fit:contain}
 .jx-tm.l .lg{transform:rotate(-3deg)}.jx-tm.r .lg{transform:rotate(2deg)}
-.jx-tm .nm{font:400 34px/1.1 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-.jx-tm .ro{margin-top:4px;font:600 19px/1 var(--label);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35)}
+.jx-tm .nm{font:400 30px/1.1 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.jx-tm .ro{margin-top:3px;font:600 17px/1 var(--label);white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35)}
 .jx-tm .ro i{font-style:normal;margin-left:14px}
 .jx-tm.dk .nm,.jx-tm.dk .ro{color:var(--ink);text-shadow:none}
 .jx-tm.r .tx{text-align:right}
 .jx-sc{position:absolute;top:0;width:104px;height:104px}
 .jx-sc.l{left:366px;transform:rotate(-2deg)}.jx-sc.r{right:366px;transform:rotate(1.5deg)}
 .jx-sc .pc{position:absolute;inset:0}
-.jx-sc b,.jx-sc .pc::after{position:absolute;left:0;right:0;top:6px;text-align:center;font:400 66px/82px var(--big)}
+.jx-sc b,.jx-sc .pc::after{position:absolute;left:0;right:0;top:3px;text-align:center;font:400 58px/76px var(--big)}
 .jx-sc .pc::after{content:attr(data-v);color:rgba(11,12,17,.55)}
 .jx-sc b{color:var(--ink);-webkit-mask-size:560px 336px}
 .jx-sc.l b{-webkit-mask-position:-210px -96px}.jx-sc.r b{-webkit-mask-position:-60px -30px}
-.jx-mid{position:absolute;left:470px;width:220px;top:0;height:86px;text-align:center}
-.jx-mid .rd{position:absolute;left:0;right:0;top:9px;font:600 18px/1 var(--label);color:rgba(255,255,255,.82)}
-.jx-mid .tm{position:absolute;left:0;right:0;top:28px;font:400 43px/1.1 var(--big)}
+.jx-mid{position:absolute;left:470px;width:220px;top:0;height:88px;text-align:center}
+.jx-mid .rd{position:absolute;left:0;right:0;top:9px;font:600 16px/1 var(--label);color:rgba(255,255,255,.82)}
+.jx-mid .tm{position:absolute;left:0;right:0;top:29px;font:400 38px/1.1 var(--big)}
 .jx-mid .tm.low{color:#ff4655}
-.jx-mid .sp{position:absolute;left:50%;top:32px;width:50px;height:47px;margin-left:-25px;color:#ff3b48;visibility:hidden}
+.jx-mid .sp{position:absolute;left:50%;top:32px;width:46px;height:43px;margin-left:-23px;color:#ff3b48;visibility:hidden}
 .jx-mid .sp svg{width:100%;height:100%}
 
-/* porteur du spike : étiquette posée sur l'icône d'origine, sous son portrait */
-
-.jx-ev{position:absolute;left:960px;top:92px;width:0;height:0;visibility:hidden}
+.jx-ev{position:absolute;left:960px;top:86px;width:0;height:0;visibility:hidden}
 
 /* ---------- les dix joueurs : une carte chacun ----------
    Taille et place habituelles des grands casts : 311 px de large, une carte tous les 106 px, de 548 à 1066 px, à 16 px du bord */

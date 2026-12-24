@@ -53,21 +53,21 @@ const HUD = (() => {
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
       ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 106}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
-    // barre : papier noir, puis la couleur de chaque équipe
+    // barre : papier noir, puis la couleur de chaque équipe. Au plus juste : les vies de Valorant vont jusqu'à y 82, son triangle du spike posé jusqu'à y 90 au centre
     const bar = mk(1160, 120), g = bar.getContext('2d');
-    sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
+    sheet(g, [[10, -40], [1150, -40], [1142, 85], [716, 85], [690, 93], [470, 93], [444, 85], [18, 84]], 'dark', 5, .3, 6);
     [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
-      aplat(z, col(k), 318, 96); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .4, 2).o); g.drawImage(flip(c, i), i ? 730 : 0, 0); });
+      aplat(z, col(k), 318, 90); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[8, -30], [430, -30], [424, 90], [16, 82]], 40 + i, .4, 2).o); g.drawImage(flip(c, i), i ? 730 : 0, 0); });
     q('.jx-top').prepend(bar);
-    $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(88, 88); sheet(c.getContext('2d'), [[7, 6], [80, 5], [82, 80], [6, 82]], 'light', 70 + i, .3, 4); b.prepend(c); });
+    $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(80, 80); sheet(c.getContext('2d'), [[7, 6], [72, 5], [74, 72], [6, 74]], 'light', 70 + i, .3, 4); b.prepend(c); });
     [left, right].forEach((k, i) => {   // nom complet s'il tient, sinon le tag
       const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 320;
-      if (fit(n, w, 34, 26) && n.textContent.endsWith('…') && t.tag) { n.textContent = t.tag; fit(n, w, 34, 22); }
+      if (fit(n, w, 30, 24) && n.textContent.endsWith('…') && t.tag) { n.textContent = t.tag; fit(n, w, 30, 21); }
     });
   }
   function scorePaper(k, v) {
     const c = mk(104, 104), i = k === cur?.left ? 0 : 1, d = document.createElement('div'); d.className = 'pc';
-    sheet(c.getContext('2d'), [[8, -20], [96, -20], [94, 94], [10, 96]], 'light', 20 + i * 7 + num(v) * 3, .45, 6);
+    sheet(c.getContext('2d'), [[13, -20], [91, -20], [89, 85], [15, 87]], 'light', 20 + i * 7 + num(v) * 3, .45, 6);
     d.appendChild(c); d.dataset.v = v; const b = document.createElement('b'); b.className = 'n'; b.textContent = v; b.style.webkitMaskImage = `url(${X.wearUrl})`; d.appendChild(b); return d;
   }
   /* tête de l'agent (celle de la barre de Valorant), avec son liseré blanc d'autocollant ; les deux équipes regardent vers le centre */
@@ -164,7 +164,7 @@ const HUD = (() => {
     const t = ev.team && teamOf(S, ev.team), thin = ev.kind === 'match' || ev.kind === 'map';
     const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1 vs ${ev.n}`, ev.name || ''] }[ev.kind];
     if (ev.kind === 'round') {   // Valorant affiche le sien de 690 à 1230 × 135 à 278 : cette affiche le couvre en entier
-      const c = mk(700, 230), g = c.getContext('2d'), W = 610, x = 350 - W / 2, col = teinte(t.color); c.style.left = '-350px'; c.style.top = '0';
+      const c = mk(700, 230), g = c.getContext('2d'), W = 610, x = 350 - W / 2, col = teinte(t.color); c.style.left = '-350px'; c.style.top = '6px';
       sheet(g, [[x - 14, 38], [x + W + 8, 30], [x + W + 14, 204], [x - 4, 208]], 'light', 101, .4, 5, col); sheet(g, [[x, 26], [x + W, 22], [x + W - 6, 192], [x + 7, 195]], 'light', 211, .35, 5);
       const m = mk(700, 230), z = m.getContext('2d'); z.fillStyle = INK; z.textAlign = 'center'; z.textBaseline = 'middle'; z.font = '400 82px Anton'; z.fillText(big.toUpperCase(), 350, 92, W - 50);
       g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, -30, -150, 760, 456); z.globalCompositeOperation = 'source-over';
