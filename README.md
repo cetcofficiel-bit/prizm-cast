@@ -37,6 +37,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `assets/matiere/` | Les textures de ce style : papiers et `peinture-` (en gris, la couleur est posée par le code) |
 | `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py peinture` (Pillow, numpy, scipy) |
 | `assets/maps/` | Une copie légère de chaque map (environ 200 Ko au lieu de 2 à 7 Mo) ; une map absente vient de valorant-api |
+| `outils/version.js` | À lancer après chaque modification d'un `.js` ou d'un `.css` : `node outils/version.js`. Il met à jour les `?v=…` des pages, pour que le navigateur ne mélange pas anciens et nouveaux fichiers après une mise en ligne |
 | `outils/maps/` | Le programme qui a fabriqué ces copies, à relancer pour une nouvelle map : `python outils/maps/maps.py`, puis ajouter son nom à `MAPS_LOCAL` dans `core.js` |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1, qrcode-generator 1.4.4 et la police Anton (licence OFL), copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
@@ -104,6 +105,8 @@ Les autres écrans ont un fond plein et cachent les caméras. Pendant le jeu, l'
 Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), ou à la main dans la carte « Joueurs ». Les stats d'équipes et les meilleurs joueurs se calculent à partir des stats des joueurs.
 
 ## La régie
+
+La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie.
 
 Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en rouge. La régie suit le mode clair ou sombre de l'appareil.
 

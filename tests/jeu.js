@@ -87,7 +87,7 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   const icon = {}; for (const n of [...A, ...B]) icon[n] = Buffer.from((await d.evaluate(n => visage(n, 270).toDataURL(), n)).split(',')[1], 'base64');
   async function page(url, vp, init) {
     const c = await b.newContext({ viewport: vp }), cors = { 'access-control-allow-origin': '*' };
-    await c.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    await c.route('**/vendor/supabase.js*', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
     await c.route('https://valorant-api.com/v1/agents*', r => r.fulfill({ headers: cors, json: { data: [...A, ...B].map(n => ({ displayName: n, displayIcon: 'https://media.valorant-api.com/' + n + '.png', fullPortrait: 'https://media.valorant-api.com/' + n + '.png' })) } }));
     await c.route('https://media.valorant-api.com/*.png', r => { const n = r.request().url().split('/').pop().slice(0, -4); return icon[n] ? r.fulfill({ headers: cors, contentType: 'image/png', body: icon[n] }) : r.abort(); });
     await c.exposeBinding('__relay', ({ page }, m) => { pages.filter(p => p !== page && !p.isClosed()).forEach(p => p.evaluate(x => window.__recv && window.__recv(x), m).catch(() => {})); });

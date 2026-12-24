@@ -290,6 +290,16 @@ const agentInfo = n => (VAPI.agents && VAPI.agents[normName(n)]) || null;
 const MAPS_LOCAL = new Set('abyss ascent bind breeze corrode fracture haven icebox lotus pearl split summit sunset'.split(' '));
 const mapInfo = n => (VAPI.maps && VAPI.maps[normName(n)]) || null;
 
+/* ---------- écrans : nom et touche, dans l'ordre de la régie ---------- */
+const SCREEN_KEYS = [['none', 'Retour au jeu', '0'], ['pause', 'Pause', 'T'], ['soon', 'Attente', 'A'], ['casters', 'Casters', 'C'], ['veto', 'Veto', 'V'], ['intro', 'Présentation', 'P'], ['rosters', 'Compositions', 'L'],
+  ['winner', 'Vainqueur map', '1'], ['teamstats', 'Stats équipes', '2'], ['scoreboard', 'Scoreboard', '3'], ['mvp', 'MVP', '4'], ['leaders', 'Meilleurs joueurs', '5'], ['maps', 'Résumé série', '6'], ['series', 'Vainqueur série', '7'], ['next', 'Match suivant', '8']];
+/* touche → écran, ou 'replay' ; chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère */
+function screenKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  const d = (e.code.match(/^(?:Digit|Numpad)(\d)$/) || [])[1], k = d !== undefined ? d : String(e.key).toUpperCase(), s = SCREEN_KEYS.find(x => x[2] === k);
+  return s ? s[0] : k === 'R' ? 'replay' : null;
+}
+
 /* ---------- utilitaires ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

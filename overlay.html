@@ -2,21 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
 <title>PRIZM Cast · Overlay</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=block" rel="stylesheet">
 <!-- bibliothèques copiées dans vendor/ (versions fixées) : l'overlay ne dépend plus de jsDelivr ; jsDelivr reste en secours si un fichier manque -->
-<script src="vendor/gsap.min.js"></script>
+<script src="vendor/gsap.min.js?v=b2cff385"></script>
 <script>window.gsap || document.write('<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"><\/script>')</script>
-<script src="vendor/supabase.js"></script>
+<script src="vendor/supabase.js?v=8001c92b"></script>
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
-<script src="vendor/qrcode.js"></script>
+<script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js"></script>
-<link rel="stylesheet" href="jeu.css">
-<link rel="stylesheet" href="matiere.css">
+<script src="core.js?v=2735da5f"></script>
+<link rel="stylesheet" href="jeu.css?v=e7741e55">
+<link rel="stylesheet" href="matiere.css?v=1ccf89d3">
 <style>
 /* Direction
    - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
@@ -37,6 +38,15 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transpa
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:var(--t1);font-family:var(--label)}
 body.preview #stage{background:#2b3036 radial-gradient(ellipse at 60% 40%,#55606b 0,#2b3036 55%,#15181c 100%)}
 body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:absolute;left:24px;bottom:16px;font:500 18px var(--label);color:rgba(255,255,255,.35)}
+/* page Aperçu : barre pour choisir l'écran, sous l'image */
+#ctl{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;background:#0e1014;font:600 14px/1 system-ui,sans-serif}
+#ctl button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#23262e;color:#f2f4f7;font:inherit;cursor:pointer;touch-action:manipulation}
+#ctl button:hover{background:#30343e}
+#ctl button[aria-pressed=true]{background:#f2f4f7;color:#0e1014}
+#ctl button:focus-visible{outline:2px solid #93adff;outline-offset:2px}
+#ctl kbd{margin-left:8px;font:inherit;font-weight:500;opacity:.6}
+@media(pointer:coarse){#ctl kbd{display:none}}
+@media(max-height:500px){#ctl{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}}
 #screen,.scr{position:absolute;inset:0}
 .num{font-variant-numeric:tabular-nums}
 svg{display:block}
@@ -517,8 +527,8 @@ svg{display:block}
   </div>
 </div>
 
-<script src="fluide.js"></script>
-<script src="matiere.js"></script>
+<script src="fluide.js?v=590e0cd8"></script>
+<script src="matiere.js?v=cc5afc11"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -2270,6 +2280,7 @@ function apply(ns, force, again) {
   else ENGINE.refresh();
   updateBug(toGame ? 1 : 0);
   if (auto()) auto().sync();
+  CTL.sync();
 }
 let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state') apply(e.data.state); }; } catch (e) {}
 addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try { apply(JSON.parse(e.newValue)); } catch (_) {} } });
@@ -2349,11 +2360,33 @@ function sendObs() {
 
 addEventListener('obsSceneListChanged', () => sendObs());
 
+/* ---------- page Aperçu (?preview=1) : choisir l'écran sur place, à la souris ou avec les touches de la régie.
+   Rien n'est envoyé : ni l'overlay dans OBS ni la régie ne changent. Dans la régie (embed), les touches lui sont rendues ---------- */
+const CTL = {
+  el: null, height() { return this.el ? this.el.offsetHeight : 0; },
+  go(s) { const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
+  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.screen)); },
+  init() {
+    if (!PREVIEW || DEBUG) return;
+    const embed = qp.has('embed');
+    addEventListener('keydown', e => {
+      const s = screenKey(e); if (!s) return; e.preventDefault();
+      if (!embed) return this.go(s);
+      try { parent.document.body.dispatchEvent(new parent.KeyboardEvent('keydown', { key: e.key, code: e.code, bubbles: true })); } catch (_) {}
+    });
+    if (embed) return;
+    const el = this.el = document.createElement('nav'); el.id = 'ctl'; el.setAttribute('aria-label', "Choisir l'écran");
+    el.innerHTML = SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button>';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.go(b.dataset.s || 'replay'); });
+    document.body.appendChild(el);
+  }
+};
+
 /* ---------- mise à l'échelle : 1:1 dans OBS, réduit dans un navigateur plus petit ---------- */
 function fitStage() {
-  const st = document.getElementById('stage'); const k = Math.min(innerWidth / 1920, innerHeight / 1080);
-  if (Math.abs(k - 1) < .001) { st.style.transform = ''; document.documentElement.style.background = ''; return; }
-  st.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+  const st = document.getElementById('stage'), H = innerHeight - CTL.height(), k = Math.min(innerWidth / 1920, H / 1080);
+  if (Math.abs(k - 1) < .001 && !CTL.el) { st.style.transform = ''; document.documentElement.style.background = ''; return; }
+  st.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(H - 1080 * k) / 2}px) scale(${k})`;
   if (!PREVIEW || !qp.has('embed')) document.documentElement.style.background = '#000';
 }
 addEventListener('resize', fitStage);
@@ -2363,7 +2396,7 @@ addEventListener('resize', fitStage);
    ?debug=tr&from=scoreboard&to=teamstats : lance la transition sur mesure entre deux écrans (window.tl)
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
-  fitStage();
+  CTL.init(); fitStage();
   if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js et auto.js sont chargés après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
   await Promise.race([MAT.sync(() => { if (window.ready) { ENGINE.refresh(); updateBug(0); } }), new Promise(r => setTimeout(r, 4000))]);
@@ -2386,6 +2419,7 @@ addEventListener('resize', fitStage);
     window.ready = true; return;
   }
   if (qp.get('screen')) S.screen = qp.get('screen');
+  CTL.sync();
   ENGINE.show(S.screen);
   updateBug(.3);
   Auto.sync();
@@ -2393,7 +2427,7 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js"></script>
-<script src="auto.js"></script>
+<script src="jeu.js?v=1fe25674"></script>
+<script src="auto.js?v=04ddeac4"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   const pages = [];
   async function ctxPage(url, vp) {
     const c = await b.newContext({ viewport: vp || { width: 1920, height: 1080 } });
-    await c.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
+    await c.route('**/vendor/supabase.js*', r => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
     // santé du serveur Supabase simulée (200 actif, 540 en pause)
     await c.route('**/auth/v1/health', r => r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : HEALTH, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{}' }));
     await c.exposeBinding('__relay', ({ page }, m) => { pages.filter(p => p !== page && !p.isClosed()).forEach(p => p.evaluate(x => window.__fakeRecv && window.__fakeRecv(x), m).catch(() => {})); });
@@ -95,6 +95,23 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     // textures absentes : l'overlay reste à l'antenne, en sombre
     const q = await c.newPage(); await q.route('**/assets/matiere/**', r => r.abort()); await q.goto(BASE + 'overlay.html?preview=1&screen=mvp'); await q.waitForFunction(() => window.ready, null, { timeout: 15000 });
     ok(await q.evaluate(() => !MAT.on && !!document.querySelector('.scr[data-s=mvp]')), "textures introuvables : l'écran s'affiche en sombre");
+    await c.close();
+  }
+
+  // 1 quinquies. page Aperçu : boutons et touches sur place, sans toucher à la régie ; versions des fichiers
+  {
+    let v = true; try { require('child_process').execFileSync('node', [require('path').join(__dirname, '..', 'outils', 'version.js'), '--check']); } catch (e) { v = false; }
+    ok(v, 'versions des fichiers à jour dans les pages (sinon : node outils/version.js)');
+    const c = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    const vu = (f, s) => f.waitForFunction(s => S.screen === s && [...document.querySelectorAll('.scr')].map(e => e.dataset.s).join() === (s === 'none' ? '' : s), s, { timeout: 20000 }).then(() => true, () => false);
+    await p.goto(BASE + 'overlay.html?preview=1&screen=scoreboard'); await p.waitForFunction(() => window.ready); ok(await vu(p, 'scoreboard'), 'aperçu : écran de départ');
+    await p.click('#ctl [data-s=mvp]'); ok(await vu(p, 'mvp') && await p.evaluate(() => document.querySelector('#ctl [aria-pressed=true]').dataset.s === 'mvp'), 'aperçu : un bouton change l\'écran');
+    await p.keyboard.press('v'); ok(await vu(p, 'veto'), 'aperçu : les touches de la régie marchent');
+    await p.keyboard.press('0'); ok(await vu(p, 'none') && !errs.length, 'aperçu : retour au jeu', errs.join(' | '));
+    ok(await p.evaluate(() => { const a = document.getElementById('stage').getBoundingClientRect(), n = document.getElementById('ctl').getBoundingClientRect(); return a.bottom <= n.top + 1 && a.top >= -1 && !localStorage.getItem(PRIZM_KEY); }), "aperçu : la barre ne couvre pas l'image, rien n'est envoyé à la régie");
+    const r = await c.newPage(); await r.goto(BASE + 'control.html'); await r.waitForFunction(() => { const w = document.getElementById('pvf').contentWindow; return w && w.ready; }, null, { timeout: 30000 });
+    const f = r.frames().find(f => /overlay/.test(f.url())); ok(await f.evaluate(() => !document.getElementById('ctl')), "aperçu de la régie : pas de barre en double");
+    await r.click('#pv'); await r.keyboard.press('3'); ok(await vu(f, 'scoreboard') && await r.evaluate(() => S.screen === 'scoreboard'), "aperçu de la régie : les touches marchent même après un clic dans l'image");
     await c.close();
   }
 

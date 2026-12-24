@@ -142,7 +142,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=f559271f'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') { suivi.T.vu = suivi.T.sur = false; show(); } report(); } };
       HUD.ready().then(() => { ready = true; });
     }

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Régie, PRIZM Cast</title>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=dcee1085">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- bibliothèques copiées dans vendor/ (versions fixées) ; jsDelivr en secours si le fichier manque -->
-<script src="vendor/supabase.js"></script>
+<script src="vendor/supabase.js?v=8001c92b"></script>
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
-<script src="vendor/qrcode.js"></script>
+<script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js"></script>
-<script src="presets.js"></script>
-<script src="obs.js"></script>
+<script src="core.js?v=2735da5f"></script>
+<script src="presets.js?v=da756dd7"></script>
+<script src="obs.js?v=af4c631f"></script>
 <style>
 .pill{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--t2)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -909,14 +909,9 @@ $('#nextMap').addEventListener('click', () => {
   switchMap(num(S.map.num) + 1); toast('Map ' + S.map.num + ' prête');
 });
 addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || !$('#scan').hidden) return;
-  // chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère
-  const d = (e.code.match(/^(?:Digit|Numpad)(\d)$/) || [])[1];
-  const byDigit = { '1': 'winner', '2': 'teamstats', '3': 'scoreboard', '4': 'mvp', '5': 'leaders', '6': 'maps', '7': 'series', '8': 'next', '0': 'none' };
-  const byKey = { a: 'soon', p: 'intro', v: 'veto', l: 'rosters', c: 'casters', t: 'pause' };
-  const k = String(e.key).toLowerCase(), target = d !== undefined ? byDigit[d] : byKey[k];
-  if (target) { go(target); e.preventDefault(); }
-  else if (k === 'r') replay();
+  if (e.target.closest('input,select,textarea') || !$('#scan').hidden) return;
+  const s = screenKey(e); if (!s) return;
+  if (s === 'replay') replay(); else { go(s); e.preventDefault(); }
 });
 
 /* ---------- liaison : boutons ---------- */
