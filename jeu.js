@@ -5,7 +5,6 @@
 const HUD = (() => {
   const SPIKE = '<svg viewBox="0 0 58 54" fill="currentColor"><path fill-rule="evenodd" d="M0 0H58L29 54ZM29 10L17 17V30L29 38L41 30V17Z"/><path d="M29 17L35 21V27L29 31L23 27V21Z"/></svg>';
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
-  const SLOT = { l: [465, 531, 597, 663, 729], r: [1191, 1257, 1323, 1389, 1455] };   // centre des portraits dans la barre de Valorant
   const RED = '#ee2f3c', INK = '#0b0c11';
   Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
   let el, cur = null, evKey = '', evTl = null, ready = null;
@@ -50,7 +49,7 @@ const HUD = (() => {
     const team = (k, c) => { const t = teamOf(S, k), lg = safeLogo(t.logo);
       return `<div class="jx-tm ${c} ${onDark(t.color) ? '' : 'dk'}">${lg ? `<div class="lg">${logo(t)}</div>` : ''}<div class="tx"><div class="nm">${esc(t.name || t.tag)}</div>
         <div class="ro"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
-    el.innerHTML = `<div class="jx-ev"></div><div class="jx-car"><div>${SPIKE}<span></span></div></div>
+    el.innerHTML = `<div class="jx-ev"></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
       ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 65}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
@@ -60,7 +59,6 @@ const HUD = (() => {
     [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
       aplat(z, col(k), 318, 96); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .4, 2).o); g.drawImage(flip(c, i), i ? 730 : 0, 0); });
     q('.jx-top').prepend(bar);
-    const cr = mk(190, 46); sheet(cr.getContext('2d'), [[8, 4], [182, 3], [178, 41], [11, 42]], 'dark', 61, .25, 4); q('.jx-car').prepend(cr);
     $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(88, 88); sheet(c.getContext('2d'), [[7, 6], [80, 5], [82, 80], [6, 82]], 'light', 70 + i, .3, 4); b.prepend(c); });
     [left, right].forEach((k, i) => {   // nom complet s'il tient, sinon le tag
       const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 320;
@@ -112,7 +110,7 @@ const HUD = (() => {
     const slot = put(box, mk(72, 72), 'ag');
     head(p.agent, r).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(), r), 'xx');
-    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="ul"></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="ul"></div><div class="sk"><div>${SPIKE}Spike</div></div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
   }
   /* argent, compétences, arme : seulement ce qui a été lu depuis le début du round ; sinon le nom de l'agent */
   const kitKey = p => JSON.stringify([p.cr, p.ab, p.pts, p.ult, p.arme, p.sh, p.dead]);
@@ -199,10 +197,13 @@ const HUD = (() => {
         if (old && z) { gsap.to(old, { y: 170, x: 36, rotation: 28, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => old.remove() }); gsap.fromTo(n, { scale: 1.5, rotation: -12, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .26, delay: .2, ease: 'power3.in' }); }
         else if (old) old.remove();
       }
+      // porteur du spike : carte surlignée, étiquette au-dessus ; les cartes d'au-dessus montent pour lui faire la place
+      const spk = d.spike ? -1 : d.players[k].findIndex(p => p.spike && !p.dead), av = !was || was.spike ? -1 : was.players[k].findIndex(p => p.spike && !p.dead);
+      if (!was || spk !== av) d.players[k].forEach((_, i) => { const b = q(`[data-p="${k}${i}"]`); gsap.to(b, { y: i < spk ? -24 : 0, duration: .25 * z, ease: IN, overwrite: 'auto' }); if (i === spk) gsap.fromTo(b.querySelector('.sk div'), { yPercent: 105 }, { yPercent: 0, duration: .25 * z, ease: IN }); });
       d.players[k].forEach((p, i) => {
         const box = q(`[data-p="${k}${i}"]`), o = was && was.players[k][i];
         const neuve = !o || o.agent !== p.agent || o.name !== p.name; if (neuve) card(box, p); if (neuve || kitKey(o) !== kitKey(p)) kit(box, p);
-        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', !!p.spike && !p.dead); box.classList.toggle('ult', !!p.ult && !p.dead); box.querySelector('.hp').classList.toggle('low', p.hp <= .3); box.querySelector('.hp').classList.toggle('up', !!p.soin);
+        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', i === spk); box.classList.toggle('ult', !!p.ult && !p.dead); box.querySelector('.hp').classList.toggle('low', p.hp <= .3); box.querySelector('.hp').classList.toggle('up', !!p.soin);
         if (!o || o.hp !== p.hp) gsap.to(box.querySelector('.hp i'), { scaleX: p.dead ? 0 : p.hp, duration: .35 * z, ease: IN });
         if (!o || !!o.dead !== !!p.dead) {
           box.classList.toggle('ko', !!p.dead);
@@ -211,10 +212,6 @@ const HUD = (() => {
       });
     }
     for (const k of ['A', 'B']) q(`[data-ro="${k}"]`).textContent = d.atk ? T(k === d.atk ? 'Attack' : 'Defense') : '';
-    // porteur du spike : l'étiquette suit la place de son portrait
-    const who = d.spike ? null : ['A', 'B'].flatMap(k => d.players[k].map((p, i) => p.spike && !p.dead ? { n: p.name || p.agent, x: SLOT[k === d.left ? 'l' : 'r'][i] } : null)).find(Boolean), car = q('.jx-car');
-    if (who) { const n = car.querySelector('span'); n.textContent = `${S.brand.lang === 'fr' ? 'Spike :' : 'Spike:'} ${who.n}`; fit(n, 136, 18, 13); car.style.left = who.x + 'px'; }
-    gsap.to(car, { autoAlpha: who ? 1 : 0, y: who ? 0 : -46, duration: .3 * z, ease: IN });
     q('.jx-mid .rd').textContent = d.spike ? T('Spike planted') : `Round ${d.round}${d.achat ? T(', buy phase') : ''}`; eco(d, still);
     const tm = q('.jx-mid .tm'), sp = q('.jx-mid .sp');
     tm.textContent = d.spike ? '' : d.time; tm.classList.toggle('low', !d.spike && /^0:0\d$/.test(d.time || ''));
@@ -225,7 +222,7 @@ const HUD = (() => {
     if (!el) return; gsap.killTweensOf(el);
     if (!on) return gsap.to(el, { autoAlpha: 0, duration: still ? 0 : .25 });
     gsap.set(el, { autoAlpha: 1 }); if (still) return;
-    const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0).from(q('.jx-car'), { y: -170, duration: .6, ease: IN }, .06)
+    const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0)
       .from($$(el, '.jx-sc .pc'), { scale: 1.6, opacity: 0, rotation: -14, duration: .26, ease: 'power3.in', stagger: .09 }, .42);
     [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}`), { x: s * 320 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 90, duration: .45, ease: IN }, .2 + i * .05)); });
     return tl;

@@ -32,14 +32,11 @@
 .jx-mid .sp svg{width:100%;height:100%}
 
 /* porteur du spike : étiquette posée sur l'icône d'origine, sous son portrait */
-.jx-car{position:absolute;top:86px;width:190px;height:46px;margin-left:-95px;visibility:hidden}
-.jx-car div{position:absolute;left:0;right:0;top:11px;height:24px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 18px/1 var(--label);white-space:nowrap}
-.jx-car svg{width:20px;height:19px;color:#ff3b48}
 
 .jx-ev{position:absolute;left:960px;top:92px;width:0;height:0;visibility:hidden}
 
 /* ---------- les dix joueurs : une carte chacun, séparées ---------- */
-.jx-col{position:absolute;bottom:18px;width:300px;height:322px}
+.jx-col{--surl:#ffd22e;position:absolute;bottom:18px;width:300px;height:322px}
 .jx-col.l{left:0}.jx-col.r{right:0}
 /* fond des interstices, à hauteur du panneau d'origine du joueur observé */
 .jx-col::before{content:"";position:absolute;top:4px;width:236px;height:312px;background:#0c0e14}
@@ -90,10 +87,16 @@
 .jx-p .hp.low i{background:#ff3b48!important}
 .jx-p .hp.up i{background:#35d68a!important}
 .jx-col.l .hp i{transform-origin:0 50%}.jx-col.r .hp i{transform-origin:100% 50%}
-.jx-p .sk,.jx-p .ey{position:absolute;visibility:hidden}
-.jx-p .sk{top:33px;width:26px;height:24px;color:#ff3b48}.jx-p .ey{top:19px;width:28px;height:20px}
-.jx-p .sk path{stroke:var(--ink);stroke-width:7;paint-order:stroke}
-.jx-col.l .sk{left:2px}.jx-col.r .sk{right:2px}
+/* porteur du spike : étiquette au-dessus de la carte, même jaune que le contour */
+.jx-p .sk{position:absolute;top:-25px;width:252px;height:27px;overflow:hidden;visibility:hidden}
+.jx-p .sk div{display:flex;align-items:center;gap:7px;height:100%;padding:0 12px;background:var(--surl);color:var(--ink);font:400 20px/1 var(--big);text-transform:uppercase;letter-spacing:.02em}
+.jx-p .sk svg{width:20px;height:19px}
+.jx-col.r .sk div{flex-direction:row-reverse}
+.jx-p.spk::before{content:"";position:absolute;top:-2px;bottom:-5px;width:267px;background:var(--surl)}
+.jx-p.spk.on::before{width:303px}
+.jx-col.l .spk::before{left:0;clip-path:polygon(0 0,100% 0,97% 100%,0 98%)}.jx-col.r .spk::before{right:0;clip-path:polygon(0 0,100% 0,100% 98%,3% 100%)}
+.jx-p .ey{position:absolute;visibility:hidden;top:19px;width:28px;height:20px}
+.jx-col.l .sk{left:0;clip-path:polygon(0 0,97% 6%,100% 100%,0 100%)}.jx-col.r .sk{right:0;clip-path:polygon(3% 6%,100% 0,100% 100%,0 100%)}
 .jx-col.l .ey{left:255px}.jx-col.r .ey{right:255px}
 .jx-p svg{width:100%;height:100%}
 .jx-p.spk .sk,.jx-p.on .ey{visibility:inherit}

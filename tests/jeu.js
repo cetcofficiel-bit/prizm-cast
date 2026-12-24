@@ -129,7 +129,7 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   // éliminations, vie, ultime, spike porté puis posé, 1 contre 3
   G.p[1].dead = G.p[2].dead = true; G.p[5].hp = .3; G.p[7].ult = true; G.p[8].spike = true; go({ on: 6, time: 70 });
   ok(await until(async () => await cards('l') === 'Vic,Wes x,Xan x,Yan,Zoe' && await cards('r') === 'Ana,Bob o,Cid u,Dan s,Eve'), 'éliminés, ultime, porteur du spike : ' + await cards('l') + ' / ' + await cards('r'));
-  ok(Math.abs((await T()).slots[5].hp - .3) < .08, 'vie basse lue : ' + (await T()).slots[5].hp); ok(/Dan/.test(await tx('.jx-car')), 'étiquette du porteur');
+  ok(Math.abs((await T()).slots[5].hp - .3) < .08, 'vie basse lue : ' + (await T()).slots[5].hp); ok(await P.evaluate(() => [...document.querySelectorAll('.jx-p')].filter(e => getComputedStyle(e.querySelector('.sk')).visibility === 'visible').map(e => e.querySelector('.pn').textContent).join()) === 'Dan', 'étiquette au-dessus du porteur du spike');
   G.p[8].spike = false; go({ spike: true }); ok(await until(async () => await tx('.jx-mid .rd') === 'Spike planted'), 'spike posé');
   G.p[3].dead = G.p[4].dead = G.p[9].dead = G.p[8].dead = true; const ev = () => P.evaluate(() => Auto.dernier); ok(await until(async () => { const e = await ev(); return e && e.kind === 'clutch' && e.name === 'Vic' && e.n === 3; }), '1 contre 3 annoncé');
 
