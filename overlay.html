@@ -16,7 +16,7 @@
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js?v=a2d1ed72"></script>
-<link rel="stylesheet" href="jeu.css?v=82984d45">
+<link rel="stylesheet" href="jeu.css?v=29e24bed">
 <link rel="stylesheet" href="matiere.css?v=e8521f36">
 <style>
 /* Direction
@@ -39,14 +39,16 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transpa
 body.preview #stage{background:#2b3036 radial-gradient(ellipse at 60% 40%,#55606b 0,#2b3036 55%,#15181c 100%)}
 body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:absolute;left:24px;bottom:16px;font:500 18px var(--label);color:rgba(255,255,255,.35)}
 /* page Aperçu : barre pour choisir l'écran, sous l'image */
-#ctl{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;background:#0e1014;font:600 14px/1 system-ui,sans-serif}
+#ctl{position:fixed;left:0;right:0;bottom:0;display:grid;gap:6px;padding:8px;background:#0e1014;font:600 14px/1 system-ui,sans-serif}
+#ctl div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+#ctl b{color:#aab0bb;font-weight:600;margin-right:4px}
 #ctl button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#23262e;color:#f2f4f7;font:inherit;cursor:pointer;touch-action:manipulation}
 #ctl button:hover{background:#30343e}
 #ctl button[aria-pressed=true]{background:#f2f4f7;color:#0e1014}
 #ctl button:focus-visible{outline:2px solid #93adff;outline-offset:2px}
 #ctl kbd{margin-left:8px;font:inherit;font-weight:500;opacity:.6}
 @media(pointer:coarse){#ctl kbd{display:none}}
-@media(max-height:500px){#ctl{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}}
+@media(max-height:500px){#ctl div{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}#ctl b{flex:none}}
 #screen,.scr{position:absolute;inset:0}
 .num{font-variant-numeric:tabular-nums}
 svg{display:block}
@@ -2394,9 +2396,20 @@ addEventListener('obsSceneListChanged', () => sendObs());
 /* ---------- page Aperçu (?preview=1) : choisir l'écran sur place, à la souris ou avec les touches de la régie.
    Rien n'est envoyé : ni l'overlay dans OBS ni la régie ne changent. Dans la régie (embed), les touches lui sont rendues ---------- */
 const CTL = {
+  /* overlay de jeu, avec des joueurs d'exemple sur l'image de la map en cours */
+  JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match'], ['bandeau', 'Bandeau seul']], cas: '',
   el: null, height() { return this.el ? this.el.offsetHeight : 0; },
-  go(s) { const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
-  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.screen)); },
+  async jeu(k) {
+    const was = this.cas; this.cas = k; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; n.bug.on = k === 'bandeau'; apply(n);
+    const m = splashOf(CM().name) || 'assets/maps/ascent.webp', st = document.getElementById('stage'); st.style.background = `linear-gradient(rgba(12,14,20,.28),rgba(12,14,20,.28)),url("${m}") 50%/cover`; this.sync();
+    if (k === 'bandeau') return HUD.show(false);
+    await HUD.ready(); if (this.cas !== k) return;
+    const d = HUD.demo(k), on = was && was !== 'bandeau'; HUD.set({ ...d, event: null }, !on || was === k); if (!on || was === k) HUD.show(true);
+    clearTimeout(this.t); this.t = setTimeout(() => { if (this.cas === k) HUD.set(d); }, on && was !== k ? 0 : 900);   // l'événement arrive une fois l'overlay posé
+  },
+  quit() { if (!this.cas) return; if (this.cas === 'bandeau') { const n = JSON.parse(JSON.stringify(S)); n.bug.on = false; apply(n); } else HUD.show(false); this.cas = ''; clearTimeout(this.t); document.getElementById('stage').style.background = ''; },
+  go(s) { if (this.cas && s === 'replay') return this.jeu(this.cas); this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
+  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); },
   init() {
     if (!PREVIEW || DEBUG) return;
     const embed = qp.has('embed');
@@ -2407,8 +2420,8 @@ const CTL = {
     });
     if (embed) return;
     const el = this.el = document.createElement('nav'); el.id = 'ctl'; el.setAttribute('aria-label', "Choisir l'écran");
-    el.innerHTML = SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button>';
-    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.go(b.dataset.s || 'replay'); });
+    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + '</div>';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.j ? this.jeu(b.dataset.j) : this.go(b.dataset.s || 'replay'); });
     document.body.appendChild(el);
   }
 };
@@ -2425,6 +2438,7 @@ addEventListener('resize', fitStage);
 /* ---------- démarrage ----------
    ?debug=soon|intro|veto|rosters|casters|pause|winner|scoreboard|mvp|teamstats|leaders|maps|series|next|stinger : monte l'écran, window.tl en pause (vérification image par image)
    ?debug=tr&from=scoreboard&to=teamstats : lance la transition sur mesure entre deux écrans (window.tl)
+   ?preview=1&jeu=tab : page Aperçu, ouverte sur un exemple de l'overlay de jeu
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
   CTL.init(); fitStage();
@@ -2454,11 +2468,12 @@ addEventListener('resize', fitStage);
   ENGINE.show(S.screen);
   updateBug(.3);
   Auto.sync();
+  if (CTL.el && CTL.JEU.some(([k]) => k === qp.get('jeu'))) await CTL.jeu(qp.get('jeu'));
   window.ready = true;
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=19898eb5"></script>
-<script src="auto.js?v=6ff7d4a3"></script>
+<script src="jeu.js?v=68cfbc07"></script>
+<script src="auto.js?v=c67f977e"></script>
 </body>
 </html>

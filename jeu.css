@@ -109,7 +109,7 @@
 .jx-p.ko .xx{visibility:inherit}
 
 /* ---------- panneau d'achat, par-dessus le tableau de Valorant ---------- */
-.jx-eco{position:absolute;left:542px;top:276px;width:836px;height:512px;visibility:hidden}
+.jx-eco{position:absolute;left:542px;top:276px;width:836px;height:600px;visibility:hidden}
 .jx-eco>canvas{left:0;top:0}
 .jx-eco .ti{position:absolute;left:0;right:0;top:15px;text-align:center;font:400 34px/1.2 var(--big);text-transform:uppercase}
 .jx-eco .et{position:absolute;top:62px;width:380px}
@@ -129,6 +129,15 @@
 .jx-eco .en{font:400 21px/1.2 var(--big);text-transform:uppercase;white-space:nowrap}
 .jx-eco .ql{height:26px;margin-top:3px}
 #jeu .jx-eco .ab{gap:7px}#jeu .jx-eco .ab span{width:21px;height:25px}#jeu .jx-eco .ab img{width:21px;height:21px}
+/* rounds joués, sous les joueurs */
+.jx-eco .fr{position:absolute;left:28px;right:28px;top:500px;height:68px;border-top:1px solid rgba(255,255,255,.28);padding-top:8px}
+.jx-eco .fl{display:flex;justify-content:space-between;height:28px}.jx-eco .fl+.fl{margin-top:4px}
+.jx-eco .fl i{position:relative;width:27px;height:27px;flex:none;color:var(--i)}
+.jx-eco .fl i:nth-child(12){margin-right:14px}
+.jx-eco .fl i::before{content:"";position:absolute;left:11px;top:11px;width:5px;height:5px;background:rgba(255,255,255,.28)}
+.jx-eco .fl i.now::before{left:4px;top:4px;width:15px;height:15px;background:none;border:2px solid rgba(255,255,255,.75)}
+.jx-eco .fl i.w::before{inset:0;width:auto;height:auto;border:0;background:var(--c);clip-path:polygon(4% 6%,52% 0,97% 5%,100% 55%,95% 98%,45% 95%,3% 100%,0 48%)}
+.jx-eco .fl svg{position:absolute;left:4px;top:4px;width:19px;height:19px;fill:currentColor}
 .jx-eco .gu{flex:1;justify-content:flex-end}
 #jeu .jx-eco .gu img{height:22px;max-width:64px}#jeu .jx-eco .gu svg{width:16px;height:18px}
 .jx-eco .cr{width:66px;flex:none;text-align:right;font:700 25px/1 var(--label)}

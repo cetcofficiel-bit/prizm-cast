@@ -153,6 +153,23 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
     ok(Math.abs(v.a.hp - .97) < .001 && v.a.cr === 2450 && v.a.ab[0][0] === 1 && v.a.pts.join('/') === '3/7', 'joueur observé : vie exacte, argent, compétences, ultime');
     ok(v.tab && v.achat && !v.ferme && v.cr.map((c, i) => i === 1 || c === 1000 + i * 100).every(Boolean) && v.ag === 'Viper' && v.up.join() === '2,7', 'tableau : chaque ligne va au bon joueur, l\'agent manquant est complété : ' + v.cr.join()); }
 
+  // rounds précédents : lus dans le tableau (rouge à droite, au round 15 : la gauche attaquait en première mi-temps), déduits pour ceux qu'on a vus
+  { const v = await P.evaluate(async () => {
+      const L = new Function(await (await fetch('lecture.js')).text() + ';return Lecture')(), c = new OffscreenCanvas(1280, 300), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#4a4650'; g.fillRect(0, 0, 1280, 300);
+      const D = { e: 'M-4.5-4.5H4.5V4.5H-4.5ZM-2.5-2.5V-1H-1V-2.5ZM1-2.5V-1H2.5V-2.5ZM-2.5 1V2.5H-1V1ZM1 1V2.5H2.5V1Z', d: 'M-3-5H-1V-1H1V-5H3V0L4 5H2L0 2-2 5H-4L-3 0Z', t: 'M-4.5-5H4.5V-4L1 0 4.5 4V5H-4.5V4L-1 0-4.5-4Z', x: 'M0-5 1.5 0 5 3 4 5 1.5 3.5 0 1-1.5 3.5-4 5-5 3-1.5 0Z' };
+      const M = [['l', 'e'], ['l', 'x'], ['r', 'e'], ['r', 'd'], ['l', 'x'], ['r', 't'], ['r', 'e'], ['l', 'e'], ['l', 'x'], ['r', 'd'], ['l', 'e'], ['l', 'e'], ['l', 't'], ['r', 'x']];
+      M.forEach(([s, h], n) => { g.setTransform(1, 0, 0, 1, 445.3 + 14.46 * (n + (n > 11)), s === 'l' ? 147.4 : 164.1); g.fillStyle = s === 'l' ? '#6be5bb' : '#e0475a'; g.fill(new Path2D(D[h]), 'evenodd'); }); const H = L.hist(g.getImageData(0, 0, 1280, 300).data);
+      const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], lit = X => X.T.hist.map(h => h.s + (h.how || '?')).join(' ');
+      const R = (l, r, time, o = {}) => ({ l: [l, 1], r: [r, 1], time: [time, time ? 1 : 0], planted: false, side: 0, atk: 'r', ...o, slots: A.map((a, i) => ({ agent: a, near: a, sim: .9, ok: true, alive: !(o.ko || []).includes(i), bar: 25, cross: 0, hp: 1, col: 'blanc', ult: false, on: false, spike: false })) });
+      const T = (X, t, l, r, o, n = 8) => { for (let i = 0; i < n; i++) X.push(R(l, r, '0:25', o), t + i * 200, null, A.map(a => ({ agent: a, cr: 0, arme: '', sh: 0, ult: null })), H); return lit(X); };
+      const o = { vrai: M.map(m => m.join('')).join(' ') }; o.lu = T(Suivi(), 0, 8, 6); o.faux = T(Suivi(), 0, 9, 5);   // 9-5 au tableau de bord : la lecture ne colle pas, rien n'est gardé
+      // en direct : l'équipe de droite attaque
+      const X = Suivi(); let t = 0; const jeu = (s, l, r, from, o) => { for (let i = 0; i < s * 5; i++) { const c = Math.max(0, Math.ceil(from - i / 5)); X.push(R(l, r, from ? (c / 60 | 0) + ':' + String(c % 60).padStart(2, '0') : '', o), t += 200, null, null, null); } };
+      jeu(5, 0, 0, 30); jeu(20, 0, 0, 100); jeu(3, 1, 0, 6, { ko: [5, 6, 7, 8, 9] }); jeu(5, 1, 0, 30); jeu(20, 1, 0, 100); jeu(20, 1, 0, 0, { planted: true }); jeu(5, 2, 0, 6); jeu(5, 2, 0, 30); jeu(20, 2, 0, 100); jeu(45, 2, 0, 0, { planted: true }); jeu(5, 2, 1, 6, { ko: [0, 1, 2, 3, 4] });
+      jeu(5, 2, 1, 30); jeu(20, 2, 1, 100); jeu(20, 2, 1, 0, { planted: true }); jeu(5, 2, 2, 6, { ko: [0, 1, 2, 3, 4] }); jeu(5, 2, 2, 30); jeu(100, 2, 2, 100); jeu(5, 3, 2, 6); o.direct = lit(X); return o; });
+    ok(v.lu === v.vrai, 'rounds précédents lus dans le tableau : ' + v.lu); ok(!v.faux, 'lecture qui contredit le score : ignorée');
+    ok(v.direct === 'le ld rx re lt', 'rounds vus en direct : élimination, désamorcé, explosion, élimination, temps écoulé : ' + v.direct); }
+
   // une image toute blanche ne change rien
   const avant = JSON.stringify((await T()).slots.map(s => s.alive)); go({ blanc: true }); await wait(700); ok(await shown() && JSON.stringify((await T()).slots.map(s => s.alive)) === avant && (await T()).score.l === 0, 'éblouissement : rien ne bouge'); go({ blanc: false });
 

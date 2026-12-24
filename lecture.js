@@ -202,6 +202,29 @@ const Lecture = (() => {
     });
   }
 
+  /* ---------- historique des rounds, au milieu du tableau ----------
+     Une ligne par équipe (celle de gauche en haut), une icône par round gagné. → 24 × null ou { d:[teinte haut, teinte bas], w: 0 en haut | 1 en bas, m:{ e, d, t, x } } :
+     ressemblance avec élimination, désamorçage, temps écoulé, explosion. Modèles 13×13 : teinte (vert moins rouge), puis clarté. */
+  const ICO = Object.fromEntries(Object.entries({
+    e: ['0000011100000001223332210001234555432101245677765421234678987643223578999875321357899987531235789998753223467898764321245677765421012345554321000122333221000000011100000', '0000000000000013111211131003654555456300158876788510014897579841001576777675100176479746710015767776751001489757984100158876788510036545554563001311121113100000000000000'],
+    d: ['0002222221000001344443210001245666532101135677764320113678887532101368999864210136899997420124688999852012467789985200135667776410012345555531000123333331000001222111000', '0000111120011001354256200100169417940011116963794101111698689410011148768720000014987972000013797689610011498415972000168510268500026520002760001310000134000000000001100'],
+    t: ['0000111110000001123332110001234555432101134566654311123456665432101245666542100134677764310013689998631001469999964100135799975310012467876421000134555431000001222221000', '0233433343320137877777873101584232485100026510156200100374147300100016858610000000488840000000279997200000258999852000159999999510037999999973001333333333100000000000000'],
+    x: ['0000000000000000011211000000012333210000012345432100012456665421013456787654313568899988653368999999986346899989998643578777778753356665556665324454434454422333322233332', '1212223222121111113531111101111474111101110169610111123126962132102544797445200168887888610114998689941126799646997622799631369972059730003795002441000144200000000000000']
+  }).map(([k, l]) => [k, l.map(s => { const v = Float32Array.from(s, Number), m = v.reduce((a, b) => a + b) / 169; let n = 0; v.forEach((x, i) => { v[i] = x - m; n += v[i] * v[i]; }); return { v, n: Math.sqrt(n) }; })]));
+  function hist(px) {
+    const sig = [p => px[p + 1] - px[p], p => px[p] * .299 + px[p + 1] * .587 + px[p + 2] * .114];
+    const cut = (c, cx, cy) => { const o = new Float32Array(169), f = sig[c], x0 = Math.floor(cx), y0 = Math.floor(cy), u = cx - x0, v = cy - y0; for (let j = 0; j < 13; j++) for (let i = 0; i < 13; i++) { const p = ((y0 + j - 6) * W + x0 + i - 6) * 4, q = p + W * 4; o[j * 13 + i] = (f(p) * (1 - u) + f(p + 4) * u) * (1 - v) + (f(q) * (1 - u) + f(q + 4) * u) * v; } return o; };
+    const ncc = (a, t) => { let m = 0, s = 0, c = 0; for (const x of a) m += x / 169; for (let i = 0; i < 169; i++) { const x = a[i] - m; s += x * x; c += x * t.v[i]; } return c / (Math.sqrt(s) * t.n + 1); };
+    return Array.from({ length: 24 }, (_, n) => {
+      const x = 444.8 + 14.46 * (n + (n > 11)), Y = [146.9, 163.6], hue = Y.map(y => cut(0, x, y));
+      const d = hue.map(a => { let c = 0, r = 0; for (let j = 0; j < 13; j++) for (let i = 0; i < 13; i++) { const v = a[j * 13 + i]; if (i > 2 && i < 10 && j > 2 && j < 10) c += v / 49; else if (!i || !j || i > 11 || j > 11) r += v / 48; } return c - r; });
+      const w = Math.abs(d[0]) > Math.abs(d[1]) ? 0 : 1; if (Math.abs(d[w]) < 14 || Math.abs(d[1 - w]) > Math.abs(d[w]) * .6) return null;
+      const sg = Math.sign(d[w]), H = [-.5, 0, .5].map(o => cut(0, x + o, Y[w])), G = [-.7, 0, .7].flatMap(o => [-.5, 0, .5].map(q => cut(1, x + o, Y[w] + q))), m = {};
+      for (const k in ICO) { const a = Math.max(...H.map(c => ncc(c, ICO[k][0]) * sg)), b = G.map(c => ncc(c, ICO[k][1])); m[k] = .4 * a + .6 * Math.max(...b, sg < 0 ? -Math.min(...b) : -1); }   // une icône rouge peut être plus sombre que le décor
+      return { d, w, m };
+    });
+  }
+
   function read(px) {
     const g = grey(px, H);
     // spike posé : triangle rouge à la place du chrono, sans rouge autour
@@ -216,11 +239,11 @@ const Lecture = (() => {
     slots.forEach((s, i) => { s.on = i === on[0] && on[1] > .55 && on[1] - on[2] > .08; s.spike = !planted && i === sp[0] && sp[1] > .6; });
     return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
-  return { read, low, board, agents, guns, W, H, A, TA, TH };
+  return { read, low, board, hist, agents, guns, W, H, A, TA, TH };
 })();
 
 /* ================= LIAISON AVEC OBS =================
-   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { st, d } ou { lu, bas, tab } */
+   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { st, d } ou { lu, bas, tab, hist } */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
   const EVERY = 200;   // une lecture toutes les 200 ms
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
@@ -253,7 +276,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   async function image(data) {
     const b = await createImageBitmap(await (await fetch(data)).blob()); g.drawImage(b, 0, 0); b.close();
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
-    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab: Lecture.board(px(204, Lecture.TH)), t: performance.now() });
+    const tb = px(204, Lecture.TH), tab = Lecture.board(tb);
+    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t: performance.now() });
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); last = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); if (cfg) retry = setTimeout(open, 3000); };

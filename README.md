@@ -107,7 +107,7 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 ## La régie
 
-La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie.
+La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie. La ligne « En jeu » montre l'overlay de jeu dans chaque situation, avec des joueurs d'exemple : round en cours, phase d'achat (avec et sans Tab), spike posé, 1 contre 3, round gagné, balles de map et de match, bandeau seul.
 
 Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en noir plein (blanc en mode sombre). Les autres sont **verts** quand leur transition est prête, **rouges** sinon : changer à ce moment-là donne le volet de base. La régie suit le mode clair ou sombre de l'appareil.
 
@@ -178,7 +178,7 @@ Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant su
 | Score, chrono, spike posé, porteur du spike | Numéro du round, round gagné, balle de map ou de match |
 | Agents, vie, éliminés, ultimes prêts, joueur observé | Nom des joueurs (d'après les agents des compos), 1 contre plusieurs |
 | Joueur observé (bas de l'écran) | Vie exacte, argent, charges des compétences, points d'ultime |
-| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et points d'ultime (4/8) des dix joueurs |
+| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et points d'ultime (4/8) des dix joueurs, rounds précédents |
 | Barre rouge (attaque) ou verte (défense) | Côté de chaque équipe, même après la mi-temps |
 
 La régie se remplit aussi : score de la map, mi-temps, pistols, première équipe en attaque, et passage à la map suivante quand une nouvelle partie commence. Tout reste modifiable à la main. Elle doit être ouverte quelque part (téléphone ou PC) pour enregistrer le score.
@@ -189,6 +189,7 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 - Valorant en 16:9 (1920×1080 conseillé), avec l'affichage d'observateur d'origine visible. Ne mets rien par-dessus la barre du haut dans le jeu ; dans OBS, tu peux.
 - **Argent et armes des dix joueurs** : Valorant ne les montre que dans le tableau. Pendant la phase d'achat, l'observateur appuie un instant sur **Tab** : l'overlay recouvre le tableau par un panneau « Phase d'achat », puis garde ces infos dans les cartes jusqu'à la fin du round.
 - **Ultimes** : un rond à côté du portrait, un segment par point, tout jaune quand il est prêt. Tab les donne pour les dix joueurs ; entre deux Tab, seul le joueur observé est mis à jour.
+- **Rounds précédents** : en bas du panneau « Phase d'achat », une ligne par équipe. L'icône dit comment le round a été gagné : crâne (élimination), éclat (explosion), pince (désamorcé), sablier (temps écoulé). Tab les donne tous, même si l'overlay est lancé en cours de map ; case sans icône : pas pu lire. Pas de lecture en prolongation, seulement les rounds vus en direct.
 - **Compétences** : lues sur le joueur observé, puis retenues. Passe d'un joueur à l'autre pendant l'achat pour les avoir toutes.
 - **Alt+Tab, menu, OBS qui perd le jeu** : l'overlay garde la dernière image, 2 minutes au plus. Il part tout de suite si tu lances un écran, et 5 secondes après la fin d'une map.
 - Le mot de passe d'OBS reste sur ton PC : dans ce navigateur, dans le fichier OBS et dans l'adresse de la source. Il n'est jamais envoyé dans la salle. Ne partage pas le fichier ni cette adresse.

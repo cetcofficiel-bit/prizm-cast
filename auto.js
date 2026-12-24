@@ -10,13 +10,33 @@
 const GARDE = 120000, FIN = 5000;   // sans la barre, l'overlay garde la dernière image 2 min ; 5 s si la map est finie
 function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
-  const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, round: 1, live: false, pist: [null, null], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, ...vide() })) };
+  const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, ...vide() })) };
   const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
   const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite */
   const again = (k, v, n) => { const r = run[k]; if (r && r.v === v) r.n++; else run[k] = { v, n: 1 }; return run[k].n >= n; };
   const sum = s => s.l + s.r, sec = t => +t[0] * 60 + +t.slice(2), txt = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
   const other = k => k === 'l' ? 'r' : 'l';
+  /* historique : T.hist[n - 1] = { s: côté gagnant, how: 'e' élimination, 'd' désamorcé, 't' temps écoulé, 'x' explosion, null pas su }.
+     Vu en direct, on le déduit ; le tableau (Tab) donne tous les rounds, même ceux d'avant le lancement, et a le dernier mot. */
+  let fin = null, plant = null, vus = [];
+  const half = n => n <= 12 ? 0 : n <= 24 ? 1 : n - 23, attack = n => T.atk && ((half(n) - half(T.live ? T.round : sum(T.score))) & 1 ? other(T.atk) : T.atk);
+  /* plant : heure de la pose, 0 si on ne l'a pas vue, null sans spike posé ; il explose 45 s après */
+  function conclu() {
+    const { n, w, at, clock } = fin, h = T.hist[n - 1], dead = k => T.slots.slice(k === 'l' ? 0 : 5, k === 'l' ? 5 : 10).every(t => !t.alive), a = attack(n); fin = null; if (!h || h.how || !a) return;
+    h.how = w === a ? (plant !== null && (plant ? at - plant > 44000 : !dead(other(w))) ? 'x' : 'e') : plant !== null ? 'd' : !dead(a) && clock !== null && clock < 3 ? 't' : 'e';
+  }
+  function frise(H) {
+    const n = T.score ? sum(T.score) : 0; if (!n || n > 24 || !T.sur || !T.atk) return; const L = H.slice(0, n); if (L.some(x => !x)) return;
+    // lecture gardée seulement si le compte de chaque équipe tombe juste et si la ligne rouge est bien celle de l'attaque
+    if (L.filter(x => !x.w).length !== T.score.l || L.some(x => (x.d[x.w] < 0) !== ((x.w ? 'r' : 'l') === T.atk))) return;
+    L.forEach((x, i) => {
+      const s = x.w ? 'r' : 'l', a = attack(i + 1), can = !a ? 'edtx' : s === a ? 'ex' : 'edt'; let v = vus[i]; if (!v || v.s !== s) v = vus[i] = { s, n: 0, m: { e: 0, d: 0, t: 0, x: 0 } };
+      v.n++; for (const k in v.m) v.m[k] += x.m[k]; const o = [...can].sort((p, q) => v.m[q] - v.m[p]), h = T.hist[i], sure = (v.m[o[0]] - v.m[o[1]]) / v.n > .05;
+      T.hist[i] = { s, how: sure ? o[0] : h && h.s === s ? h.how : null };
+    });
+    T.hist.length = n;
+  }
 
   /* la barre n'est plus lue : le chrono continue, le reste ne bouge pas */
   const finie = () => { const s = T.score; return !!s && Math.max(s.l, s.r) >= 13 && Math.abs(s.l - s.r) > 1; };
@@ -26,7 +46,7 @@ function Suivi() {
     if (anchor && !T.planted) T.time = txt(Math.max(0, Math.ceil(anchor.s - (now - anchor.t) / 1000)));
   }
 
-  function push(R, now, bas, tab) {
+  function push(R, now, bas, tab, hist) {
     const ev = [], sure = R.l[1] > .85 && R.r[1] > .85, tm = R.time[1] > .8, faces = R.slots.filter(s => s.ok).length;
     // la barre est-elle à l'écran ? (menus, choix des agents, fin de partie : non)
     if ((sure && (tm || R.planted)) || faces >= 2) { seenAt = now; seen++; } else seen = 0;
@@ -42,7 +62,7 @@ function Suivi() {
     } else if (anchor && now - anchor.t < 10000 && !T.planted) T.time = txt(Math.max(0, Math.ceil(guess)));
 
     // spike posé
-    if (R.planted !== T.planted && again('planted', R.planted, R.planted ? 2 : 3)) { T.planted = R.planted; if (T.planted) { anchor = null; T.achat = false; if (T.score) ev.push({ kind: 'spike' }); } }
+    if (R.planted !== T.planted && again('planted', R.planted, R.planted ? 2 : 3)) { T.planted = R.planted; if (T.planted) { plant = seen > 9 && T.live ? now : 0; anchor = null; T.achat = false; if (T.score) ev.push({ kind: 'spike' }); } }
     if (R.planted === T.planted) run.planted = null;
 
     // attaque : la barre rouge
@@ -55,13 +75,15 @@ function Suivi() {
       else if (again('score', n.l + '-' + n.r, !c ? 3 : one ? 2 : n.l + n.r === 0 ? 5 : 12)) {
         T.score = n; T.sur = true; run.score = null;
         if (!sum(n)) T.pist = [null, null];
+        if (one) { T.hist[sum(n) - 1] = { s: d[0] ? 'l' : 'r', how: null }; T.hist.length = sum(n); fin = { n: sum(n), w: d[0] ? 'l' : 'r', at: now, clock: guess }; } else { T.hist = []; vus = []; fin = null; }
         if (one) { const w = d[0] ? 'l' : 'r'; if (sum(n) === 1) T.pist[0] = w; if (sum(n) === 13) T.pist[1] = w; ev.push({ kind: 'round', side: w }); T.live = false; scoreAt = now; }
         else { T.round = sum(n) + 1; T.live = true; said = {}; T.slots.forEach(t => Object.assign(t, vide(), { pts: null })); ev.push({ kind: 'raz' }); }
       }
     }
+    if (fin && now - fin.at > 1000) conclu();
     // nouveau round : le chrono repart de plus haut
     if (T.sur && !T.live && (jump && now - scoreAt > 1500 || now - scoreAt > 12000)) {
-      T.live = true; T.round = sum(T.score) + 1; said = {}; T.slots.forEach(t => Object.assign(t, vide()));   // les achats repartent de zéro
+      if (fin) conclu(); plant = null; T.live = true; T.round = sum(T.score) + 1; said = {}; T.slots.forEach(t => Object.assign(t, vide()));   // les achats repartent de zéro
       // un round de plus finirait la map (13, ou deux d'avance en prolongation)
       for (const k of ['l', 'r']) { const a = T.score[k], b = T.score[other(k)]; if (a >= 12 && a > b && !(a >= 13 && a - b > 1)) ev.push({ kind: 'point', side: k }); }
     }
@@ -94,7 +116,7 @@ function Suivi() {
     wasOn = on;
     // tableau ouvert (Tab) : chaque ligne est rangée d'après son agent
     if (tab) {
-      tabAt = now; const has = (k, r) => T.slots.slice(k, k + 5).some(t => t.agent === r.agent), n = tab.reduce((s, r, i) => s + (r.agent ? (has(0, r) ? 1 : 0) - (has(5, r) ? 1 : 0) : 0) * (i < 5 ? 1 : -1), 0);
+      tabAt = now; const has = (k, r) => T.slots.slice(k, k + 5).some(t => t.agent === r.agent), n = tab.reduce((s, r, i) => s + (r.agent ? (has(0, r) ? 1 : 0) - (has(5, r) ? 1 : 0) : 0) * (i < 5 ? 1 : -1), 0); 
       if (n) [0, 5].forEach(o => {
         const rows = tab.slice(o, o + 5), base = (n > 0) === (o === 0) ? 0 : 5, free = [0, 1, 2, 3, 4].map(i => base + i), at = rows.map(r => { const i = free.findIndex(k => r.agent && T.slots[k].agent === r.agent); return i < 0 ? -1 : free.splice(i, 1)[0]; });
         // les agents que la barre n'a pas encore reconnus : le portrait le plus proche, puis le dernier par élimination
@@ -106,6 +128,7 @@ function Suivi() {
           t.pts = r.ult; if (t.agent) tot[t.agent] = r.ult[1]; });
       });
     }
+    if (hist) frise(hist);
     if (T.achat && T.slots.some(t => !t.alive || t.hp < .9)) T.achat = false;   // overlay lancé en plein round
     T.tab = now - tabAt < 450;
     if (T.planted || again('sp', sp, sp < 0 ? 5 : 2)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
@@ -142,7 +165,7 @@ const Auto = (() => {
   }
   function state(T) {
     const r = other(left);
-    return { left, atk: T.atk ? team(T.atk) : null, round: T.round, time: T.time, spike: T.planted, achat: T.achat, tab: T.tab, score: { [left]: T.score.l, [r]: T.score.r }, players: { [left]: names(T.slots.slice(0, 5), left), [r]: names(T.slots.slice(5), r) }, event: ev };
+    return { left, atk: T.atk ? team(T.atk) : null, round: T.round, time: T.time, spike: T.planted, achat: T.achat, tab: T.tab, hist: Array.from(T.hist, h => h ? { k: team(h.s), how: h.how } : null), score: { [left]: T.score.l, [r]: T.score.r }, players: { [left]: names(T.slots.slice(0, 5), left), [r]: names(T.slots.slice(5), r) }, event: ev };
   }
   function event(e, d) {
     if (e.kind === 'raz') { ev = null; return; }   // nouvelle partie, ou overlay lancé en cours de map
@@ -152,8 +175,8 @@ const Auto = (() => {
     if (e.kind === 'point') { const s = seriesScore(S); o.kind = s[k.toLowerCase()] + 1 >= s.need ? 'match' : 'map'; }
     ev = o; evT = performance.now();
   }
-  function lu(R, t, bas, tab) {
-    luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab);
+  function lu(R, t, bas, tab, hist) {
+    luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab, hist);
     sides(T); const l = S.jeu.swap ? other(seen) : seen; if (l !== left) { left = l; T.sur = false; }
     if (T.score) {
       let d = state(T); list.forEach(e => event(e, d)); if (ev && performance.now() - evT > 4500) ev = null; d.event = ev;
@@ -186,8 +209,8 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=34372e0c'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
-      wk.onmessage = e => { if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
+      try { wk = new Worker('lecture.js?v=4345f844'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      wk.onmessage = e => { if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
     }

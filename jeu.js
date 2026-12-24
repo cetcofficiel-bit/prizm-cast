@@ -1,7 +1,7 @@
 'use strict';
 /* PRIZM Cast : overlay de jeu. HUD.set(d) reçoit l'état lu sur l'image du jeu et n'anime que ce qui change.
    d = { left:'A', atk:'A'|'B'|null (équipe en attaque), round, time:'1:12', spike, score:{A,B},
-         players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, event:{kind,team,name,n} } */
+         players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, hist:[{ k:'A'|'B', how:'e'|'d'|'t'|'x'|null }], event:{kind,team,name,n} } */
 const HUD = (() => {
   const SPIKE = '<svg viewBox="0 0 58 54" fill="currentColor"><path fill-rule="evenodd" d="M0 0H58L29 54ZM29 10L17 17V30L29 38L41 30V17Z"/><path d="M29 17L35 21V27L29 31L23 27V21Z"/></svg>';
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
@@ -95,7 +95,7 @@ const HUD = (() => {
     const seg = n > 1 ? Array.from({ length: n }, (_, k) => `<path class="${ok || k < p.pts[0] ? 'o' : ''}" d="M${xy(k * a + e)}A16.5 16.5 0 0 1 ${xy((k + 1) * a - e)}"/>`).join('') : '<circle class="o" cx="20" cy="20" r="16.5"/>';
     return `<div class="ro ${ok ? 'ok' : ''}"><svg viewBox="0 0 40 40" fill="none"><circle class="f" cx="20" cy="20" r="20"/>${ok ? '<circle class="p" cx="20" cy="20" r="12.5"/>' : ''}${seg}</svg>${ic ? `<img src="${esc(ic)}" alt="">` : ''}</div>`;
   };
-  const SHIELD = ['', '<svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 2l7 2.6v6C17 15.500 14 18.600 10 20.400 6 18.600 3 15.500 3 10.600v-6Z"/></svg>', '<svg viewBox="0 0 20 22" fill="currentColor"><path d="M10 1l8 3v6.600c0 5.400-3.400 8.800-8 10.800-4.600-2-8-5.400-8-10.800V4Z"/></svg>'];
+  const SHIELD = ['', '<svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 2l7 2.6v6C17 15.5 14 18.6 10 20.4 6 18.6 3 15.5 3 10.600v-6Z"/></svg>', '<svg viewBox="0 0 20 22" fill="currentColor"><path d="M10 1l8 3v6.600c0 5.4-3.4 8.8-8 10.8-4.6-2-8-5.4-8-10.800V4Z"/></svg>'];
   const gun = p => `${p.arme ? `<img src="assets/armes/${esc(p.arme)}.webp" alt="">` : ''}${p.sh ? SHIELD[p.sh] : ''}`;
   const money = v => v === null || v === undefined ? '' : String(v).replace(/(\d)(\d{3})$/, S.brand.lang === 'fr' ? '$1\u202f$2' : '$1,$2');
   function cross() {   // visage barré
@@ -124,16 +124,29 @@ const HUD = (() => {
 
   /* ---------- panneau d'achat : il recouvre le tableau de Valorant (x 571-1349, y 307-757) quand l'observateur l'ouvre avec Tab ---------- */
   function ecoBuild(left) {
-    const bx = q('.jx-eco'), c = mk(836, 512), g = c.getContext('2d');
-    sheet(g, [[8, 10], [828, 6], [824, 500], [12, 504]], 'dark', 301, .5, 7);
+    const bx = q('.jx-eco'), c = mk(836, 600), g = c.getContext('2d');
+    sheet(g, [[8, 10], [828, 6], [824, 588], [12, 592]], 'dark', 301, .5, 7);
     [left, other(left)].forEach((k, i) => { const h = mk(410, 60), z = h.getContext('2d'); aplat(z, teamOf(S, k).color, 286, 54); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [400, 4], [396, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 418 : 8, 58); });
-    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}`;
+    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}<div class="fr"></div>`; friseKey = '';
     bx.prepend(c); $$(bx, '.eh b').forEach(n => fit(n, 240, 26, 16));
+  }
+  /* rounds joués : une ligne par équipe, une case par round gagné ; l'icône dit comment */
+  const HOW = {
+    e: 'M12 2C6.5 2 3 5.7 3 10.300c0 2.9 1.3 5 3.3 6.200V21h2.800v-2.600h1.700V21h2.400v-2.600h1.700V21h2.800v-4.500c2-1.2 3.3-3.3 3.3-6.200C21 5.7 17.5 2 12 2ZM8.2 8.600a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600Zm7.6 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.600Z',
+    d: 'M7.6 1.5h2.9v6.2h3V1.5h2.9v8.6l1.6 2.6 3.5 9.8h-4.6L12 15.2l-4.9 7.3H2.5L6 12.7l1.6-2.6Z',
+    t: 'M4.5 2h15v3.200c0 3.2-2.3 5.2-4.7 6.8 2.4 1.6 4.7 3.6 4.7 6.800V22h-15v-3.200c0-3.2 2.3-5.2 4.7-6.8-2.4-1.6-4.7-3.6-4.7-6.800Z',
+    x: 'M12 .5 14.3 7 20.1 3.9 17 9.7 23.5 12 17 14.3 20.1 20.1 14.3 17 12 23.5 9.7 17 3.9 20.1 7 14.3 .5 12 7 9.7 3.9 3.9 9.7 7Z'
+  };
+  let friseKey = '';
+  function frise(d) {
+    const H = d.hist || [], key = JSON.stringify([H, d.round, d.left]); if (key === friseKey) return; friseKey = key;
+    const from = d.round > 24 ? Math.floor((d.round - 13) / 12) * 12 : 0;   // prolongation : on garde les 24 cases, à partir du round 13
+    q('.jx-eco .fr').innerHTML = [d.left, other(d.left)].map(k => `<div class="fl" style="--c:${esc(teamOf(S, k).color)};--i:${onDark(teamOf(S, k).color) ? '#fff' : INK}">${Array.from({ length: 24 }, (_, i) => { const n = from + i + 1, h = H[n - 1]; return `<i class="${h && h.k === k ? 'w' : ''}${n === d.round ? ' now' : ''}">${h && h.k === k && h.how ? `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${HOW[h.how]}"/></svg>` : ''}</i>`; }).join('')}</div>`).join('');
   }
   let ecoOn = false;
   function eco(d, still) {
     const bx = q('.jx-eco'); if (d.tab) {
-      q('.jx-eco .ti').textContent = d.achat ? T('Buy phase') : T('Economy');
+      frise(d); q('.jx-eco .ti').textContent = d.achat ? T('Buy phase') : T('Economy');
       for (const k of ['A', 'B']) {
         const known = d.players[k].filter(p => p.cr !== null && p.cr !== undefined); q(`[data-sum="${k}"]`).textContent = known.length === 5 ? money(known.reduce((s, p) => s + p.cr, 0)) : '';
         d.players[k].forEach((p, i) => {
@@ -217,18 +230,18 @@ const HUD = (() => {
     [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}`), { x: s * 320 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 90, duration: .45, ease: IN }, .2 + i * .05)); });
     return tl;
   }
-  /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|match|round|tab */
+  /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|map|match|round|tab */
   function demo(cas) {
     const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false, ult: false }));
-    const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, achat: false, tab: false, score: { A: 6, B: 5 }, players: { A, B }, event: null };
+    const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, achat: false, tab: false, score: { A: 6, B: 5 }, players: { A, B }, event: null, hist: [...'AABBABBAABA'].map((k, i) => ({ k, how: 'edextxeedxe'[i] })) };
     const ko = (t, ...i) => i.forEach(n => { t[n].dead = true; t[n].hp = 0; });
-    if (cas === 'achat' || cas === 'tab' || cas === 'duel') [...A, ...B].forEach((p, i) => { const G = ['operator', 'vandal', 'phantom', 'vandal', 'spectre', 'phantom', 'vandal', 'sheriff', 'vandal', 'ghost'];
+    [...A, ...B].forEach((p, i) => { const G = ['operator', 'vandal', 'phantom', 'vandal', 'spectre', 'phantom', 'vandal', 'sheriff', 'vandal', 'ghost'];
       Object.assign(p, { cr: [4300, 3800, 350, 950, 600, 3300, 5100, 2700, 9000, 1050][i], ab: [[i % 3, 2], [1, 1], [i % 4 ? 1 : 0, 1]], pts: [[8, 2, 7, 5, 3, 4, 6, 1, 0, 6][i], [8, 7, 7, 8, 6, 8, 6, 8, 7, 7][i]], arme: G[i], sh: i % 4 ? 2 : 1 }); });
     if (cas === 'achat' || cas === 'tab') { d.time = '0:16'; d.achat = true; d.tab = cas === 'tab'; B[0].spike = B[4].on = A[2].ult = true; }
     if (cas === 'duel') { d.time = '0:41'; A[0].ult = A[2].ult = B[3].ult = true; ko(A, 3); ko(B, 1); A[0].on = true; A[0].hp = .62; A[4].hp = .35; B[2].hp = .8; B[0].spike = true; }
     if (cas === 'spike') { d.spike = true; ko(A, 1, 3); ko(B, 1, 4); B[0].on = true; B[0].hp = .45; A[2].hp = .7; d.event = { kind: 'spike' }; }
     if (cas === 'clutch') { d.spike = true; ko(A, 1, 2, 3, 4); ko(B, 1, 4); A[0].on = true; A[0].hp = .81; d.event = { kind: 'clutch', team: 'A', name: A[0].name, n: 3 }; }
-    if (cas === 'match') { d.time = '0:28'; d.round = 20; d.score = { A: 12, B: 7 }; A[2].on = true; d.event = { kind: 'match', team: 'A' }; }
+    if (cas === 'match' || cas === 'map') { d.time = '0:28'; d.round = 20; d.score = { A: 12, B: 7 }; A[2].on = true; d.event = { kind: cas, team: 'A' }; }
     if (cas === 'round') { d.time = '0:07'; d.score = { A: 7, B: 5 }; ko(B, 0, 1, 2, 3, 4); ko(A, 4); A[0].on = true; A[1].hp = .3; d.event = { kind: 'round', team: 'A' }; }
     return d;
   }
