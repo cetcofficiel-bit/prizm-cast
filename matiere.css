@@ -71,6 +71,7 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 
 /* cartes et maps */
 [data-mat] :is(.card,.ld-card,.mp-tile,.vt-tile,.sb-map){background:none}
+[data-mat] .ld-card::before{display:none}
 [data-mat] :is(.card,.ld-card,.mp-tile,.vt-tile,.sb-map) :is(.edge,.ed,.side,.tint){display:none}
 [data-mat] .sb-map .m-in{background:#14161c}
 [data-mat] .card .inf{bottom:20px;left:14px;right:17px}

@@ -17,7 +17,7 @@
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js?v=a2d1ed72"></script>
 <link rel="stylesheet" href="jeu.css?v=08e6d18c">
-<link rel="stylesheet" href="matiere.css?v=a0e08f46">
+<link rel="stylesheet" href="matiere.css?v=e8521f36">
 <style>
 /* Direction
    - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
@@ -276,6 +276,7 @@ svg{display:block}
 .mv-top{position:absolute;left:0;top:0;width:1110px;height:220px;background:linear-gradient(180deg,rgba(10,12,16,.92),rgba(10,12,16,0))}
 .mv-art .ag{position:absolute;left:0;top:0}
 .mv-fade{position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(180deg,rgba(10,12,16,0),rgba(10,12,16,.96))}
+.mv-top,.mv-fade{-webkit-mask-image:linear-gradient(90deg,#000 58%,transparent);mask-image:linear-gradient(90deg,#000 58%,transparent)}
 .mv-art .ag-fb{position:absolute;left:180px;top:420px;font:700 200px/1 var(--display);color:rgba(255,255,255,.08);text-transform:uppercase}
 .mv-r{position:absolute;left:1168px;right:96px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
 .mv-r .kick{color:var(--acc-hi)}
@@ -338,7 +339,9 @@ svg{display:block}
 .ld-card{position:absolute;top:352px;width:414px;height:600px;overflow:hidden;background:var(--s1);clip-path:polygon(0px 28px,414px 0px,414px 600px,0px 600px)}
 .ld-card .ag{position:absolute;left:0;top:-56px}
 .ld-card .ag-fb{position:absolute;left:0;right:0;top:160px;text-align:center;font:700 44px var(--display);color:var(--t3);text-transform:uppercase}
-.ld-card .shade{position:absolute;inset:0;background:linear-gradient(0deg,var(--s1) 0%,var(--s1) 34%,rgba(17,20,26,0) 62%)}
+.ld-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--ta),transparent 62%);opacity:.62}
+.ld-card[data-side="B"]::before{background:linear-gradient(180deg,var(--tb),transparent 62%)}
+.ld-card .shade{position:absolute;inset:0;background:linear-gradient(0deg,var(--s1) 0%,var(--s1) 46%,rgba(17,20,26,0) 62%)}
 .ld-card .edge{position:absolute;inset:0;border:1px solid var(--line);border-top:0}
 .ld-card .inf{position:absolute;left:28px;right:28px;bottom:28px}
 /* logo de l'équipe derrière l'agent */
