@@ -26,9 +26,27 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `index.html` | Page d'accueil avec les liens |
 | `overlay.html` | L'overlay à mettre dans OBS (fond transparent) |
 | `control.html` | La régie (PC ou téléphone) |
+| `affiches.html` | Les affiches de match pour les réseaux |
+| `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, textes) |
+| `assets/affiche/` | Les trois calques fixes de l'affiche (papier et MATCH, peinture, papier noir et DAY) |
+| `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
+| `tests/affiches.js` | Tests de la page Affiches |
+
+## Les affiches de match
+
+`affiches.html` crée l'affiche « Match day » à publier (1080×1350, format portrait d'Instagram et de X) :
+
+- **Match** : les deux équipes et leurs logos, la date, l'heure, le tournoi. « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Dans la régie, la carte « Match suivant » a aussi un bouton « Faire l'affiche de ce match ».
+- **Agent** : les 30 agents, déjà cadrés. On peut les agrandir, les déplacer (curseurs, ou à la souris sur l'affiche) et les retourner ; le cadrage est retenu pour chaque agent.
+- **Couleur de la peinture** : bleu PRIZM par défaut, cinq autres couleurs prêtes, ou une couleur au choix.
+- **Télécharger l'image** donne un PNG. Sur téléphone, « Partager » ouvre le menu de partage si le navigateur le permet.
+
+Sans logo, le nom de l'équipe est écrit à la place. Un logo presque tout blanc passe en noir, sinon il disparaîtrait sur le papier clair. L'affiche est gardée dans le navigateur ; rien n'est envoyé sur Internet.
+
+Un nouvel agent sorti après la mise à jour du site utilise un cadrage moyen : ajouter la position de son visage dans `AF_FACE` (`affiche.js`).
 
 ## Les écrans
 

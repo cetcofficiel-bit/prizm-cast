@@ -17,3 +17,4 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           node tests/run.js
+          node tests/affiches.js
