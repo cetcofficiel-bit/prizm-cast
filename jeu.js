@@ -52,7 +52,7 @@ const HUD = (() => {
     el.innerHTML = `<div class="jx-ev"></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
-      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 65}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
+      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 106}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
     // barre : papier noir, puis la couleur de chaque équipe
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
@@ -71,9 +71,9 @@ const HUD = (() => {
     d.appendChild(c); d.dataset.v = v; const b = document.createElement('b'); b.className = 'n'; b.textContent = v; b.style.webkitMaskImage = `url(${X.wearUrl})`; d.appendChild(b); return d;
   }
   /* tête de l'agent (celle de la barre de Valorant), avec son liseré blanc d'autocollant ; les deux équipes regardent vers le centre */
-  function head(name, right) {
-    const i = agentInfo(name); if (!i || !i.icon) return Promise.resolve(null); const n = 72, k = name + (right ? '<' : '>');
-    return X.faces[k] || (X.faces[k] = getCrop(i.icon, { w: n, h: n, W: 64, L: 4, T: 6 }).then(src => {
+  function head(name, right, n = 72) {
+    const i = agentInfo(name); if (!i || !i.icon) return Promise.resolve(null); const k = name + n + (right ? '<' : '>'), e = n / 72;
+    return X.faces[k] || (X.faces[k] = getCrop(i.icon, { w: n, h: n, W: 64 * e, L: 4 * e, T: 6 * e }).then(src => {
       if (!src) return null; const a = mk(n, n), m = mk(n, n), g = a.getContext('2d'), z = m.getContext('2d');
       z.drawImage(src, 0, 0, n, n); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#f3f1ea'; z.fillRect(0, 0, n, n);
       for (let i = 0; i < 12; i++) g.drawImage(m, Math.cos(i * .5236) * 2, Math.sin(i * .5236) * 2);
@@ -97,18 +97,18 @@ const HUD = (() => {
   const gun = p => `${p.arme ? `<img src="assets/armes/${esc(p.arme)}.webp" alt="">` : ''}${p.sh ? SHIELD[p.sh] : ''}`;
   const money = v => v === null || v === undefined ? '' : String(v).replace(/(\d)(\d{3})$/, S.brand.lang === 'fr' ? '$1\u202f$2' : '$1,$2');
   function cross() {   // visage barré
-    const c = mk(104, 70), g = c.getContext('2d'); g.strokeStyle = '#ff3b48'; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(16, 11); g.lineTo(66, 59); g.moveTo(66, 11); g.lineTo(16, 59); g.stroke(); return c;
+    const c = mk(100, 94), g = c.getContext('2d'); g.strokeStyle = '#ff3b48'; g.lineWidth = 9;
+    g.beginPath(); g.moveTo(18, 16); g.lineTo(82, 78); g.moveTo(82, 16); g.lineTo(18, 78); g.stroke(); return c;
   }
   function card(box, p) {
     const r = !!box.closest('.jx-col.r'), k = box.dataset.p[0], n = +box.dataset.p[1], seed = 100 + n * 11 + (r ? 60 : 0);
     box.innerHTML = '';
-    ['dark', 'light'].forEach(tone => { const c = mk(300, 72), w = tone === 'light' ? 292 : 262; sheet(c.getContext('2d'), [[-30, 7], [w, 6], [w - 10, 63], [-30, 64]], tone, seed, .22, 4); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
-    const pt = mk(150, 72), z = pt.getContext('2d');
-    z.translate(0, 9); z.beginPath(); z.rect(0, 0, 150, 53); z.clip(); aplat(z, teamOf(S, k).color, 84, 53);
+    ['dark', 'light'].forEach(tone => { const c = mk(372, 112), w = tone === 'light' ? 364 : 322; sheet(c.getContext('2d'), [[6, 9], [w, 7], [w - 12, 103], [9, 105]], tone, seed, .26, 5); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
+    const pt = mk(180, 112), z = pt.getContext('2d');
+    z.translate(12, 14); z.beginPath(); z.rect(0, 0, 160, 85); z.clip(); aplat(z, teamOf(S, k).color, 92, 85);
     put(box, flip(pt, r), 'pt');
-    const slot = put(box, mk(72, 72), 'ag');
-    head(p.agent, r).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
+    const slot = put(box, mk(96, 96), 'ag');
+    head(p.agent, r, 96).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(), r), 'xx');
     box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="ul"></div><div class="sk"><div>${SPIKE}Spike</div></div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
   }
@@ -117,7 +117,7 @@ const HUD = (() => {
   function kit(box, p) {
     const q = c => box.querySelector(c), ab = abil(p); q('.cr').textContent = p.dead ? '' : money(p.cr); q('.gu').innerHTML = p.dead ? '' : gun(p); q('.ul').innerHTML = p.dead ? '' : ult(p);
     q('.ql').innerHTML = p.dead || !ab ? `<div class="pa">${p.name ? esc(p.agent) : ''}</div>` : ab;
-    fit(q('.pn'), 142 - (q('.cr').textContent ? q('.cr').offsetWidth + 8 : 0), 22, 14);
+    fit(q('.pn'), 164 - (q('.cr').textContent ? q('.cr').offsetWidth + 8 : 0), 28, 17);
   }
 
   /* ---------- panneau d'achat : il recouvre le tableau de Valorant (x 571-1349, y 307-757) quand l'observateur l'ouvre avec Tab ---------- */
@@ -206,7 +206,7 @@ const HUD = (() => {
       }
       // porteur du spike : carte surlignée, étiquette au-dessus ; les cartes d'au-dessus montent pour lui faire la place
       const spk = d.spike ? -1 : d.players[k].findIndex(p => p.spike && !p.dead), av = !was || was.spike ? -1 : was.players[k].findIndex(p => p.spike && !p.dead);
-      if (!was || spk !== av) d.players[k].forEach((_, i) => { const b = q(`[data-p="${k}${i}"]`); gsap.to(b, { y: i < spk ? -24 : 0, duration: .25 * z, ease: IN, overwrite: 'auto' }); if (i === spk) gsap.fromTo(b.querySelector('.sk div'), { yPercent: 105 }, { yPercent: 0, duration: .25 * z, ease: IN }); });
+      if (!was || spk !== av) d.players[k].forEach((_, i) => { const b = q(`[data-p="${k}${i}"]`); gsap.to(b, { y: i < spk ? -28 : 0, duration: .25 * z, ease: IN, overwrite: 'auto' }); if (i === spk) gsap.fromTo(b.querySelector('.sk div'), { yPercent: 105 }, { yPercent: 0, duration: .25 * z, ease: IN }); });
       d.players[k].forEach((p, i) => {
         const box = q(`[data-p="${k}${i}"]`), o = was && was.players[k][i];
         const neuve = !o || o.agent !== p.agent || o.name !== p.name; if (neuve) card(box, p); if (neuve || kitKey(o) !== kitKey(p)) kit(box, p);

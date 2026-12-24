@@ -35,28 +35,29 @@
 
 .jx-ev{position:absolute;left:960px;top:92px;width:0;height:0;visibility:hidden}
 
-/* ---------- les dix joueurs : une carte chacun, séparées ---------- */
-.jx-col{--surl:#ffd22e;position:absolute;bottom:18px;width:300px;height:322px}
-.jx-col.l{left:0}.jx-col.r{right:0}
-/* fond des interstices, à hauteur du panneau d'origine du joueur observé */
-.jx-col::before{content:"";position:absolute;top:4px;width:236px;height:312px;background:#0c0e14}
-.jx-col.l::before{left:0}.jx-col.r::before{right:0}
-.jx-p{position:absolute;width:300px;height:58px}
+/* ---------- les dix joueurs : une carte chacun ----------
+   Taille et place habituelles des grands casts : 311 px de large, une carte tous les 106 px, de 548 à 1066 px, à 16 px du bord */
+.jx-col{--surl:#ffd22e;position:absolute;top:548px;width:360px;height:518px}
+.jx-col.l{left:16px}.jx-col.r{right:16px}
+/* fond des interstices : il cache le nom et l'arme que Valorant affiche à cet endroit */
+.jx-col::before{content:"";position:absolute;top:8px;width:292px;height:500px;background:#0c0e14}
+.jx-col.l::before{left:6px}.jx-col.r::before{right:6px}
+.jx-p{position:absolute;width:360px;height:94px}
 .jx-col.l .jx-p{left:0}.jx-col.r .jx-p{right:0}
-.jx-p canvas{top:-6px}
-.jx-col.l .jx-p canvas{left:0}.jx-col.r .jx-p canvas{right:0}
+.jx-p canvas{top:-9px}
+.jx-col.l .jx-p canvas{left:-6px}.jx-col.r .jx-p canvas{right:-6px}
 .jx-p .pl.li,.jx-p .xx{visibility:hidden}
-.jx-p .ag{width:64px;height:64px}
-.jx-col.l .jx-p .ag,.jx-col.l .jx-p .xx{left:6px}.jx-col.r .jx-p .ag,.jx-col.r .jx-p .xx{right:6px}
-.jx-p .ag{clip-path:inset(0 0 4px 0)}
-.jx-p .tx{position:absolute;top:3px;width:142px}
-.jx-col.l .tx{left:104px}.jx-col.r .tx{right:104px}
-.jx-p .r1{display:flex;justify-content:space-between;align-items:baseline;height:25px}
-.jx-p .r2{display:flex;justify-content:space-between;align-items:center;height:19px}
+.jx-p .ag{top:-1px;width:90px;height:90px;clip-path:inset(0 0 1px 0)}
+.jx-p .xx{top:0}
+.jx-col.l .jx-p .ag,.jx-col.l .jx-p .xx{left:5px}.jx-col.r .jx-p .ag,.jx-col.r .jx-p .xx{right:5px}
+.jx-p .tx{position:absolute;top:9px;width:164px}
+.jx-col.l .tx{left:134px}.jx-col.r .tx{right:134px}
+.jx-p .r1{display:flex;justify-content:space-between;align-items:center;height:34px}
+.jx-p .r2{display:flex;justify-content:space-between;align-items:center;height:27px;margin-top:3px}
 .jx-col.r .r1,.jx-col.r .r2{flex-direction:row-reverse}
-.jx-p .pn{font:400 22px/1.12 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
-.jx-p .cr{font:700 18px/1 var(--label);white-space:nowrap}
-.jx-p .pa{font:600 14px/1 var(--label);color:rgba(255,255,255,.75);white-space:nowrap}
+.jx-p .pn{font:400 28px/1.15 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
+.jx-p .cr{font:700 23px/1 var(--label);white-space:nowrap}
+.jx-p .pa{font:600 18px/1 var(--label);color:rgba(255,255,255,.75);white-space:nowrap}
 /* compétences : une icône et un trait par charge */
 #jeu .ab{display:flex;gap:4px}
 #jeu .ab span{position:relative;display:block;width:16px;height:19px}
@@ -72,32 +73,35 @@
 #jeu .ro path.o,#jeu .ro circle.o{stroke:#ffd23f}#jeu .ro .p{fill:#ffd23f}
 #jeu .ro img{position:absolute;left:25%;top:25%;width:50%;height:50%;object-fit:contain}
 #jeu .ro.ok img{filter:brightness(0)}
-.jx-p .ul{position:absolute;top:9px}
-.jx-col.l .jx-p .ul{left:62px}.jx-col.r .jx-p .ul{right:62px}
+.jx-p .ul{position:absolute;top:20px}
+.jx-col.l .jx-p .ul{left:80px}.jx-col.r .jx-p .ul{right:80px}
+#jeu .jx-p .ro{width:50px;height:50px}
+#jeu .jx-p .ab{gap:5px}#jeu .jx-p .ab span{width:22px;height:26px}#jeu .jx-p .ab img{width:22px;height:22px}#jeu .jx-p .ab u{height:3px}
 #jeu .gu{display:flex;align-items:center;gap:4px}
 #jeu .gu img{height:14px;width:auto;max-width:46px;object-fit:contain}
 #jeu .gu svg{width:12px;height:14px;flex:none}
+#jeu .jx-p .gu img{height:20px;max-width:62px}#jeu .jx-p .gu svg{width:15px;height:18px}
 .jx-col.r .gu,.jx-eco .r .gu{flex-direction:row-reverse}
 .jx-p.on .ab img,.jx-p.on .gu img{filter:brightness(0)}
 .jx-p.on .ab s{background:rgba(11,12,17,.22)}.jx-p.on .ab s.o{background:var(--ink)}
 /* vie : barre claire, rouge quand il en reste peu, verte pendant un soin */
-.jx-p .hp{position:absolute;top:48px;width:142px;height:6px;background:rgba(255,255,255,.22)}
-.jx-col.l .hp{left:104px}.jx-col.r .hp{right:104px}
+.jx-p .hp{position:absolute;top:77px;width:164px;height:8px;background:rgba(255,255,255,.22)}
+.jx-col.l .hp{left:134px}.jx-col.r .hp{right:134px}
 .jx-p .hp i{position:absolute;inset:0;background:#fff}
 .jx-p .hp.low i{background:#ff3b48!important}
 .jx-p .hp.up i{background:#35d68a!important}
 .jx-col.l .hp i{transform-origin:0 50%}.jx-col.r .hp i{transform-origin:100% 50%}
 /* porteur du spike : étiquette au-dessus de la carte, même jaune que le contour */
-.jx-p .sk{position:absolute;top:-25px;width:252px;height:27px;overflow:hidden;visibility:hidden}
-.jx-p .sk div{display:flex;align-items:center;gap:7px;height:100%;padding:0 12px;background:var(--surl);color:var(--ink);font:400 20px/1 var(--big);text-transform:uppercase;letter-spacing:.02em}
-.jx-p .sk svg{width:24px;height:23px}.jx-p .sk path{opacity:1}
+.jx-p .sk{position:absolute;top:-27px;width:311px;height:31px;overflow:hidden;visibility:hidden}
+.jx-p .sk div{display:flex;align-items:center;gap:8px;height:100%;padding:0 14px;background:var(--surl);color:var(--ink);font:400 23px/1 var(--big);text-transform:uppercase;letter-spacing:.02em}
+.jx-p .sk svg{width:27px;height:26px}.jx-p .sk path{opacity:1}
 .jx-col.r .sk div{flex-direction:row-reverse}
-.jx-p.spk::before{content:"";position:absolute;top:-2px;bottom:-5px;width:267px;background:var(--surl)}
-.jx-p.spk.on::before{width:303px}
-.jx-col.l .spk::before{left:0;clip-path:polygon(0 0,100% 0,97% 100%,0 98%)}.jx-col.r .spk::before{right:0;clip-path:polygon(0 0,100% 0,100% 98%,3% 100%)}
-.jx-p .ey{position:absolute;visibility:hidden;top:19px;width:28px;height:20px}
+.jx-p.spk::before{content:"";position:absolute;top:-4px;bottom:-5px;width:326px;background:var(--surl)}
+.jx-p.spk.on::before{width:368px}
+.jx-col.l .spk::before{left:-5px;clip-path:polygon(0 0,100% 0,97% 100%,0 98%)}.jx-col.r .spk::before{right:-5px;clip-path:polygon(0 0,100% 0,100% 98%,3% 100%)}
+.jx-p .ey{position:absolute;visibility:hidden;top:35px;width:34px;height:24px}
 .jx-col.l .sk{left:0;clip-path:polygon(0 0,97% 6%,100% 100%,0 100%)}.jx-col.r .sk{right:0;clip-path:polygon(3% 6%,100% 0,100% 100%,0 100%)}
-.jx-col.l .ey{left:255px}.jx-col.r .ey{right:255px}
+.jx-col.l .ey{left:308px}.jx-col.r .ey{right:308px}
 .jx-p svg{width:100%;height:100%}
 .jx-p.spk .sk,.jx-p.on .ey{visibility:inherit}
 /* joueur à l'image : papier blanc, un peu plus long, avec un œil */
