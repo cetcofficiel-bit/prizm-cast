@@ -195,6 +195,18 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   await R.click('[data-jeu="0"]'); ok(await until(async () => !(await shown()) && !OBS.open), 'désactivé : plus rien');
   if (process.env.SHOT) { await R.click('[data-jeu="1"]'); await until(shown); await wait(1500); await P.screenshot({ path: process.env.SHOT }); }
 
+  // page Aperçu : l'overlay lit une vidéo choisie sur le PC, sans OBS
+  { const Q = await page('overlay.html?preview=1&screen=none', vp); await Q.waitForFunction(() => window.ready); const M = [...A, ...B].map(a => ({ a }));
+    const vid = await d.evaluate(async p => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const z = c.getContext('2d'), m = new MediaRecorder(c.captureStream(15), { mimeType: 'video/webm', videoBitsPerSecond: 12e6 }), L = [], t0 = performance.now(); m.ondataavailable = e => L.push(e.data); m.start();
+      for (let s = 0; s < 9; s = (performance.now() - t0) / 1000) { const i = new Image(); i.src = window.partie({ score: [4, 3], atk: 'l', p, time: 60 - Math.floor(s), spike: s > 5 }); await i.decode(); z.drawImage(i, 0, 0); await new Promise(r => setTimeout(r, 60)); }
+      await new Promise(r => { m.onstop = r; m.stop(); }); const u = new Uint8Array(await new Blob(L).arrayBuffer()); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); }, M);
+    const lu = f => Q.waitForFunction(f, null, { timeout: 20000 }).then(() => true, () => false), tq = s => Q.textContent(s);
+    await Q.setInputFiles('#ctlFile', { name: 'match.webm', mimeType: 'video/webm', buffer: Buffer.from(vid, 'base64') });
+    ok(await lu(() => Auto.shown && [...document.querySelectorAll('.jx-sc')].map(e => e.textContent.trim()).join('-') === '4-3'), 'vidéo ouverte dans l\'aperçu : score lu, overlay affiché');
+    ok(await lu(() => document.querySelector('.jx-mid .rd').textContent === 'Spike planted'), 'la vidéo avance : le spike posé est vu'); ok(await lu(() => /^Round 8/.test(document.querySelector('.jx-mid .rd').textContent)), 'la vidéo reboucle : la lecture repart');
+    await Q.click('[data-m]'); ok(await Q.evaluate(() => getComputedStyle(document.getElementById('jeu')).opacity === '0'), 'bouton pour masquer l\'overlay'); await Q.click('[data-m]');
+    await Q.click('#ctl [data-s=mvp]'); ok(await lu(() => !Auto.shown && !document.getElementById('fond') && S.screen === 'mvp') && await tq('#ctlMsg') === '', 'un écran choisi : la vidéo est fermée'); await Q.close(); }
+
   ok(!errs.length, 'pas d\'erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); srv.close(); srv.closeAllConnections && srv.closeAllConnections();
   console.log(fails ? `\n${fails} test(s) en échec` : '\nTout est bon'); process.exit(fails ? 1 : 0);

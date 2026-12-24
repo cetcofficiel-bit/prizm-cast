@@ -163,6 +163,13 @@ const HUD = (() => {
   function eventArt(ev) {
     const t = ev.team && teamOf(S, ev.team), thin = ev.kind === 'match' || ev.kind === 'map';
     const [big, sub] = { spike: [T('Spike planted'), ''], match: [T('Match point'), t && t.name], map: [T('Map point'), t && t.name], round: [T('Round won'), t && t.name], clutch: [`1 vs ${ev.n}`, ev.name || ''] }[ev.kind];
+    if (ev.kind === 'round') {   // Valorant affiche le sien de 690 à 1230 × 135 à 278 : cette affiche le couvre en entier
+      const c = mk(700, 230), g = c.getContext('2d'), W = 610, x = 350 - W / 2, col = teinte(t.color); c.style.left = '-350px'; c.style.top = '0';
+      sheet(g, [[x - 14, 38], [x + W + 8, 30], [x + W + 14, 204], [x - 4, 208]], 'light', 101, .4, 5, col); sheet(g, [[x, 26], [x + W, 22], [x + W - 6, 192], [x + 7, 195]], 'light', 211, .35, 5);
+      const m = mk(700, 230), z = m.getContext('2d'); z.fillStyle = INK; z.textAlign = 'center'; z.textBaseline = 'middle'; z.font = '400 82px Anton'; z.fillText(big.toUpperCase(), 350, 92, W - 50);
+      g.globalAlpha = .55; g.drawImage(m, 0, 0); g.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.drawImage(X.wear, -30, -150, 760, 456); z.globalCompositeOperation = 'source-over';
+      z.font = '600 30px "Saira Semi Condensed",sans-serif'; z.fillText(sub || '', 350, 164, W - 60); g.drawImage(m, 0, 0); return c;
+    }
     const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
     g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
     const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
@@ -179,9 +186,9 @@ const HUD = (() => {
     if (old.length) evTl.to(old, { y: 90, x: 30, rotation: 9, opacity: 0, duration: still ? 0 : .28, ease: OUT, onComplete: () => old.forEach(o => { o.width = 0; o.remove(); }) });
     if (!ev) return;
     const c = eventArt(ev); bx.appendChild(c); gsap.set(bx, { visibility: 'inherit' });
-    const rot = ev.kind === 'match' || ev.kind === 'map' ? 0 : ev.kind === 'round' ? 1.2 : -1.6;
+    const rot = ev.kind === 'match' || ev.kind === 'map' ? 0 : ev.kind === 'round' ? .5 : -1.6;
     evTl.fromTo(c, { scale: 1.55, rotation: rot - 9, opacity: 0 }, { scale: 1, rotation: rot, opacity: 1, duration: .28, ease: 'power3.in' }, old.length ? '-=.1' : 0).fromTo(c, { y: 0 }, { y: 4, duration: .06, yoyo: true, repeat: 1 });
-    if (still) evTl.progress(1); else evTl.to(c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => c.remove() }, '+=4');   // l'info reste 4 s
+    if (still) evTl.progress(1); else evTl.to(c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => c.remove() }, ev.kind === 'round' ? '+=6' : '+=4');   // l'info reste 4 s ; round gagné : aussi longtemps que dans Valorant
   }
 
   /* noms, couleurs ou logos changés : tout est redessiné au prochain set */

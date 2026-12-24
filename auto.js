@@ -117,8 +117,10 @@ function Suivi() {
     // tableau ouvert (Tab) : chaque ligne est rangée d'après son agent
     if (tab) {
       tabAt = now; const has = (k, r) => T.slots.slice(k, k + 5).some(t => t.agent === r.agent), n = tab.reduce((s, r, i) => s + (r.agent ? (has(0, r) ? 1 : 0) - (has(5, r) ? 1 : 0) : 0) * (i < 5 ? 1 : -1), 0); 
-      if (n) [0, 5].forEach(o => {
-        const rows = tab.slice(o, o + 5), base = (n > 0) === (o === 0) ? 0 : 5, free = [0, 1, 2, 3, 4].map(i => base + i), at = rows.map(r => { const i = free.findIndex(k => r.agent && T.slots[k].agent === r.agent); return i < 0 ? -1 : free.splice(i, 1)[0]; });
+      // mêmes agents des deux côtés : l'équipe verte (défense) est toujours en haut du tableau
+      const sens = n || (T.atk === 'r' ? 1 : T.atk === 'l' ? -1 : 0);
+      if (sens) [0, 5].forEach(o => {
+        const rows = tab.slice(o, o + 5), base = (sens > 0) === (o === 0) ? 0 : 5, free = [0, 1, 2, 3, 4].map(i => base + i), at = rows.map(r => { const i = free.findIndex(k => r.agent && T.slots[k].agent === r.agent); return i < 0 ? -1 : free.splice(i, 1)[0]; });
         // les agents que la barre n'a pas encore reconnus : le portrait le plus proche, puis le dernier par élimination
         rows.forEach((r, i) => { if (at[i] >= 0 || !r.agent) return; const j = free.findIndex(k => !T.slots[k].agent && R.slots[k].near === r.agent); if (j >= 0) at[i] = free.splice(j, 1)[0]; });
         if (free.length === 1 && at.filter(k => k < 0).length === 1) at[at.indexOf(-1)] = free[0];
@@ -146,7 +148,7 @@ function Suivi() {
 /* ---------- 2. liaison avec le match et l'affichage ---------- */
 const Auto = (() => {
   const h = new URLSearchParams(location.hash.slice(1)), KEY = h.has('obs') ? h.get('obs') : null;   // mot de passe d'OBS, mis dans l'adresse par le fichier OBS
-  let wk = null, run = false, ready = false, suivi = Suivi(), left = 'A', shown = false, info = { st: 'arret', d: '' }, ev = null, evT = 0, sent = '', sentAt = 0, sentT = 0, luAt = -1e9, luT = 0;
+  let wk = null, run = false, ready = false, suivi = Suivi(), left = 'A', shown = false, info = { st: 'arret', d: '' }, ev = null, evT = 0, sent = '', sentAt = 0, sentT = 0, luAt = -1e9, luT = 0, film = null, filmT = 0, envoi = 0;
   const other = k => k === 'A' ? 'B' : 'A';
   const team = side => side === 'l' ? left : other(left);
   let seen = 'A';
@@ -179,14 +181,14 @@ const Auto = (() => {
     luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab, hist);
     sides(T); const l = S.jeu.swap ? other(seen) : seen; if (l !== left) { left = l; T.sur = false; }
     if (T.score) {
-      let d = state(T); list.forEach(e => event(e, d)); if (ev && performance.now() - evT > 4500) ev = null; d.event = ev;
+      let d = state(T); list.forEach(e => event(e, d)); if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; d.event = ev;
       if (ready) HUD.set(d, !shown);
     }
     show(); report();
   }
   /* plus d'image du tout (jeu réduit, OBS relancé) : le temps passe quand même */
-  function veille() { const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > 4500) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
-  const want = () => S.jeu.on && S.screen === 'none' && !PREVIEW && !DEBUG;
+  function veille() { if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
+  const want = () => S.screen === 'none' && (film || S.jeu.on && !PREVIEW && !DEBUG);
   function show() {
     const on = !!(run && ready && want() && suivi.T.vu && (shown || suivi.T.sur));
     if (on === shown) return; shown = on; HUD.show(on); updateBug(on ? 0 : .3);
@@ -202,20 +204,31 @@ const Auto = (() => {
     return o;
   }
   function report(force) {
-    if (!LNK || !S.jeu.on) return; const o = status(), k = JSON.stringify(o), now = Date.now(); if (k === sent && !force) return;
+    if (film || !LNK || !S.jeu.on) return; const o = status(), k = JSON.stringify(o), now = Date.now(); if (k === sent && !force) return;
     clearTimeout(sentT); if (now - sentAt < 1000) { sentT = setTimeout(report, 1000 - (now - sentAt)); return; }
     sent = k; sentAt = now; LNK.send('jeu', o);
   }
   function start() {
-    run = true; if (KEY === null) { info = { st: 'fichier', d: '' }; return report(); }
+    run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=4345f844'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
-      wk.onmessage = e => { if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
+      try { wk = new Worker('lecture.js?v=a67ce3a8'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
     }
     const icons = Object.values(VAPI.agents || {}).map(a => ({ name: a.name, icon: a.icon }));
-    wk.postMessage({ start: { port: num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });
+    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });
+  }
+  /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
+  function lire(el) {
+    clearInterval(filmT); film = el; suivi = Suivi(); ev = null; envoi = 0; sync(); if (!el) return;
+    const video = el.tagName === 'VIDEO'; let last = null;
+    filmT = setInterval(async () => {
+      if (envoi && performance.now() - envoi < 3000) return; const t = video ? el.currentTime * 1000 : performance.now();
+      if (video && (el.readyState < 2 || el.seeking || t === last)) return;
+      if (last !== null && (t < last || t - last > 5000)) suivi = Suivi();   // on a sauté ailleurs dans la vidéo
+      last = t; envoi = performance.now(); try { const b = await createImageBitmap(el, { resizeWidth: 1280, resizeHeight: 720, resizeQuality: 'medium' }); if (film === el) wk.postMessage({ image: b, t }, [b]); else b.close(); } catch (e) { envoi = 0; }
+    }, 200);
   }
   let look = '';
   /* appelé à chaque changement d'état de la régie */
@@ -225,5 +238,5 @@ const Auto = (() => {
     if (w && !run) start(); else if (!w && run) { run = false; suivi.T.vu = suivi.T.la = suivi.T.sur = suivi.T.tab = false; if (wk) wk.postMessage({ stop: true }); info = { st: 'arret', d: '' }; }
     show(); report();
   }
-  return { sync, report, lu, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; } };
+  return { sync, report, lu, lire, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; } };
 })();

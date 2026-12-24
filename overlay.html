@@ -41,6 +41,16 @@ body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:abs
 /* page Aperçu : barre pour choisir l'écran, sous l'image */
 #ctl{position:fixed;left:0;right:0;bottom:0;display:grid;gap:6px;padding:8px;background:#0e1014;font:600 14px/1 system-ui,sans-serif}
 #ctl div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+#ctl [hidden]{display:none}
+#ctl span{color:#aab0bb;font-weight:500}
+#ctlVid{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#ctlPos{width:min(420px,40vw);accent-color:#f2f4f7}
+#ctl a{color:#aab0bb;font-weight:500;padding:12px 4px}
+#fond{position:absolute;inset:0;background:#000}
+#fond>*{display:block;width:100%;height:100%;object-fit:contain}
+#fond img{object-fit:cover}
+#stage:has(#fond)::after{display:none}
+#stage.nu>:not(#fond){opacity:0!important}
 #ctl b{color:#aab0bb;font-weight:600;margin-right:4px}
 #ctl button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#23262e;color:#f2f4f7;font:inherit;cursor:pointer;touch-action:manipulation}
 #ctl button:hover{background:#30343e}
@@ -2396,20 +2406,44 @@ addEventListener('obsSceneListChanged', () => sendObs());
 /* ---------- page Aperçu (?preview=1) : choisir l'écran sur place, à la souris ou avec les touches de la régie.
    Rien n'est envoyé : ni l'overlay dans OBS ni la régie ne changent. Dans la régie (embed), les touches lui sont rendues ---------- */
 const CTL = {
-  /* overlay de jeu, avec des joueurs d'exemple sur l'image de la map en cours */
+  /* overlay de jeu sur de vraies images de match : assets/apercu.json donne l'image (servie par YouTube, avec un lien vers la vidéo) et ce qu'on y lit,
+     les noms sont ceux de la régie. Image introuvable : celle de la map. Le bouton « Ouvrir » fait lire une vidéo ou une capture du PC, qui n'est envoyée nulle part */
   JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match'], ['bandeau', 'Bandeau seul']], cas: '',
   el: null, height() { return this.el ? this.el.offsetHeight : 0; },
   async jeu(k) {
     const was = this.cas; this.cas = k; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; n.bug.on = k === 'bandeau'; apply(n);
-    const m = splashOf(CM().name) || 'assets/maps/ascent.webp', st = document.getElementById('stage'); st.style.background = `linear-gradient(rgba(12,14,20,.28),rgba(12,14,20,.28)),url("${m}") 50%/cover`; this.sync();
+    if (was === 'film') this.ferme(); this.sync();
+    const vrai = await (this.vrai = this.vrai || fetch('assets/apercu.json').then(r => r.json()).catch(() => ({}))), sc = vrai[k === 'bandeau' ? 'duel' : k]; if (this.cas !== k) return;
+    const i = new Image(), map = () => { i.onerror = null; i.src = splashOf(CM().name) || 'assets/maps/ascent.webp'; this.credit(null); }; i.onerror = map; i.referrerPolicy = 'no-referrer'; if (sc) { i.src = `https://i.ytimg.com/vi/${sc.v}/maxres${sc.n}.jpg`; this.credit(sc); } else map();
+    await i.decode().catch(() => {}); if (this.cas !== k) return; this.fond(i);
     if (k === 'bandeau') return HUD.show(false);
     await HUD.ready(); if (this.cas !== k) return;
-    const d = HUD.demo(k), on = was && was !== 'bandeau'; HUD.set({ ...d, event: null }, !on || was === k); if (!on || was === k) HUD.show(true);
+    const d = HUD.demo(k), on = was && was !== 'bandeau' && was !== 'film';
+    if (sc) { Object.assign(d, sc.d); for (const t of ['A', 'B']) d.players[t] = sc.d.players[t].map((p, n) => ({ name: S.players[t][n].name, hp: 1, ...p })); if (d.event && d.event.i >= 0) d.event = { ...d.event, name: d.players[d.event.team][d.event.i].name }; }
+    HUD.set({ ...d, event: null }, !on || was === k); if (!on || was === k) HUD.show(true);
     clearTimeout(this.t); this.t = setTimeout(() => { if (this.cas === k) HUD.set(d); }, on && was !== k ? 0 : 900);   // l'événement arrive une fois l'overlay posé
   },
-  quit() { if (!this.cas) return; if (this.cas === 'bandeau') { const n = JSON.parse(JSON.stringify(S)); n.bug.on = false; apply(n); } else HUD.show(false); this.cas = ''; clearTimeout(this.t); document.getElementById('stage').style.background = ''; },
-  go(s) { if (this.cas && s === 'replay') return this.jeu(this.cas); this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
-  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); },
+  /* ce qu'il y a derrière l'overlay : <img> ou <video>, toute l'image */
+  fond(e) { let f = document.getElementById('fond'); if (!e) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.id = 'fond'; document.getElementById('stage').prepend(f); } f.replaceChildren(e); },
+  credit(sc) { if (!this.el) return; const a = this.el.querySelector('#ctlCr'); a.hidden = !sc; if (sc) { a.href = 'https://www.youtube.com/watch?v=' + sc.v; a.textContent = `Image : ${sc.par}, YouTube`; } },
+  /* vidéo ou capture de match choisie sur le PC : l'overlay la lit comme il lit OBS */
+  async film(file) {
+    if (!file) return; this.quit(); this.cas = 'film'; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; n.bug.on = false; apply(n); this.sync();
+    const vid = !file.type.startsWith('image/'), e = document.createElement(vid ? 'video' : 'img'), msg = t => { this.el.querySelector('#ctlMsg').textContent = t; }; this.url = URL.createObjectURL(file); msg('');
+    const pret = new Promise((ok, no) => { e.addEventListener(vid ? 'loadeddata' : 'load', ok, { once: true }); e.addEventListener('error', no, { once: true }); });
+    if (vid) Object.assign(e, { muted: true, loop: true, playsInline: true }); e.src = this.url; this.fond(e);
+    try { await pret; } catch (x) { this.quit(); this.sync(); return msg("Ce fichier ne s'ouvre pas. Essaie un MP4 (H.264) ou une image."); }
+    if (this.cas !== 'film') return; const w = e.videoWidth || e.naturalWidth, h = e.videoHeight || e.naturalHeight; if (Math.abs(w / h - 16 / 9) > .02) msg('Image pas en 16:9 : la lecture ne marchera pas.');
+    if (vid) {
+      const [p, r, t] = ['#ctlPlay', '#ctlPos', '#ctlTps'].map(x => this.el.querySelector(x)), f = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, maj = () => { if (document.activeElement !== r || !r.matches(':active')) r.value = e.currentTime; const d = isFinite(e.duration) ? e.duration : e.currentTime; r.max = d; t.textContent = `${f(e.currentTime)} / ${f(d)}`; };
+      r.oninput = () => { e.currentTime = +r.value; }; p.onclick = () => { if (e.paused) e.play(); else e.pause(); }; e.ontimeupdate = maj; e.onplay = e.onpause = () => { p.textContent = e.paused ? 'Lecture' : 'Pause'; }; maj(); e.play().catch(() => {});
+    }
+    this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; fitStage(); Auto.lire(e);
+  },
+  ferme() { Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
+  quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else if (this.cas === 'bandeau') { const n = JSON.parse(JSON.stringify(S)); n.bug.on = false; apply(n); } else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
+  go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
+  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); },
   init() {
     if (!PREVIEW || DEBUG) return;
     const embed = qp.has('embed');
@@ -2420,8 +2454,10 @@ const CTL = {
     });
     if (embed) return;
     const el = this.el = document.createElement('nav'); el.id = 'ctl'; el.setAttribute('aria-label', "Choisir l'écran");
-    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + '</div>';
-    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.j ? this.jeu(b.dataset.j) : this.go(b.dataset.s || 'replay'); });
+    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + `</div><div><b>Ton match</b><button data-f aria-pressed="false">Ouvrir une vidéo ou une capture</button><input type="file" id="ctlFile" accept="video/*,image/*,.mkv" hidden><span id="ctlVid" hidden><button id="ctlPlay">Pause</button><input type="range" id="ctlPos" min="0" step="0.1" value="0" aria-label="Position dans la vidéo"><span id="ctlTps"></span></span><button data-m aria-pressed="false">Masquer l'overlay</button><a id="ctlCr" target="_blank" rel="noopener noreferrer" hidden></a><span id="ctlMsg" role="status"></span></div>`;
+    const file = el.querySelector('#ctlFile'); file.addEventListener('change', () => { this.film(file.files[0]); file.value = ''; });
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id) return;
+      if (b.dataset.j) this.jeu(b.dataset.j); else if ('f' in b.dataset) file.click(); else if ('m' in b.dataset) b.setAttribute('aria-pressed', document.getElementById('stage').classList.toggle('nu')); else this.go(b.dataset.s || 'replay'); });
     document.body.appendChild(el);
   }
 };
@@ -2473,7 +2509,7 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=8893484b"></script>
-<script src="auto.js?v=c67f977e"></script>
+<script src="jeu.js?v=98810c05"></script>
+<script src="auto.js?v=fc42e203"></script>
 </body>
 </html>

@@ -273,11 +273,11 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     src = by(i => i.inputName === 'Valorant') || by(i => /valorant/i.test(i.inputName) && /capture/.test(i.inputKind)) || kind('game_capture') || kind('window_capture') || kind('monitor_capture') || '';
     if (src) shot(); else { st('source'); timer = setTimeout(() => ask('GetInputList'), 3000); }
   }
-  async function image(data) {
-    const b = await createImageBitmap(await (await fetch(data)).blob()); g.drawImage(b, 0, 0); b.close();
+  async function image(b, t) {
+    g.drawImage(b, 0, 0, Lecture.W, 720); b.close();
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
     const tb = px(204, Lecture.TH), tab = Lecture.board(tb);
-    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t: performance.now() });
+    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t });
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); last = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); if (cfg) retry = setTimeout(open, 3000); };
@@ -293,14 +293,15 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
         if (m.d.requestType === 'GetInputList') return choose(ok ? r.inputs || [] : []);
         if (!ok) { st('source'); src = ''; clearTimeout(timer); timer = setTimeout(() => ask('GetInputList'), 2000); return; }
-        let bad = false; try { await image(r.imageData); } catch (x) { bad = true; }
+        let bad = false; try { await image(await createImageBitmap(await (await fetch(r.imageData)).blob()), performance.now()); } catch (x) { bad = true; }
         if (s !== ws) return; bad ? st('source') : st('ok', src);
         next(Math.max(20, EVERY - (Date.now() - busy)));
       }
     };
   }
-  onmessage = e => {
+  onmessage = async e => {
+    if (e.data.image) { await ready; return image(e.data.image, e.data.t); }   // vidéo ou capture ouverte dans la page Aperçu
     if (e.data.stop) { cfg = null; clearTimeout(timer); clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); ws = null; } last = ''; return; }
-    cfg = e.data.start; if (!ready) ready = icons(cfg.icons, cfg.armes || []); open();
+    const c = e.data.start; if (!ready) ready = icons(c.icons, c.armes || []); if (c.port) { cfg = c; open(); }
   };
 })();
