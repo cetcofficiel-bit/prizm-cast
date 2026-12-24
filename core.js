@@ -60,6 +60,14 @@ function prizmLogo(cls, split) {
   return `<svg class="${cls || ''}" viewBox="${PRIZM_VB}" fill="currentColor" aria-label="PRIZM">${paths}</svg>`;
 }
 
+/* visage de chaque agent dans son image (2048×1860), et où le poser sur l'affiche si le réglage courant ne va pas : [x, y, X, Y, taille] */
+const AF_FACE = {
+  astra: [1005, 360, 500, 500, .97], breach: [1025, 310], brimstone: [1025, 310], chamber: [1015, 310], clove: [1035, 340], cypher: [1040, 340], deadlock: [905, 340], fade: [990, 370],
+  gekko: [930, 340], harbor: [1075, 310], hush: [1145, 345], iso: [1030, 340], jett: [1065, 330], kayo: [1025, 290], killjoy: [1060, 370], miks: [995, 330], neon: [1030, 360],
+  omen: [1010, 330, 520, 430, 1.1], phoenix: [1025, 282], raze: [1040, 360, 430, 468, 1.1], reyna: [1045, 370, 500, 505, 1], sage: [1020, 370], skye: [1005, 385], sova: [1019, 310],
+  tejo: [1000, 335], veto: [1060, 225], viper: [1035, 350], vyse: [950, 305], waylay: [975, 460, 500, 450, 1.02], yoru: [1050, 330]
+};
+
 /* ---------- couleur d'accent ---------- */
 const ACCENTS = [
   ['Cobalt', '#3a6cff'], ['Glace', '#27c8ff'], ['Volt', '#c4f82a'], ['Ambre', '#ffb21e'], ['Magenta', '#ff2e88'], ['Blanc', '#e9edf5']

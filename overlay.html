@@ -6,7 +6,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@500;600&display=block" rel="stylesheet">
 <!-- bibliothèques copiées dans vendor/ (versions fixées) : l'overlay ne dépend plus de jsDelivr ; jsDelivr reste en secours si un fichier manque -->
 <script src="vendor/gsap.min.js"></script>
 <script>window.gsap || document.write('<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"><\/script>')</script>
@@ -2303,9 +2303,9 @@ addEventListener('resize', fitStage);
   if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js est chargé après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
   preload();
-  try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
+  try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"', '400 60px Anton'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
-    if (DEBUG === 'jeu') { HUD.set(HUD.demo(qp.get('cas')), true); await new Promise(f => setTimeout(f, 1500)); HUD.show(true, !qp.has('anim')); }
+    if (DEBUG === 'jeu') { await HUD.ready(); HUD.set(HUD.demo(qp.get('cas')), true); await new Promise(f => setTimeout(f, 1500)); HUD.show(true, !qp.has('anim')); }
     else if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
     else if (DEBUG === 'zoom' || DEBUG === 'tr') {
       const f = qp.get('from') || 'scoreboard', t = qp.get('to') || 'mvp';

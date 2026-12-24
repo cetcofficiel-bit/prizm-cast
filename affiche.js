@@ -6,13 +6,6 @@ const AF_W = 1080, AF_H = 1920;
 const AF_BLUE = '#2f5dff';
 const AF_COLORS = [['Bleu PRIZM', AF_BLUE], ['Rouge', '#ee2f3c'], ['Orange', '#ff5a1f'], ['Violet', '#7a3cff'], ['Rose', '#f0287f'], ['Vert', '#0c9c62']];
 
-/* visage de chaque agent dans son image (2048×1860), et où le poser sur l'affiche si le réglage courant ne va pas : [x, y, X, Y, taille] */
-const AF_FACE = {
-  astra: [1005, 360, 500, 500, .97], breach: [1025, 310], brimstone: [1025, 310], chamber: [1015, 310], clove: [1035, 340], cypher: [1040, 340], deadlock: [905, 340], fade: [990, 370],
-  gekko: [930, 340], harbor: [1075, 310], hush: [1145, 345], iso: [1030, 340], jett: [1065, 330], kayo: [1025, 290], killjoy: [1060, 370], miks: [995, 330], neon: [1030, 360],
-  omen: [1010, 330, 520, 430, 1.1], phoenix: [1025, 282], raze: [1040, 360, 430, 468, 1.1], reyna: [1045, 370, 500, 505, 1], sage: [1020, 370], skye: [1005, 385], sova: [1019, 310],
-  tejo: [1000, 335], veto: [1060, 225], viper: [1035, 350], vyse: [950, 305], waylay: [975, 460, 500, 450, 1.02], yoru: [1050, 330]
-};
 const AF_POS = [480, 440, 1.08];
 /* le tableau est réglé sur une affiche de 1350 de haut : décalage et agrandissement pour 1920 */
 const AF_UP = [185, 1.3];
