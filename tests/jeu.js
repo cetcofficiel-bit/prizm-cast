@@ -64,7 +64,7 @@ function dessin(CH) {
     s.p.forEach((p, i) => { const x = X[i], R = i > 4; if (p.dead) return;
       if (p.ult) { g.fillStyle = 'rgba(225,215,110,.75)'; g.fillRect(x - 14, 12, 28, 35); }
       g.save(); if (R) { g.translate(2 * x, 0); g.scale(-1, 1); } g.drawImage(face(p.a), x - 13 + (R ? 0 : 1), 20); g.restore();
-      const h = p.hp === undefined ? 1 : p.hp; g.fillStyle = 'rgba(235,235,235,.55)'; g.fillRect(x - 13, 50, 27, 5); g.fillStyle = h < .5 ? '#e0394a' : '#fff'; g.fillRect(x - 13, 50, 27 * h, 5);
+      const h = p.hp === undefined ? 1 : p.hp; g.fillStyle = 'rgba(235,235,235,.55)'; g.fillRect(x - 13, 50, 27, 5); g.fillStyle = p.soin ? '#3fe08c' : h < .5 ? '#e0394a' : '#fff'; g.fillRect(x - 13, 50, 27 * h, 5);
       if (p.spike) { const tr = (w, h, y, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.lineTo(x + w - 7, y + h); g.lineTo(x - w + 7, y + h); g.fill(); }, rd = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, 70, r, 0, 7); g.fill(); };
         tr(16, 19, 59, '#9aa0a8'); tr(14.5, 18, 60, '#15171c'); tr(13, 17, 61.5, '#fff'); rd(6.5, '#15171c'); rd(4.5, '#aaa'); rd(3, '#15171c'); } });
     if (s.on !== undefined) { const x = X[s.on]; g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 1.6; los(x, 11.5, 5); g.stroke(); los(x - 8.5, 11.5, 2.4); g.fill(); los(x + 8.5, 11.5, 2.4); g.fill(); }
@@ -123,7 +123,7 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   go({ vide: false, time: 28 }); ok(await until(shown), 'la barre de Valorant apparaît : overlay de jeu affiché');
   ok(await tx('.jx-tm.l .nm') === 'BRAVO' && await tx('.jx-tm.r .nm') === 'ALPHA', 'équipe de gauche trouvée d\'après les agents');
   ok(await until(async () => await cards('l') === 'Vic o,Wes,Xan,Yan,Zoe' && await cards('r') === 'Ana,Bob,Cid,Dan,Eve'), 'noms des joueurs et joueur observé : ' + await cards('l') + ' / ' + await cards('r'));
-  ok(await until(async () => await tx('.jx-tm.r [data-ro]') === 'Attack' && await tx('.jx-tm.l [data-ro]') === 'Defense'), 'attaque et défense'); ok(await tx('.jx-mid .rd') === 'Round 1' && /^0:[12]\d$/.test(await tx('.jx-mid .tm')), 'round et chrono ' + await tx('.jx-mid .tm'));
+  ok(await until(async () => await tx('.jx-tm.r [data-ro]') === 'Attack' && await tx('.jx-tm.l [data-ro]') === 'Defense'), 'attaque et défense'); ok(await tx('.jx-mid .rd') === 'Round 1, buy phase' && /^0:[12]\d$/.test(await tx('.jx-mid .tm')), 'round et chrono ' + await tx('.jx-mid .tm'));
   ok(await until(async () => /Les 10 joueurs/.test(await info())), 'la régie voit ce qui est lu : ' + await info());
 
   // éliminations, vie, ultime, spike porté puis posé, 1 contre 3
@@ -133,12 +133,28 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   G.p[8].spike = false; go({ spike: true }); ok(await until(async () => await tx('.jx-mid .rd') === 'Spike planted'), 'spike posé');
   G.p[3].dead = G.p[4].dead = G.p[9].dead = G.p[8].dead = true; const ev = () => P.evaluate(() => Auto.dernier); ok(await until(async () => { const e = await ev(); return e && e.kind === 'clutch' && e.name === 'Vic' && e.n === 3; }), '1 contre 3 annoncé');
 
+  // petits dégâts (chute), soin, puis jeu perdu quelques secondes (Alt+Tab)
+  const hp = async i => (await T()).slots[i].hp; G.p[0].hp = .88; ok(await until(async () => Math.abs(await hp(0) - .88) < .06), 'petits dégâts pris en compte : ' + await hp(0));
+  G.p[5].hp = .55; G.p[5].soin = true; ok(await until(async () => Math.abs(await hp(5) - .55) < .08 && (await T()).slots[5].soin), 'soin suivi (barre verte) : ' + await hp(5)); ok(await P.evaluate(() => !!document.querySelector('.jx-col.r .jx-p .hp.up')), 'barre verte à l\'écran');
+  G.p[5].hp = .8; ok(await until(async () => Math.abs(await hp(5) - .8) < .08), 'la vie remonte : ' + await hp(5)); G.p[5].soin = false; ok(await until(async () => !(await T()).slots[5].soin), 'soin fini');
+  const noms = await cards('l'), im = OBS.image; OBS.image = null; await wait(3500); ok(await shown() && await cards('l') === noms, 'jeu perdu dans OBS : l\'overlay garde la dernière image'); ok(/Jeu hors de l'écran/.test(await info()), 'la régie le dit : ' + await info());
+  OBS.image = im; ok(await until(async () => (await T()).la), 'le jeu revient : la lecture reprend'); go({ vide: true }); await wait(2500); ok(await shown() && !(await T()).la, 'menu ouvert : l\'overlay reste'); go({ vide: false }); ok(await until(async () => (await T()).la), 'menu fermé');
+
+  // argent, compétences, arme : bas de l'écran pour le joueur observé, tableau (Tab) pour les dix
+  { const v = await P.evaluate(() => {
+      const X = Suivi(), A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], R = () => ({ l: [2, 1], r: [3, 1], time: ['0:25', 1], planted: false, side: 0, atk: 'l', slots: A.map((a, i) => ({ agent: i === 6 ? '' : a, near: a, sim: .9, ok: true, alive: true, bar: 25, cross: 0, hp: 1, col: 'blanc', ult: false, on: i === 1, spike: false })) });
+      let t = 0; const n = (k, b, tab) => { while (k--) X.push(R(), t += 200, b, tab); }, bas = { hp: 97, cr: 2450, ab: [[1, 2], [0, 1], [1, 1]], ult: .5 }; n(10, bas); const a = JSON.parse(JSON.stringify(X.T.slots[1]));
+      n(3, bas, [5, 6, 7, 8, 9, 4, 3, 2, 1, 0].map((i, k) => ({ agent: A[i], cr: 1000 + i * 100, arme: 'vandal', sh: k % 3, ult: [i % 7, 7] }))); const T = X.T, o = { a, tab: T.tab, achat: T.achat, cr: T.slots.map(s => s.cr), ag: T.slots[6].agent, up: T.slots[9].pts };
+      n(5, bas); o.ferme = T.tab; return o; });
+    ok(Math.abs(v.a.hp - .97) < .001 && v.a.cr === 2450 && v.a.ab[0][0] === 1 && v.a.pts[0] === .5, 'joueur observé : vie exacte, argent, compétences, ultime');
+    ok(v.tab && v.achat && !v.ferme && v.cr.map((c, i) => i === 1 || c === 1000 + i * 100).every(Boolean) && v.ag === 'Viper' && v.up.join() === '2,7', 'tableau : chaque ligne va au bon joueur, l\'agent manquant est complété : ' + v.cr.join()); }
+
   // une image toute blanche ne change rien
   const avant = JSON.stringify((await T()).slots.map(s => s.alive)); go({ blanc: true }); await wait(700); ok(await shown() && JSON.stringify((await T()).slots.map(s => s.alive)) === avant && (await T()).score.l === 0, 'éblouissement : rien ne bouge'); go({ blanc: false });
 
   // B gagne le round : score, pistol, puis round suivant
   go({ spike: false, score: [1, 0], time: 7 }); ok(await until(async () => { const { m } = await map(); return m.b === 1 && m.a === 0 && m.pb === 1 && m.pa === 0 && m.atk === 'A'; }), 'score, pistol et premier attaquant dans la régie'); ok((await ev()).kind === 'round', 'round gagné annoncé');
-  await wait(1700); G.p.forEach(p => { delete p.dead; delete p.hp; delete p.ult; }); go({ time: 29 }); ok(await until(async () => await tx('.jx-mid .rd') === 'Round 2'), 'round suivant');
+  await wait(1700); G.p.forEach(p => { delete p.dead; delete p.hp; delete p.ult; }); go({ time: 29 }); ok(await until(async () => /^Round 2/.test(await tx('.jx-mid .rd'))), 'round suivant');
 
   // score pris en route, mi-temps, balle de map
   go({ score: [5, 6], time: 60 }); ok(await until(async () => (await map()).m.a === 6), 'saut de score accepté s\'il dure'); go({ score: [6, 6], atk: 'l', time: 29 });

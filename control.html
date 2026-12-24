@@ -11,7 +11,7 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=2735da5f"></script>
+<script src="core.js?v=6af93866"></script>
 <script src="presets.js?v=da756dd7"></script>
 <script src="obs.js?v=af4c631f"></script>
 <style>
@@ -637,6 +637,7 @@ function jeuInfo() {
     : p.st === 'fichier' ? 'À installer : Réglages, OBS'
     : p.st === 'absent' ? 'OBS ne répond pas : active le serveur WebSocket (Réglages, OBS)'
     : p.st === 'refuse' ? 'Mot de passe refusé par OBS : corrige-le dans Réglages, OBS, puis réinstalle'
+    : p.garde ? 'Jeu hors de l\'écran : l\'overlay garde la dernière image'
     : p.st === 'source' ? 'Pas de capture du jeu dans OBS'
     : p.st === 'arret' ? 'En pause pendant les écrans'
     : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie'

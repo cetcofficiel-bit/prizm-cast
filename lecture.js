@@ -1,5 +1,5 @@
 'use strict';
-/* PRIZM Cast : lit la barre du haut de Valorant (écran d'observateur) sur l'image de la source « Valorant » d'OBS.
+/* PRIZM Cast : lit l'écran d'observateur de Valorant sur l'image de la source « Valorant » d'OBS : la barre du haut, le joueur observé en bas, et le tableau (Tab) quand il est ouvert.
    Tourne à part (Worker) pour ne pas ralentir les animations. L'image vient d'OBS (serveur WebSocket) en 1280×720, sans l'overlay.
    Lecture.read(px) → { l:[score,sûreté], r:[…], time:[texte,sûreté], planted, atk:'l'|'r'|null, slots:[10 × { agent, ok, alive, hp, ult, on, spike }] } */
 const Lecture = (() => {
@@ -46,15 +46,17 @@ const Lecture = (() => {
     return s / n < 16 ? 0 : c / (Math.sqrt(s) * t.n);
   }
 
+  const grey = (px, h) => { const g = new Uint8Array(W * h); for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = Math.min(px[p], px[p + 1], px[p + 2]); return g; };
+
   /* ---------- portraits : comparés aux icônes des agents (retournées pour l'équipe de droite) ---------- */
   const A = 27; let AG = [];
-  function prep(name, px, flip) {   // px : icône réduite à 27×27, RVBA
+  function prep(px, n0, flip, rows) {   // px : icône réduite à n0×n0, RVBA ; rows : lignes visibles
     const c = [], v = [], m = [0, 0, 0]; let n = 0;
-    for (let y = 0; y < A; y++) for (let x = 0; x < A; x++) { const i = (y * A + (flip ? A - 1 - x : x)) * 4; if (px[i + 3] <= 200) continue; c.push(y * W + x); v.push(px[i], px[i + 1], px[i + 2]); n++; }
+    for (let y = 0; y < (rows || n0); y++) for (let x = 0; x < n0; x++) { const i = (y * n0 + (flip ? n0 - 1 - x : x)) * 4; if (px[i + 3] <= 200) continue; c.push(y * W + x); v.push(px[i], px[i + 1], px[i + 2]); n++; }
     const mean = v.reduce((a, b) => a + b, 0) / v.length; let s = 0; for (let i = 0; i < v.length; i++) { v[i] -= mean; s += v[i] * v[i]; }
     return { at: Int32Array.from(c), v: Float32Array.from(v), s };
   }
-  const agents = list => { AG = list.map(a => ({ name: a.name, l: prep(a.name, a.px, false), r: prep(a.name, a.px, true) })); };
+  const agents = list => { AG = list.map(a => ({ name: a.name, l: prep(a.px, A, false), r: prep(a.px, A, true), t: a.small ? prep(a.small, 21, false, 19) : null })); };
   function match(px, t, o) {   // [ressemblance, force] : la force tombe quand le portrait n'est plus qu'un fantôme
     let m = 0, s = 0, c = 0; const n = t.at.length * 3;
     for (let i = 0; i < t.at.length; i++) { const p = (o + t.at[i]) * 4; m += px[p] + px[p + 1] + px[p + 2]; } m /= n;
@@ -67,30 +69,122 @@ const Lecture = (() => {
     return b || { name: '', r: 0, f: 0 };
   }
 
+  /* ---------- barre de vie ----------
+     Blanche ; rouge quand il reste peu de vie ; verte pendant un soin. La partie vide laisse voir le décor à travers un voile blanc (65 %).
+     hp = null : décor trop clair pour voir où la barre s'arrête, on garde la dernière valeur sûre. */
+  function barre(px, x) {
+    const at = (y, i, c) => px[(y * W + x + i) * 4 + c], N = 27, V = [];
+    for (let i = -12; i <= 14; i++) V.push([0, 1, 2].map(c => (at(52, i, c) + at(53, i, c)) / 2));
+    const avg = (f, a, b) => { let s = 0; for (let i = a; i < b; i++) s += f(V[i]); return s / (b - a); };
+    let n = 0; for (let i = 0; i < 25; i++) { const m = Math.min(...V[i]), o = Math.max(...[47, 48, 57, 58].map(y => Math.min(at(y, i - 12, 0), at(y, i - 12, 1), at(y, i - 12, 2)))); if (m > 190 && m - o > 18) n++; }
+    // couleur : on cherche où la teinte de gauche s'arrête
+    const edge = (f, min) => {
+      const base = Math.min(avg(f, 15, 20), avg(f, 18, 24)), peak = Math.max(avg(f, 1, 3), avg(f, 2, 4), avg(f, 0, 2)); if (peak - base < min) return 0;
+      const half = base + (peak - base) * .5; let k = 1; while (k < 24 && f(V[k]) > half) k++; if (k >= 24) return 1;
+      const u = f(V[k - 1]), w = f(V[k]); return Math.max(.02, Math.min(1, (k - .5 + (u - half) / Math.max(1, u - w)) / 25));
+    };
+    const r = edge(v => v[0] - (v[1] + v[2]) / 2, 30); if (r && r < .72 && avg(v => v[0] - v[1], 1, 3) > 35) return { hp: r, col: 'rouge', n: Math.max(n, 20) };
+    const rr = v => v[0] - (v[1] + v[2]) / 2; if (n < 6 && Math.max(rr(V[0]), rr(V[1]), rr(V[2])) - avg(rr, 6, 20) > 18) return { hp: .06, col: 'rouge', n: 20 };
+    const green = v => v[1] - v[0], gl = avg(green, 1, 4), gb = [47, 58].reduce((s, y) => s + at(y, -8, 1) - at(y, -8, 0) + at(y, 0, 1) - at(y, 0, 0), 0) / 4;
+    if (gl > 70 && gl - gb > 55 && avg(v => v[1], 1, 4) > 170) { const e = edge(green, 35); return { hp: e || 1, col: 'vert', n: Math.max(n, 20) }; }
+    // blanche : la longueur qui explique le mieux l'image, colonne par colonne
+    const E = V.map((_, i) => [0, 1, 2].map(c => 166 + .35 * (at(58, i - 12, c) + at(59, i - 12, c)) / 2)), F = [252, 249, 243];
+    const err = (v, T) => Math.abs(v[0] - T[0]) + Math.abs(v[1] - T[1]) + Math.abs(v[2] - T[2]);
+    if (n < 6 || err([0, 1, 2].map(c => avg(v => v[c], 1, 6)), F) > 70) return { hp: null, col: 'blanc', n };
+    let s = 0, b = -1e9, k = 0; V.forEach((v, i) => { s += err(v, E[i]) - err(v, F); if (i > 2 && i < N && s > b) { b = s; k = i + 1; } });
+    const z = E.slice(Math.min(k, 21), Math.min(k, 21) + 5); if (z.reduce((a, e) => a + err(e, F), 0) / z.length < 45) return { hp: null, col: 'blanc', n };
+    const p = k < N ? err(V[k], E[k]) / Math.max(1, err(V[k], E[k]) + err(V[k], F)) : 0, hp = (k + p - 1.4) / 25;   // p : part de blanc dans la colonne de la limite ; calé sur la vie écrite en bas de l'écran
+    return { hp: hp > .945 ? 1 : hp, col: 'blanc', n };
+  }
+
   function slot(px, g, k) {
     const x = X[k], f = face(px, k), at = (y, i, c) => px[(y * W + x + i) * 4 + c];
-    // barre de vie : blanche, rouge quand il en reste peu ; ce qui manque est grisé
-    let bar = 0; const lum = [], red = [];
-    for (let i = -12; i <= 12; i++) {
-      let m = 0, r = 0; for (const y of [52, 53]) { m += g[y * W + x + i] / 2; r += (at(y, i, 0) - (at(y, i, 1) + at(y, i, 2)) / 2) / 2; }
-      const o = Math.max((g[48 * W + x + i] + g[47 * W + x + i]) / 2, (g[58 * W + x + i] + g[57 * W + x + i]) / 2);
-      lum.push(m); red.push(r); if (m > 190 && m - o > 18) bar++;
-    }
-    const avg = (l, a, b) => { let s = 0; for (let i = a; i < b; i++) s += l[i]; return s / (b - a); }, base = avg(red, 15, 23), peak = Math.max(...red.slice(1, 9));
-    let hp = 1, w = red.indexOf(peak);
-    if (peak - base > 22 && avg(lum, 15, 23) - Math.min(lum[2], lum[3]) > 35) { while (w < 25 && red[w] - base > (peak - base) * .45) w++; hp = w / 25; }
-    else { let bd = 0, bk = 25; for (let c = 3; c < 23; c++) { const d = avg(lum, 0, c) - avg(lum, c, 25); if (d > bd) { bd = d; bk = c; } } if (bd > 26 && lum[2] > 200) hp = bk / 25; }
+    const v = barre(px, x), bar = v.n;
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
     const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45;
     // fond jaune au-dessus du portrait : ultime prêt
     let ult = 0; for (let y = 14; y < 18; y++) for (let i = -12; i <= 12; i += 2) ult += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 52;
     let side = 0; for (let y = 14; y < 18; y++) for (const i of [-20, -19, -18, 18, 19, 20]) side += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 24;
-    return { agent: f.r > .7 ? f.name : '', sim: f.r, ok, alive: !dead && (ok || bar >= 20), bar, cross, hp, ultv: ult - side, ult: ult - side > 28, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
+    return { agent: f.r > .7 ? f.name : '', near: f.name, sim: f.r, ok, alive: !dead && (ok || bar >= 20), bar, cross, hp: v.hp, col: v.col, ultv: ult - side, ult: ult - side > 28, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
+  }
+
+
+  /* ---------- argent : « ¤ 4,300 », « 4 300 ¤ »… ----------
+     Un second petit réseau dit si un cadre contient un chiffre, le symbole ¤ ou rien ; les montants vont de 50 en 50, jusqu'à 9 000. */
+  const SIG = { s: 0.013608, w: '9gkA8wsC7woH6wYP7AEU7/4U8v8P8wEL8gIM8QAP8P0T9AUH8QYJ7wYM7gUN8wIM+v4J//0E/f8E9wEI8QAP7vwW6fgf4/Yn7fIhBPAMI+3wP+fbQeXaK+nsC/EE8/YX6fMj7fcc7PUf/O4XEOYKK9/2RtXlRNXnJ9/6Cu4I9fYV7/Eg+PkQ+v0JBfz/C/r8FfrxI/PqH/PuC/n8+wQB9QQI+PUSAvkGAgf3ARPr+R/o8y/e8y/e7y7j6int6SXx8Rf4AvsE/vQO+QIF8xL77hz17yrn8Snn7Cfu6yD16Rz78A4BBPMJ+vMT9QIK8wcG+P8KAAP9CAD4Cvr8Dfn7AgT6+QUCAvEN+fgP9wQF+AIG+/YP//sGBPsBCvMDFPD8DPz4/wAB/+8S+v8H+Qj//Qb++wID9Q/88xL7+Qr9CQH2CwPyAwH8/u8T+gIE9gv//hDy/xfq9yrf8i/f9CriAB3jCRHmCQTzAvEM+/MS8/8OAAH/Dfz4GP7pIwDdJf7dIfPsE+7/BPANBOcV/e0W8vcX+/cODu8CJOryNerhNuvgJ+XzDOMR9+ci/uIf//EQ9fcU9vcTBPMJFO3+Ie3yIe/wEu4A+u0Z7e4l+uoc/fwH+P8J8wEM8gIM8QIN8QMM8AQM6wQR5QMY6QIV+P4KuMl/' }, sw = new Int8Array(b64(SIG.w).buffer);
+  function sign(p) { const o = [0, 0, 0]; for (let k = 0; k < 3; k++) { let v = sw[IN * 3 + k]; for (let i = 0; i < IN; i++) v += p[i] * sw[i * 3 + k]; o[k] = v * SIG.s; } const m = Math.max(...o), e = o.map(v => Math.exp(v - m)), t = e[0] + e[1] + e[2]; return e.map(v => v / t); }
+  /* x0..x1 : où peut finir le dernier chiffre ; z : taille (1 en bas de l'écran, 0.75 dans le tableau) ; mid : centre du texte s'il est centré */
+  function money(g, y, x0, x1, z, mid) {
+    const memo = {}, at = x => { const k = Math.round(x * 2); return memo[k] || (memo[k] = (() => { const p = patch(g, k / 2, y, 8.2 * z, 11.6 * z); return { d: digit(p), s: sign(p) }; })()); };
+    let b = [0, 0], two = 0;
+    for (let x = x0; x <= x1; x += .5) {
+      const u = at(x); if (u.d[0] * u.s[0] < .3) continue;
+      const t = at(x - 7 * z), c = at(x - 14 * z), ten = Math.max(t.d[0], t.d[5]), T5 = t.d[5] > t.d[0] ? 50 : 0;
+      const test = (v, p, lead) => {
+        for (const side of [0, 1]) {
+          const sx = side ? x + 9.8 * z : lead - 9.4 * z; let q = p * Math.max(at(sx).s[1], at(sx - .5).s[1], at(sx + .5).s[1]); if (side) q *= 1 - at(lead - 7.5 * z).s[0];
+          if (mid !== undefined) q *= Math.max(0, 1 - Math.max(0, Math.abs((x + lead) / 2 + (side ? 4.9 : -4.7) * z - mid) - 1.5) * .5);
+          if (q > b[1]) { if (v !== b[0]) two = b[1]; b = [v, q]; } else if (v !== b[0] && q > two) two = q;
+        }
+      };
+      test(0, u.d[0] * u.s[0], x);
+      if (T5) test(50, u.d[0] * u.s[0] * t.d[5] * t.s[0], x - 7 * z);
+      const p2 = u.d[0] * u.s[0] * ten * t.s[0] * c.s[0]; if (p2 < .05) continue;
+      const h = best(c.d, 1, 9), h0 = best(c.d, 0, 9); test(h * 100 + T5, p2 * c.d[h], x - 14 * z);
+      for (const e of [9.5, 11]) { const m = at(x - (14 + e) * z), k = best(m.d, 1, 9); test(k * 1000 + h0 * 100 + T5, p2 * c.d[h0] * m.d[k] * m.s[0], x - (14 + e) * z); }
+    }
+    return b[1] > .43 && b[1] - two > .07 && b[0] <= 9000 ? b : [null, b[1]];
+  }
+
+  /* ---------- bas de l'écran : le joueur observé ----------
+     Lignes 640 à 720. → { hp, cr, ab: [C, Q, E] en [charges pleines, charges], ult: 0..1 } ; null = pas lu */
+  function low(px) {
+    const g = grey(px, H), one = x => { const p = digit(patch(g, x, 43.5, 19, 28.5)), k = best(p, 0, 9); return [k, p[k]]; }; let hp = null;
+    const c = [392.5, 407.5, 424.5].map(one), d = [401.5, 418.5].map(one), o = one(410), two = d[0][1] * d[1][1];
+    if (c[0][0] === 1 && !c[1][0] && !c[2][0] && c[0][1] * c[1][1] * c[2][1] > .5) hp = 100;
+    else if (d[0][0] && two > .85) hp = d[0][0] * 10 + d[1][0]; else if (o[0] && o[1] > .97 && two < .3) hp = o[0];
+    // compétences : une barre par charge, à la couleur de l'équipe ou jaune, blanche une fois utilisée
+    const lit = (x, y) => { let r = 0, v = 0, b = 0; for (const j of [0, 1]) { const p = ((y + j) * W + x) * 4; r += px[p] / 2; v += px[p + 1] / 2; b += px[p + 2] / 2; } return (v > 150 && v - r > 55) || (r > 150 && r - v > 70 && r - b > 50) || (r > 190 && v > 170 && v - b > 40); };
+    const lum = (x, y) => (g[y * W + x] + g[(y + 1) * W + x]) / 2, top = x => { const p = (56 * W + x) * 4; return Math.max(px[p], px[p + 1], px[p + 2]); };
+    const ab = [526, 601, 677].map(x => { let l = 0, r = 0; for (let i = 5; i <= 16; i++) { l += lit(x - i, 56); r += lit(x + i, 56); }
+      let gap = 0; for (const i of [-1, 0, 1, 2]) gap = Math.max(gap, Math.min(top(x - 5 + i), top(x + 6 + i)) - top(x + i)); const cut = gap > 45 || (l > 8) !== (r > 8); return cut ? [(l > 8) + (r > 8), 2] : [l + r > 16 ? 1 : 0, 1]; });
+    // points d'ultime : losanges allumés
+    const dot = x => { const p = (49 * W + x) * 4; return px[p + 1] - px[p]; }, base = (dot(772) + dot(774) + dot(776)) / 3, first = (dot(737) + dot(739)) / 2, sg = first > base ? 1 : -1;
+    let on = 0; if (Math.abs(first - base) > 16) { let x = 738; while (x < 773 && (dot(x) + dot(x + 1) - 2 * base) * sg > Math.abs(first - base) * .9) x++; on = x - 734; }
+    let full = 0; for (let i = -16; i <= 16; i++) full += lit(753 + i, 56);
+    const cr = money(g, 56.2, 1226, 1244, 1); return { hp, cr: cr[0], ab: hp === null ? null : ab, ult: hp === null ? null : full > 24 ? 1 : Math.min(.95, on / 38) };
+  }
+
+  /* ---------- tableau des scores (touche Tab) ----------
+     Lignes 204 à 504. En observateur, il montre l'argent, l'arme et le bouclier des dix joueurs. → null s'il n'est pas ouvert, sinon 10 × { agent, cr, arme, sh: 0 sans bouclier, 1 léger, 2 lourd, ult:[points, total] } */
+  const TY = [33.3, 55.8, 78.6, 101, 123.7, 186.3, 209, 231.7, 254.3, 277], TH = 300, TA = 21; let GUN = [];
+  const guns = list => { GUN = list.map(a => { let m = 0; const v = Float32Array.from(a.px); for (const z of v) m += z; m /= v.length; let s = 0; for (let i = 0; i < v.length; i++) { v[i] -= m; s += v[i] * v[i]; } return { name: a.name, v, n: Math.sqrt(s) }; }); };   // silhouettes : 90×24, centrées
+  function row(px, y) {   // agent de la ligne
+    let b = { name: '', r: 0 }, two = 0;
+    for (const a of AG) { let m = 0; const t = a.t; for (const ox of [382, 383]) for (const oy of [Math.round(y - 10.5), Math.round(y - 9.5)]) m = Math.max(m, match(px, t, oy * W + ox)[0]); if (m > b.r) { two = b.r; b = { name: a.name, r: m }; } else if (m > two) two = m; }
+    return b.r > .55 && b.r - two > .1 ? b.name : '';
+  }
+  function board(px) {
+    if (!row(px, TY[0]) && !row(px, TY[5]) && !row(px, TY[2])) return null;
+    const names = TY.map(y => row(px, y)); if (names.filter(Boolean).length < 7) return null;
+    const g = grey(px, TH);
+    return TY.map((y, k) => {
+      const cr = money(g, y, 834, 848, .75, 832), y0 = Math.round(y) - 12;
+      let gun = { name: '', r: 0 };
+      for (const a of GUN) for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+        let m = 0, s = 0, c = 0; for (let j = 3; j < 21; j++) for (let i = 0; i < 90; i++) m += g[(y0 + dy + j) * W + 696 + dx + i]; m /= 18 * 90;
+        for (let j = 3; j < 21; j++) for (let i = 0; i < 90; i++) { const v = g[(y0 + dy + j) * W + 696 + dx + i] - m; s += v * v; c += v * a.v[j * 90 + i]; }
+        const r = c / (Math.sqrt(s) * a.n + 1); if (r > gun.r) gun = { name: a.name, r };
+      }
+      const d = x => { const p = digit(patch(g, x, y, 6.4, 9)), i = best(p, 0, 9); return [i, p[i]]; }, a = d(573.9), b = d(591), u = a[1] > .8 && b[1] > .8 && b[0] >= 5 && a[0] <= b[0] ? [a[0], b[0]] : null;
+      let bg = 0, sh = 0; for (let j = 6; j < 19; j++) for (const x of [780, 782, 803, 805]) bg += g[(y0 + j) * W + x] / 52; for (let j = 6; j < 19; j++) for (let x = 786; x < 799; x++) sh += g[(y0 + j) * W + x] - bg > (255 - bg) * .45;
+      return { agent: names[k], cr: cr[0], arme: gun.r > .66 ? gun.name : '', sh: sh > 58 ? 2 : sh > 20 ? 1 : 0, ult: u };
+    });
   }
 
   function read(px) {
-    const g = new Uint8Array(W * H); for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = Math.min(px[p], px[p + 1], px[p + 2]);
+    const g = grey(px, H);
     // spike posé : triangle rouge à la place du chrono, sans rouge autour
     let ri = 0, ni = 0, ro = 0, no = 0;
     for (let y = 11; y < 56; y++) for (let x = 609; x < 674; x++) { const d = Math.abs(x - 641), h = 27 * (60 - y) / 52, inn = d < h - 3; if (!inn && !(d > h + 5 && y > 26)) continue;
@@ -103,24 +197,30 @@ const Lecture = (() => {
     slots.forEach((s, i) => { s.on = i === on[0] && on[1] > .55 && on[1] - on[2] > .08; s.spike = !planted && i === sp[0] && sp[1] > .6; });
     return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
-  return { read, agents, W, H, A };
+  return { read, low, board, agents, guns, W, H, A, TA, TH };
 })();
 
 /* ================= LIAISON AVEC OBS =================
-   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons } } ou { stop:true } ; envoyés : { st, d } ou { lu } */
+   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { st, d } ou { lu, bas, tab } */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
   const EVERY = 200;   // une lecture toutes les 200 ms
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
-  const cv = new OffscreenCanvas(Lecture.W, Lecture.H), g = cv.getContext('2d', { willReadFrequently: true });
+  const cv = new OffscreenCanvas(Lecture.W, 720), g = cv.getContext('2d', { willReadFrequently: true });
   const st = (s, d) => { if (last !== s + d) { last = s + d; postMessage({ st: s, d: d || '' }); } };
   const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
-  async function icons(list) {
-    const c = new OffscreenCanvas(Lecture.A, Lecture.A), z = c.getContext('2d', { willReadFrequently: true }), out = [];
+  async function icons(list, armes) {
+    const c = new OffscreenCanvas(90, 27), z = c.getContext('2d', { willReadFrequently: true }), out = [], gun = [];
+    const small = async (blob, w, h) => { const b = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); return b; };
+    const px = (b, x, y, w, h) => { z.clearRect(0, 0, 90, 27); z.drawImage(b, x, y); b.close(); return z.getImageData(0, 0, w, h).data; };
     await Promise.all(list.map(async a => { try {
-      const b = await createImageBitmap(await (await fetch(a.icon)).blob(), { resizeWidth: Lecture.A, resizeHeight: Lecture.A, resizeQuality: 'high' });
-      z.clearRect(0, 0, Lecture.A, Lecture.A); z.drawImage(b, 0, 0); out.push({ name: a.name, px: z.getImageData(0, 0, Lecture.A, Lecture.A).data }); b.close();
-    } catch (e) {} }));
-    Lecture.agents(out);
+      /* une image déjà affichée par la page est en cache sans autorisation de lecture : on la redemande */
+      const f = await (await fetch(a.icon).catch(() => fetch(a.icon, { cache: 'reload' }))).blob(), b = await small(f, Lecture.A, Lecture.A), t = await small(f, Lecture.TA, Lecture.TA);
+      out.push({ name: a.name, px: px(b, 0, 0, Lecture.A, Lecture.A), small: px(t, 0, 0, Lecture.TA, Lecture.TA) });
+    } catch (e) {} }).concat(armes.map(async n => { try {   // dans le tableau, une silhouette fait le tiers de l'image de assets/armes, centrée
+      const f = await (await fetch(new URL(`assets/armes/${n}.webp`, self.location.href))).blob(), o = await createImageBitmap(f), w = Math.round(o.width / 3), h = Math.round(o.height / 3); o.close();
+      gun.push({ name: n, px: px(await small(f, w, h), (90 - w) >> 1, (24 - h) >> 1, 90, 24).filter((_, i) => i % 4 === 3) });
+    } catch (e) {} })));
+    Lecture.agents(out); Lecture.guns(gun);
   }
   const ask = (type, data) => { try { ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: type + (++n), requestData: data || {} } })); } catch (e) {} };
   const shot = () => { if (!cfg || !ws || ws.readyState !== 1) return; busy = Date.now(); ask('GetSourceScreenshot', { sourceName: src, imageFormat: 'jpg', imageWidth: 1280, imageHeight: 720, imageCompressionQuality: 92 }); };
@@ -133,7 +233,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   }
   async function image(data) {
     const b = await createImageBitmap(await (await fetch(data)).blob()); g.drawImage(b, 0, 0); b.close();
-    postMessage({ lu: Lecture.read(g.getImageData(0, 0, Lecture.W, Lecture.H).data), t: performance.now() });
+    const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
+    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab: Lecture.board(px(204, Lecture.TH)), t: performance.now() });
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); last = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); if (cfg) retry = setTimeout(open, 3000); };
@@ -157,6 +258,6 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   }
   onmessage = e => {
     if (e.data.stop) { cfg = null; clearTimeout(timer); clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); ws = null; } last = ''; return; }
-    cfg = e.data.start; if (!ready) ready = icons(cfg.icons); open();
+    cfg = e.data.start; if (!ready) ready = icons(cfg.icons, cfg.armes || []); open();
   };
 })();

@@ -276,8 +276,9 @@ async function vapiFetch(key, url, map) {
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 async function vapiLoad() {
   const jobs = [];
-  if (!VAPI.agents) jobs.push(vapiFetch('prizm.vapi.agents', 'https://valorant-api.com/v1/agents?isPlayableCharacter=true', d => {
-    const o = {}; d.forEach(a => { o[normName(a.displayName)] = { name: a.displayName, portrait: a.fullPortrait || a.fullPortraitV2 || a.displayIcon, icon: a.displayIcon, colors: a.backgroundGradientColors || [] }; }); return o;
+  if (!VAPI.agents) jobs.push(vapiFetch('prizm.vapi.agents2', 'https://valorant-api.com/v1/agents?isPlayableCharacter=true', d => {
+    const o = {}; d.forEach(a => { o[normName(a.displayName)] = { name: a.displayName, portrait: a.fullPortrait || a.fullPortraitV2 || a.displayIcon, icon: a.displayIcon, colors: a.backgroundGradientColors || [],
+      /* C, Q, E, X */ ab: ['Grenade', 'Ability1', 'Ability2', 'Ultimate'].map(k => ((a.abilities || []).find(x => x.slot === k) || {}).displayIcon || '') }; }); return o;
   }).then(x => { VAPI.agents = x; }).catch(() => {}));
   if (!VAPI.maps) jobs.push(vapiFetch('prizm.vapi.maps', 'https://valorant-api.com/v1/maps', d => {
     const o = {}; d.forEach(m => { if (m.tacticalDescription) o[normName(m.displayName)] = { name: m.displayName, splash: m.splash, tall: m.listViewIconTall, wide: m.listViewIcon }; }); return o;
@@ -285,6 +286,8 @@ async function vapiLoad() {
   await Promise.all(jobs);
   return VAPI;
 }
+/* silhouettes blanches des armes, dans assets/armes/ (viennent de valorant-api) */
+const ARMES = 'ares bandit bucky bulldog classic frenzy ghost guardian judge marshal melee odin operator outlaw phantom sheriff shorty spectre stinger vandal warden'.split(' ');
 const agentInfo = n => (VAPI.agents && VAPI.agents[normName(n)]) || null;
 /* copies légères des maps dans assets/maps/ (outils/maps/maps.py) : 200 Ko au lieu de 2 à 7 Mo. Une map absente de la liste vient de valorant-api */
 const MAPS_LOCAL = new Set('abyss ascent bind breeze corrode fracture haven icebox lotus pearl split summit sunset'.split(' '));

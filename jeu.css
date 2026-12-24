@@ -49,24 +49,46 @@
 .jx-p canvas{top:-6px}
 .jx-col.l .jx-p canvas{left:0}.jx-col.r .jx-p canvas{right:0}
 .jx-p .pl.li,.jx-p .xx{visibility:hidden}
-.jx-p .tx{position:absolute;top:3px;width:120px}
-.jx-col.l .tx{left:110px}.jx-col.r .tx{right:110px;text-align:right}
+.jx-p .ag{width:64px;height:64px}
+.jx-col.l .jx-p .ag,.jx-col.l .jx-p .xx{left:6px}.jx-col.r .jx-p .ag,.jx-col.r .jx-p .xx{right:6px}
+.jx-p .ag{clip-path:inset(0 0 4px 0)}
+.jx-p .tx{position:absolute;top:3px;width:142px}
+.jx-col.l .tx{left:104px}.jx-col.r .tx{right:104px}
+.jx-p .r1{display:flex;justify-content:space-between;align-items:baseline;height:25px}
+.jx-p .r2{display:flex;justify-content:space-between;align-items:center;height:19px}
+.jx-col.r .r1,.jx-col.r .r2{flex-direction:row-reverse}
 .jx-p .pn{font:400 22px/1.12 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
+.jx-p .cr{font:700 18px/1 var(--label);white-space:nowrap}
 .jx-p .pa{font:600 14px/1 var(--label);color:rgba(255,255,255,.75);white-space:nowrap}
-/* ultime prêt, écrit à côté de l'agent */
-.jx-p .pa b{display:none;margin-left:8px;font-weight:700;color:#ffd23f}
-.jx-p.ult .pa b{display:inline}
-.jx-p.on .pa b{padding:0 5px;color:#ffd23f;background:var(--ink)}
-/* vie : barre claire, rouge quand il en reste peu */
-.jx-p .hp{position:absolute;top:46px;width:132px;height:6px;background:rgba(255,255,255,.22)}
-.jx-col.l .hp{left:110px}.jx-col.r .hp{right:110px}
+/* compétences : une icône et un trait par charge ; ultime en jaune, le trait se remplit */
+#jeu .ab{display:flex;gap:4px}
+#jeu .ab span{position:relative;display:block;width:16px;height:19px}
+#jeu .ab img{display:block;width:16px;height:16px;object-fit:contain}
+#jeu .ab .no img{opacity:.32}
+#jeu .ab u{position:absolute;left:0;right:0;bottom:0;height:2px;display:flex;gap:2px;text-decoration:none}
+#jeu .ab s{flex:1;background:rgba(255,255,255,.28);text-decoration:none}
+#jeu .ab s.o{background:#fff}
+#jeu .ab .x s{background:linear-gradient(90deg,#ffd23f calc(var(--u)*100%),rgba(255,255,255,.28) 0)}
+.jx-p.ult .ab span:last-child{background:#ffd23f}.jx-p.ult .ab span:last-child img{filter:brightness(0)}
+#jeu .gu{display:flex;align-items:center;gap:4px}
+#jeu .gu img{height:14px;width:auto;max-width:46px;object-fit:contain}
+#jeu .gu svg{width:12px;height:14px;flex:none}
+.jx-col.r .gu,.jx-eco .r .gu{flex-direction:row-reverse}
+.jx-p.on .ab img,.jx-p.on .gu img{filter:brightness(0)}
+.jx-p.on .ab s{background:rgba(11,12,17,.22)}.jx-p.on .ab s.o{background:var(--ink)}
+.jx-p.on .ab .x s{background:linear-gradient(90deg,var(--ink) calc(var(--u)*100%),rgba(11,12,17,.22) 0)}
+/* vie : barre claire, rouge quand il en reste peu, verte pendant un soin */
+.jx-p .hp{position:absolute;top:48px;width:142px;height:6px;background:rgba(255,255,255,.22)}
+.jx-col.l .hp{left:104px}.jx-col.r .hp{right:104px}
 .jx-p .hp i{position:absolute;inset:0;background:#fff}
 .jx-p .hp.low i{background:#ff3b48!important}
+.jx-p .hp.up i{background:#35d68a!important}
 .jx-col.l .hp i{transform-origin:0 50%}.jx-col.r .hp i{transform-origin:100% 50%}
-.jx-p .sk,.jx-p .ey{position:absolute;top:12px;visibility:hidden}
-.jx-p .sk{width:22px;height:21px;color:#ff3b48}.jx-p .ey{width:28px;height:20px}
-.jx-col.l .sk{left:230px}.jx-col.r .sk{right:230px}
-.jx-col.l .ey{left:252px}.jx-col.r .ey{right:252px}
+.jx-p .sk,.jx-p .ey{position:absolute;visibility:hidden}
+.jx-p .sk{top:33px;width:26px;height:24px;color:#ff3b48}.jx-p .ey{top:19px;width:28px;height:20px}
+.jx-p .sk path{stroke:var(--ink);stroke-width:7;paint-order:stroke}
+.jx-col.l .sk{left:60px}.jx-col.r .sk{right:60px}
+.jx-col.l .ey{left:255px}.jx-col.r .ey{right:255px}
 .jx-p svg{width:100%;height:100%}
 .jx-p.spk .sk,.jx-p.on .ey{visibility:inherit}
 /* joueur à l'image : papier blanc, un peu plus long, avec un œil */
@@ -79,3 +101,29 @@
 .jx-p.ko .pn{text-decoration:line-through;text-decoration-thickness:2px}
 .jx-p.ko .hp,.jx-p.ko .sk,.jx-p.ko .ey{visibility:hidden}
 .jx-p.ko .xx{visibility:inherit}
+
+/* ---------- panneau d'achat, par-dessus le tableau de Valorant ---------- */
+.jx-eco{position:absolute;left:542px;top:276px;width:836px;height:512px;visibility:hidden}
+.jx-eco>canvas{left:0;top:0}
+.jx-eco .ti{position:absolute;left:0;right:0;top:15px;text-align:center;font:400 34px/1.2 var(--big);text-transform:uppercase}
+.jx-eco .et{position:absolute;top:62px;width:380px}
+.jx-eco .l{left:18px}.jx-eco .r{right:18px}
+.jx-eco .eh{height:52px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.jx-eco .eh b{font:400 26px/1 var(--big);text-transform:uppercase;white-space:nowrap}
+.jx-eco .eh span{font:700 24px/1 var(--label)}
+.jx-eco .dk .eh b{color:var(--ink);text-shadow:none}
+.jx-eco .er{position:relative;height:74px;display:flex;align-items:center;gap:8px;padding:0 10px 0 2px}
+.jx-eco .r .er,.jx-eco .r .eh{flex-direction:row-reverse}.jx-eco .r .er{padding:0 2px 0 10px}
+.jx-eco .er+.er::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:rgba(255,255,255,.14)}
+.jx-eco .hh{position:relative;width:68px;height:68px;flex:none}
+.jx-eco .hh canvas{left:0;top:0;width:68px;height:68px}
+.jx-eco .mi{width:122px;flex:none}
+.jx-eco .r .mi{text-align:right}.jx-eco .r .ab{justify-content:flex-end}
+.jx-eco .en{font:400 21px/1.2 var(--big);text-transform:uppercase;white-space:nowrap}
+.jx-eco .ql{height:26px;margin-top:3px}
+#jeu .jx-eco .ab{gap:8px}#jeu .jx-eco .ab span{width:21px;height:25px}#jeu .jx-eco .ab img{width:21px;height:21px}
+.jx-eco .gu{flex:1;justify-content:flex-end}
+#jeu .jx-eco .gu img{height:22px;max-width:84px}#jeu .jx-eco .gu svg{width:16px;height:18px}
+.jx-eco .cr{width:66px;flex:none;text-align:right;font:700 25px/1 var(--label)}
+.jx-eco .r .cr{text-align:left}
+.jx-eco .ko{opacity:.45}
