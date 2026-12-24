@@ -29,6 +29,8 @@ const DEFAULT_STATE = {
   next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', date: '2026-12-21', time: '21:00', logoA: '', logoB: '' },  // date : AAAA-MM-JJ
   /* bandeau en jeu (affiché quand l'overlay est sur « Retour au jeu ») : pos = tl, tr, bl, br */
   bug: { on: false, pos: 'tl' },
+  /* overlay de jeu automatique : on, et swap si les deux équipes sont inversées */
+  jeu: { on: false, swap: false },
   /* scènes OBS changées par l'overlay (page autorisée en « Accès avancé » dans OBS) */
   obs: { on: false, game: 'Jeu', wait: 'Attente', show: 'Présentation', screens: 'Casters', results: 'Résultats' },
   /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
@@ -105,7 +107,7 @@ function prizmLoad() {
 function prizmMerge(s) {
   const d = structuredClone(DEFAULT_STATE);
   const out = Object.assign(d, s);
-  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre', 'bug', 'obs'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre', 'bug', 'jeu', 'obs'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
   // logos : uniquement de vraies images (data:image/…), jamais de texte qui finirait dans la page
   Object.keys(LOGO_SLOTS).forEach(k => setLogo(out, k, safeLogo(getLogo(out, k))));
   ['A', 'B'].forEach(k => { const t = teamOf(out, k); t.color = safeHex(t.color, DEFAULT_STATE['team' + k].color); });
@@ -114,6 +116,7 @@ function prizmMerge(s) {
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
   out.brand.sound = !!out.brand.sound;
   out.bug = { on: !!out.bug.on, pos: ['tl', 'tr', 'bl', 'br'].includes(out.bug.pos) ? out.bug.pos : 'tl' };
+  out.jeu = { on: !!out.jeu.on, swap: !!out.jeu.swap };
   // anciennes sauvegardes : deux scènes seulement. Déjà en service dans OBS : on n'en ajoute pas tant que le nouveau fichier n'est pas téléchargé (old)
   const obs = out.obs, two = !!s.obs && !('wait' in s.obs), old = two ? !!obs.on : !!obs.old;
   out.obs = { on: !!obs.on };
@@ -161,6 +164,22 @@ function seriesScore(S) {
 }
 function mapWinner(S) { const m = curMap(S); return num(m.a) >= num(m.b) ? 'A' : 'B'; }
 function seriesWinner(S) { const r = seriesScore(S); return r.a >= r.b ? 'A' : 'B'; }
+/* score lu par l'overlay de jeu (p : voir status() dans auto.js), reporté dans la map en cours. Renvoie 'ok' s'il a changé quelque chose,
+   'finie' si la map en cours a déjà un score final et qu'aucune map n'attend. Une map finie laisse la place à la suivante quand le compteur repart de zéro */
+function jeuScore(S, p) {
+  const a = num(p.score.A), b = num(p.score.B), f = num(S.series.format) || 3, n = num(S.map.num) || 1; let m = S.maps[n - 1], out = '';
+  if (mapDone(m) && (num(m.a) !== a || num(m.b) !== b) && a + b < num(m.a) + num(m.b)) {
+    const nx = S.maps[n]; if (a + b > 12 || n >= f || seriesScore(S).done || num(nx.a) + num(nx.b)) return 'finie';
+    S.map.num = n + 1; m = nx; out = 'ok';
+  }
+  const put = (k, v) => { if (String(m[k]) !== String(v)) { m[k] = v; out = 'ok'; } };
+  put('a', a); put('b', b);
+  if (a + b === 12) { put('h1a', a); put('h1b', b); }
+  if (p.atk === 'A' || p.atk === 'B') put('atk', p.atk);
+  const [x, y] = p.pist || [];
+  if (x && (a + b < 13 || y)) { put('pa', (x === 'A') + (y === 'A')); put('pb', (x === 'B') + (y === 'B')); }
+  return out;
+}
 /* veto de map (format Valorant) : 7 étapes ; t = équipe (A/B, selon qui commence) ou D pour la decider */
 function vetoSteps(S) {
   const f = num(S.series.format) || 3, o = S.veto.first === 'B' ? ['B', 'A'] : ['A', 'B'];
@@ -356,7 +375,7 @@ function PrizmLink(role, room, h) {
   const client = window.supabase.createClient(LINK_URL, LINK_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   ch = client.channel('prizmpost:' + room, { config: { broadcast: { self: false }, presence: { key: role + ':' + me } } });
   const on = (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload && payload.from !== me) fn(payload); });
-  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p));
+  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p)); on('jeu', p => h.onJeu && h.onJeu(p));
   /* test de la liaison : chaque page répond toute seule à un ping */
   const pongs = {};
   on('ping', p => { if (p && p.id) send('pong', { id: p.id, to: p.from }); });

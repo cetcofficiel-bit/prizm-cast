@@ -34,7 +34,7 @@ header a.pg[aria-current]{color:var(--t1)}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
 label.f>span,.lbl{font-size:14px;color:var(--t2)}
-input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;min-width:0;height:44px;padding:0 12px;background:var(--p);border:1px solid var(--line);border-radius:8px;font-size:16px}
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],select{width:100%;min-width:0;height:44px;padding:0 12px;background:var(--p);border:1px solid var(--line);border-radius:8px;font-size:16px}
 input:focus-visible,select:focus-visible{outline-offset:-1px}
 input[type=number]{font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}

@@ -36,7 +36,11 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
 | `obs.js` | Fabrique le fichier à importer dans OBS |
+| `jeu.js`, `jeu.css` | Overlay de jeu : l'affichage |
+| `lecture.js` | Overlay de jeu : lit la barre de Valorant sur l'image d'OBS |
+| `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
+| `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
 
 ## Les affiches
 
@@ -139,7 +143,7 @@ Le fichier contient une scène par moment, avec le même overlay partout :
 
 | Scène | Contenu | Écrans de l'overlay |
 | --- | --- | --- |
-| Jeu | Valorant + overlay | Retour au jeu (avec le bandeau s'il est affiché) |
+| Jeu | Valorant + overlay | Retour au jeu (avec l'overlay de jeu ou le bandeau s'ils sont affichés) |
 | Attente | Overlay | Attente, Pause |
 | Présentation | Overlay | Veto, Présentation, Compositions |
 | Casters | Les deux webcams à leur place + overlay | Casters |
@@ -147,7 +151,32 @@ Le fichier contient une scène par moment, avec le même overlay partout :
 
 Change les noms dans la régie **avant** de télécharger le fichier. Une case vide : pas de scène pour ce moment, OBS reste sur celle du jeu. Le même nom deux fois : une seule scène pour les deux. Tu peux ajouter ce que tu veux dans chaque scène (musique d'attente, logo de sponsor…), au-dessus de l'overlay : ses écrans ont un fond plein.
 
-Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
+Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle (et le mot de passe WebSocket d'OBS, si tu l'as rempli).
+
+### Overlay de jeu automatique
+
+Pendant la partie, l'overlay lit lui-même la barre du haut de Valorant sur l'image d'OBS, cinq fois par seconde. Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
+
+1. Dans OBS : **Outils → Paramètres du serveur WebSocket**, coche « Activer le serveur WebSocket » (OBS 28 ou plus récent).
+2. « Afficher les informations de connexion », copie le mot de passe et colle-le dans la régie, « Réglages → OBS ».
+3. Télécharge le fichier OBS et importe-le. Si PRIZM Cast est déjà dans OBS : « Copier l'adresse de l'overlay », et colle-la dans la source « Overlay PRIZM ».
+
+« Overlay de jeu » s'allume tout seul dans la régie (sous les écrans). La ligne en dessous dit ce qui est lu, ou ce qui bloque.
+
+| Lu à l'image | Déduit |
+| --- | --- |
+| Score, chrono, spike posé, porteur du spike | Numéro du round, round gagné, balle de map ou de match |
+| Agents, vie, éliminés, ultimes prêts, joueur observé | Nom des joueurs (d'après les agents des compos), 1 contre plusieurs |
+| Barre rouge (attaque) ou verte (défense) | Côté de chaque équipe, même après la mi-temps |
+
+La régie se remplit aussi : score de la map, mi-temps, pistols, première équipe en attaque, et passage à la map suivante quand une nouvelle partie commence. Tout reste modifiable à la main. Elle doit être ouverte quelque part (téléphone ou PC) pour enregistrer le score.
+
+À savoir :
+
+- Mets les **agents** dans les compositions avant la map : c'est comme ça que l'overlay retrouve les noms et place les équipes. Sans eux, il affiche le nom des agents. Équipes dans le mauvais sens : « Inverser les équipes ».
+- Valorant en 16:9 (1920×1080 conseillé), avec l'affichage d'observateur d'origine visible. Ne mets rien par-dessus la barre du haut dans le jeu ; dans OBS, tu peux.
+- Les crédits, les armes et les kills des dix joueurs ne sont pas à l'écran en permanence dans Valorant : l'overlay ne peut pas les lire.
+- Le mot de passe d'OBS reste sur ton PC : dans ce navigateur, dans le fichier OBS et dans l'adresse de la source. Il n'est jamais envoyé dans la salle. Ne partage pas le fichier ni cette adresse.
 
 ### À la main
 
@@ -207,6 +236,7 @@ npm install --no-save playwright && npx playwright install chromium
 node tests/run.js
 node tests/affiches.js
 node tests/obs.js
+node tests/jeu.js
 ```
 
 Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map et le bandeau en jeu. GitHub les lance à chaque push (onglet Actions).

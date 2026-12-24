@@ -2085,8 +2085,10 @@ function bugHTML() {
   return `<div class="bg-t a"><div class="lg">${logo(S.teamA)}</div>${tg(S.teamA)}</div><div class="bg-sc num">${ss.a}<i>–</i>${ss.b}</div><div class="bg-t b">${tg(S.teamB)}<div class="lg">${logo(S.teamB)}</div></div>`
     + `<div class="bg-m">${bestOf(ss.format)}${cm.name ? ` · ${esc(cm.name)}` : ''}</div>`;
 }
+/* auto.js est chargé après ce script : un message peut arriver avant lui */
+const auto = () => typeof Auto === 'undefined' ? null : Auto;
 function updateBug(delay) {
-  const want = !!S.bug.on && S.screen === 'none', el = BUG.el, html = bugHTML(), key = S.bug.pos + '|' + html;
+  const want = !!S.bug.on && S.screen === 'none' && !(auto() && auto().shown), el = BUG.el, html = bugHTML(), key = S.bug.pos + '|' + html;
   if (want) {
     if (BUG.on && BUG.key === key) return;
     if (BUG.on) { el.className = S.bug.pos; el.innerHTML = html; BUG.key = key; return; }
@@ -2206,6 +2208,7 @@ function apply(ns, force, again) {
   else if (S.replay !== prev.replay || force) ENGINE.show(S.screen, { fresh: true });
   else ENGINE.refresh();
   updateBug(toGame ? 1 : 0);
+  if (auto()) auto().sync();
 }
 let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state') apply(e.data.state); }; } catch (e) {}
 addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try { apply(JSON.parse(e.newValue)); } catch (_) {} } });
@@ -2265,13 +2268,13 @@ if (!PREVIEW) {
     onState: remoteState,
     onLogo: p => { const d = p && p.id && safeLogo(p.data); if (!d) return; logoCache[p.id] = d; if (lastPack && Object.values(lastPack.logos || {}).includes(p.id)) applyPack(lastPack, true); },
     // une régie arrive : l'overlay lui renvoie le match en cours et ses logos (il a le dernier état, la régie n'a peut-être rien)
-    onHello: p => { if (!p || p.role !== 'control' || !(S.ts > 1)) return; clearTimeout(helloT); helloT = setTimeout(() => { sentLogo.clear(); sendPack(LNK, S, sentLogo, true); sendObs(); }, 120); },
+    onHello: p => { if (!p || p.role !== 'control' || !(S.ts > 1)) return; clearTimeout(helloT); helloT = setTimeout(() => { sentLogo.clear(); sendPack(LNK, S, sentLogo, true); sendObs(); if (auto()) auto().report(true); }, 120); },
     onPeers: r => {
       stEl.textContent = r.control ? 'Régie connectée' : 'En attente du téléphone';
       if (r.control) { try { localStorage.setItem(pairKey(), '1'); } catch (e) {} if (pairEl.classList.contains('on')) gsap.to(pairEl, { opacity: 0, duration: .4, onComplete: () => { setPair(false); gsap.set(pairEl, { opacity: 1 }); } }); }
     },
     onStatus: st => { stEl.textContent = st === 'off' ? 'Liaison indisponible (pas d’internet ?)' : st === 'err' ? 'Connexion perdue, nouvel essai…' : st === 'wait' ? 'Connexion…' : stEl.textContent; },
-    onReady: () => { LNK.send('hello', {}); sendObs(); }
+    onReady: () => { LNK.send('hello', {}); sendObs(); if (auto()) auto().report(true); }
   });
 }
 /* noms des scènes OBS et niveau d'accès, pour la régie */
@@ -2300,7 +2303,7 @@ addEventListener('resize', fitStage);
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
   fitStage();
-  if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js est chargé après ce script
+  if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js et auto.js sont chargés après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
   preload();
   try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"', '400 60px Anton'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
@@ -2323,10 +2326,12 @@ addEventListener('resize', fitStage);
   if (qp.get('screen')) S.screen = qp.get('screen');
   ENGINE.show(S.screen);
   updateBug(.3);
+  Auto.sync();
   window.ready = true;
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
 <script src="jeu.js"></script>
+<script src="auto.js"></script>
 </body>
 </html>

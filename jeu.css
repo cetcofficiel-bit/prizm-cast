@@ -53,6 +53,10 @@
 .jx-col.l .tx{left:110px}.jx-col.r .tx{right:110px;text-align:right}
 .jx-p .pn{font:400 22px/1.12 var(--big);text-transform:uppercase;white-space:nowrap;letter-spacing:.01em}
 .jx-p .pa{font:600 14px/1 var(--label);color:rgba(255,255,255,.75);white-space:nowrap}
+/* ultime prêt, écrit à côté de l'agent */
+.jx-p .pa b{display:none;margin-left:8px;font-weight:700;color:#ffd23f}
+.jx-p.ult .pa b{display:inline}
+.jx-p.on .pa b{padding:0 5px;color:#ffd23f;background:var(--ink)}
 /* vie : barre claire, rouge quand il en reste peu */
 .jx-p .hp{position:absolute;top:46px;width:132px;height:6px;background:rgba(255,255,255,.22)}
 .jx-col.l .hp{left:110px}.jx-col.r .hp{right:110px}

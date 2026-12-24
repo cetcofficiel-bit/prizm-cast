@@ -19,3 +19,4 @@ jobs:
           node tests/run.js
           node tests/affiches.js
           node tests/obs.js
+          node tests/jeu.js

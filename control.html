@@ -279,6 +279,8 @@ details.set>div{padding:4px 0 16px}
         <button class="sbtn" data-s="series">Vainqueur série<kbd>7</kbd></button>
         <button class="sbtn" data-s="next">Match suivant<kbd>8</kbd></button>
       </div>
+      <div class="line">Overlay de jeu<div class="seg" id="jeuSeg"><button data-jeu="0">Masqué</button><button data-jeu="1">Affiché</button></div></div>
+      <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
       <div class="line">Bandeau en jeu<div class="seg" id="bugSeg"><button data-bug="0">Masqué</button><button data-bug="1">Affiché</button></div></div>
       <div class="seg" id="bugPos"><button data-bugpos="tl">Haut gauche</button><button data-bugpos="tr">Haut droite</button><button data-bugpos="bl">Bas gauche</button><button data-bugpos="br">Bas droite</button></div>
     </section>
@@ -396,12 +398,21 @@ details.set>div{padding:4px 0 16px}
         <p class="sub" style="margin-top:0">Une scène OBS par moment</p>
         <div class="obs-l" id="obsNames"></div>
         <p class="hint">Case vide : OBS reste sur la scène du jeu</p>
-        <button class="btn pri" id="obsFile" style="width:100%;margin-top:14px">Télécharger le fichier OBS</button>
+        <p class="sub">Overlay de jeu automatique</p>
+        <ol class="steps" style="margin-top:0">
+          <li>Dans OBS : Outils, Paramètres du serveur WebSocket, coche « Activer le serveur WebSocket »</li>
+          <li>« Afficher les informations de connexion », copie le mot de passe et colle-le ici</li>
+        </ol>
+        <label class="f" style="margin-top:8px"><span>Mot de passe du serveur</span><input type="password" id="obsKey" maxlength="120" autocomplete="off"></label>
+        <p class="sub">Installer</p>
+        <button class="btn pri" id="obsFile" style="width:100%">Télécharger le fichier OBS</button>
         <ol class="steps">
           <li>Dans OBS : Collection de scènes, Importer, choisis ce fichier</li>
           <li>Dans le même menu, sélectionne « PRIZM Cast »</li>
           <li>Dans la scène des casters, double-clique sur chaque webcam pour choisir ta caméra</li>
         </ol>
+        <button class="btn wide" id="obsUrl">Copier l'adresse de l'overlay</button>
+        <p class="hint">Déjà installé : colle-la dans la source « Overlay PRIZM »</p>
         <p class="sub">Changer de scène tout seul</p>
         <div class="seg" id="obsSeg"><button data-obs="0">Non</button><button data-obs="1">Oui</button></div>
         <p class="hint" id="obsInfo"></p>
@@ -518,6 +529,7 @@ function connect() {
     },
     onHello: p => { if (!syncing) pushRemote(true); },
     onObs: p => { if (p && Array.isArray(p.scenes)) { OBSL = { scenes: p.scenes.slice(0, 60).map(String), level: num(p.level) }; $('#obsScenes').innerHTML = OBSL.scenes.map(n => `<option value="${esc(n)}">`).join(''); obsInfo(); } },
+    onJeu,
     onError: t => { $('#linkHelp').textContent = t; },
     onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay absent'; },
     onStatus: st => {
@@ -604,6 +616,30 @@ function obsInfo() {
       : miss.length ? 'Absent d\u2019OBS : ' + miss.map(n => `« ${n} »`).join(', ') : 'Toutes les scènes sont dans OBS';
   }
   $('#obsInfo').textContent = t;
+}
+
+/* ---------- overlay de jeu : ce que l'overlay lit dans OBS ---------- */
+let JEU = null, JEUFIN = false; // dernier message de l'overlay ; map en cours déjà finie
+function onJeu(p) {
+  if (!p || typeof p.st !== 'string') return;
+  // plusieurs overlays dans la salle : celui qui lit le jeu l'emporte
+  if (JEU && JEU.from !== p.from && JEU.st === 'ok' && p.st !== 'ok' && Date.now() - JEU.at < 60000) return;
+  JEU = Object.assign({}, p, { at: Date.now() }); JEUFIN = false;
+  if (S.jeu.on && !syncing && p.st === 'ok' && p.vu && p.score) { const r = jeuScore(S, p); JEUFIN = r === 'finie'; if (r === 'ok') { commit(); render(); return; } }
+  jeuInfo();
+}
+function jeuInfo() {
+  $('#jeuBox').hidden = !S.jeu.on; if (!S.jeu.on) return;
+  const p = JEU, n = num(p && p.agents), miss = 10 - num(p && p.noms);
+  $('#jeuInfo').textContent = !p ? 'En attente de l\u2019overlay dans OBS'
+    : p.st === 'fichier' ? 'À installer : Réglages, OBS'
+    : p.st === 'absent' ? 'OBS ne répond pas : active le serveur WebSocket (Réglages, OBS)'
+    : p.st === 'refuse' ? 'Mot de passe refusé par OBS : corrige-le dans Réglages, OBS, puis réinstalle'
+    : p.st === 'source' ? 'Pas de capture du jeu dans OBS'
+    : p.st === 'arret' ? 'En pause pendant les écrans'
+    : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie'
+    : JEUFIN ? 'La map en cours a déjà un score final : passe à la suivante'
+    : `Lu : ${tagOf('A')} ${num(p.score.A)}, ${tagOf('B')} ${num(p.score.B)}. ` + (n < 10 ? `${n} agents reconnus sur 10` : miss <= 0 ? 'Les 10 joueurs sont reconnus' : `${miss} ${miss > 1 ? 'agents absents' : 'agent absent'} des compos`);
 }
 
 /* ---------- rendu ---------- */
@@ -738,6 +774,8 @@ function renderLive() {
   $$('#bugSeg button').forEach(b => b.classList.toggle('on', b.dataset.bug === (S.bug.on ? '1' : '0')));
   $$('#bugPos button').forEach(b => b.classList.toggle('on', b.dataset.bugpos === S.bug.pos));
   $('#bugPos').hidden = !S.bug.on;
+  $$('#jeuSeg button').forEach(b => b.classList.toggle('on', b.dataset.jeu === (S.jeu.on ? '1' : '0')));
+  $('#jeuSwap').classList.toggle('on', S.jeu.swap); jeuInfo();
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
   $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? '1' : '0')));
   $$('#obsSeg button').forEach(b => b.classList.toggle('on', b.dataset.obs === (S.obs.on ? '1' : '0')));
@@ -804,6 +842,8 @@ document.addEventListener('click', e => {
   if (t.dataset.m) { switchMap(+t.dataset.m); return; }
   if (t.dataset.scope) { S.brand.scope = t.dataset.scope; commit(); return; }
   if (t.dataset.bug) { S.bug.on = t.dataset.bug === '1'; commit(); return; }
+  if (t.dataset.jeu) { S.jeu.on = t.dataset.jeu === '1'; commit(); return; }
+  if (t.id === 'jeuSwap') { S.jeu.swap = !S.jeu.swap; commit(); return; }
   if (t.dataset.bugpos) { S.bug.pos = t.dataset.bugpos; commit(); return; }
   if (t.dataset.lang) { S.brand.lang = t.dataset.lang; commit(); return; }
   if (t.dataset.snd) { S.brand.sound = t.dataset.snd === '1'; commit(); return; }
@@ -880,16 +920,27 @@ $('#copyLink').addEventListener('click', async () => {
   const u = new URL('overlay.html', location.href); u.search = '?room=' + ROOM;
   try { await navigator.clipboard.writeText(u.href); toast('Lien copié'); } catch (e) { prompt('Lien de l\u2019overlay', u.href); }
 });
+/* mot de passe du serveur WebSocket d'OBS : gardé sur cet appareil et mis dans l'adresse de la source, après le # (jamais envoyé sur internet) */
+const OBSKEY = 'prizm.obskey.v1';
+try { $('#obsKey').value = localStorage.getItem(OBSKEY) || ''; } catch (e) {}
+$('#obsKey').addEventListener('input', () => { try { localStorage.setItem(OBSKEY, $('#obsKey').value.trim()); } catch (e) {} });
+function overlayUrl() {
+  const u = new URL('overlay.html', location.href), k = $('#obsKey').value.trim(); u.search = '?room=' + ROOM; u.hash = k || S.jeu.on ? 'obs=' + encodeURIComponent(k) : '';
+  return u.href;
+}
+$('#obsUrl').addEventListener('click', async () => {
+  if ($('#obsKey').value.trim() && !S.jeu.on) { S.jeu.on = true; commit(); }
+  try { await navigator.clipboard.writeText(overlayUrl()); toast('Adresse copiée'); } catch (e) { prompt('Adresse de l\u2019overlay', overlayUrl()); }
+});
 /* fichier à importer dans OBS : l'overlay y est déjà lié à cette salle, et la régie connaît les noms des scènes */
 $('#obsFile').addEventListener('click', () => {
   const o = { on: true };
   OBS_SCENES.forEach(d => { o[d.k] = S.obs[d.k].trim() || (S.obs.old || d.k === 'game' ? d.name : ''); });
   if (S.obs.old && o.screens === 'Écrans') o.screens = 'Casters'; // ancien nom proposé
   if (o.screens === o.game) o.screens += ' 2'; // les webcams jamais dans la scène du jeu
-  S.obs = o;
+  S.obs = o; if ($('#obsKey').value.trim()) S.jeu.on = true;
   commit(); fillBound();
-  const u = new URL('overlay.html', location.href); u.hash = ''; u.search = '?room=' + ROOM;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obsCollection({ url: u.href, scenes: S.obs }), null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obsCollection({ url: overlayUrl(), scenes: S.obs }), null, 2)], { type: 'application/json' }));
   a.download = 'PRIZM Cast OBS.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('Fichier OBS téléchargé');
 });
 $('#roomGo').addEventListener('click', () => {

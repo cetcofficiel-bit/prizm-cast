@@ -1,7 +1,7 @@
 'use strict';
 /* PRIZM Cast : overlay de jeu. HUD.set(d) reçoit l'état lu sur l'image du jeu et n'anime que ce qui change.
    d = { left:'A', atk:'A'|'B'|null (équipe en attaque), round, time:'1:12', spike, score:{A,B},
-         players:{A:[{agent,name,hp:0..1,dead,spike,on}],B:[…]}, event:{kind,team,name,n} } */
+         players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, event:{kind,team,name,n} } */
 const HUD = (() => {
   const SPIKE = '<svg viewBox="0 0 58 54" fill="currentColor"><path fill-rule="evenodd" d="M0 0H58L29 54ZM29 10L17 17V30L29 38L41 30V17Z"/><path d="M29 17L35 21V27L29 31L23 27V21Z"/></svg>';
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
@@ -135,7 +135,7 @@ const HUD = (() => {
     const slot = put(box, mk(104, 64), 'ag');
     agentCut(p.agent).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(seed), r), 'xx');
-    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="pn">${esc(p.name || p.agent)}</div><div class="pa">${p.name ? esc(p.agent) : ''}</div></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="pn">${esc(p.name || p.agent)}</div><div class="pa">${p.name ? esc(p.agent) : ''}<b>Ult</b></div></div><div class="sk">${SPIKE}</div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
     fit(box.querySelector('.pn'), 116, 22, 15);
   }
 
@@ -165,7 +165,10 @@ const HUD = (() => {
     if (still) evTl.progress(1); else evTl.to(c, { y: 90, x: 30, rotation: 9, opacity: 0, duration: .28, ease: OUT, onComplete: () => c.remove() }, '+=4');   // l'info reste 4 s
   }
 
+  /* noms, couleurs ou logos changés : tout est redessiné au prochain set */
+  const stale = () => { cur = null; };
   function set(d, still) {
+    if (!cur) still = true;
     if (!cur || cur.left !== d.left) { build(d.left); cur = null; evKey = ''; }
     const z = still ? 0 : 1, was = cur; cur = JSON.parse(JSON.stringify(d));
     for (const k of ['A', 'B']) {
@@ -178,7 +181,7 @@ const HUD = (() => {
       d.players[k].forEach((p, i) => {
         const box = q(`[data-p="${k}${i}"]`), o = was && was.players[k][i];
         if (!o || o.agent !== p.agent || o.name !== p.name) card(box, p);
-        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', !!p.spike && !p.dead); box.querySelector('.hp').classList.toggle('low', p.hp <= .3);
+        const on = !!p.on && !p.dead; box.classList.toggle('on', on); box.classList.toggle('spk', !!p.spike && !p.dead); box.classList.toggle('ult', !!p.ult && !p.dead); box.querySelector('.hp').classList.toggle('low', p.hp <= .3);
         if (!o || o.hp !== p.hp) gsap.to(box.querySelector('.hp i'), { scaleX: p.dead ? 0 : p.hp, duration: .35 * z, ease: IN });
         if (!o || !!o.dead !== !!p.dead) {
           box.classList.toggle('ko', !!p.dead);
@@ -198,7 +201,7 @@ const HUD = (() => {
     event(d.event, still);
   }
   function show(on, still) {
-    if (!el) return;
+    if (!el) return; gsap.killTweensOf(el);
     if (!on) return gsap.to(el, { autoAlpha: 0, duration: still ? 0 : .25 });
     gsap.set(el, { autoAlpha: 1 }); if (still) return;
     const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0).from(q('.jx-car'), { y: -170, duration: .6, ease: IN }, .06)
@@ -208,16 +211,16 @@ const HUD = (() => {
   }
   /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|match|round */
   function demo(cas) {
-    const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false }));
+    const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false, ult: false }));
     const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, score: { A: 6, B: 5 }, players: { A, B }, event: null };
     const ko = (t, ...i) => i.forEach(n => { t[n].dead = true; t[n].hp = 0; });
     if (cas === 'achat') { d.time = '0:06'; B[0].spike = B[4].on = true; }
-    if (cas === 'duel') { d.time = '0:41'; ko(A, 3); ko(B, 1); A[0].on = true; A[0].hp = .62; A[4].hp = .35; B[2].hp = .8; B[0].spike = true; }
+    if (cas === 'duel') { d.time = '0:41'; A[0].ult = A[2].ult = B[3].ult = true; ko(A, 3); ko(B, 1); A[0].on = true; A[0].hp = .62; A[4].hp = .35; B[2].hp = .8; B[0].spike = true; }
     if (cas === 'spike') { d.spike = true; ko(A, 1, 3); ko(B, 1, 4); B[0].on = true; B[0].hp = .45; A[2].hp = .7; d.event = { kind: 'spike' }; }
     if (cas === 'clutch') { d.spike = true; ko(A, 1, 2, 3, 4); ko(B, 1, 4); A[0].on = true; A[0].hp = .81; d.event = { kind: 'clutch', team: 'A', name: A[0].name, n: 3 }; }
     if (cas === 'match') { d.time = '0:28'; d.round = 20; d.score = { A: 12, B: 7 }; A[2].on = true; d.event = { kind: 'match', team: 'A' }; }
     if (cas === 'round') { d.time = '0:07'; d.score = { A: 7, B: 5 }; ko(B, 0, 1, 2, 3, 4); ko(A, 4); A[0].on = true; A[1].hp = .3; d.event = { kind: 'round', team: 'A' }; }
     return d;
   }
-  return { set, show, demo, ready: load };
+  return { set, show, stale, demo, ready: load };
 })();
