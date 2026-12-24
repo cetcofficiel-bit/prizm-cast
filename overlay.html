@@ -1236,7 +1236,7 @@ const fondRun = (o, E) => {
   out.getTweensOf($$(o, '.chr, .bx-win, .bx-in, .bx-e1, .bx-e2')).forEach(t => t.kill());
   tl.add(out, 0).to($(o, '.chr-tr'), { autoAlpha: 0, duration: .2, ease: OUT }, 0);
   const holes = (bg, a, b, d) => { const h = { p: a }; bg.style.clipPath = camHoles(a);
-    TX.extra.push(gsap.to(h, { p: b, duration: d, ease: 'power3.inOut', onUpdate: () => { bg.style.clipPath = camHoles(h.p); }, onComplete: () => { bg.style.clipPath = b ? camHoles() : ''; if (!b) obsCams(false); } })); };
+    TX.extra.push(gsap.to(h, { p: b, duration: d, ease: 'power3.inOut', onUpdate: () => { bg.style.clipPath = camHoles(h.p); }, onComplete: () => { bg.style.clipPath = b ? camHoles() : ''; if (!b) obsGo(to); } })); };
   tl.call(() => {
     n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
     if (to === 'casters') holes($(n, '.bgx'), 0, 1, .8);
@@ -2067,12 +2067,13 @@ function obsScene(name) {
   if (!S.obs.on || !name || PREVIEW || !window.obsstudio || typeof obsstudio.setCurrentScene !== 'function') return false;
   try { obsstudio.setCurrentScene(name); return true; } catch (e) { return false; }
 }
-/* webcams visibles seulement sur l'écran Casters : scène des webcams pour lui, scène du jeu pour tout le reste.
+/* une scène par moment (OBS_SCENES dans core.js) ; les webcams ne sont que dans celle des casters.
    Rien n'est envoyé si OBS y est déjà : une scène choisie à la main dans OBS reste en place */
-let camsOn = null;
-function obsCams(on, force) {
-  if (on === camsOn && !force) return;
-  if (obsScene(on ? S.obs.screens : S.obs.game)) camsOn = on;
+let obsNow = null;
+function obsGo(screen, force) {
+  const n = obsSceneOf(S, screen);
+  if (n === obsNow && !force) return;
+  if (obsScene(n)) obsNow = n;
 }
 
 /* ================= BANDEAU EN JEU =================
@@ -2122,11 +2123,11 @@ const ENGINE = {
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
     if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.limit) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children], wasNone = this.cur === 'none';
-    // l'écran entre sur une image découverte : webcams masquées, puis montrées si besoin une fois l'image couverte (bgIn : .8 s)
+    // l'écran entre sur une image découverte : scène du jeu, puis celle de l'écran une fois l'image couverte (bgIn : .8 s)
     clearTimeout(this.obsT);
     if (name !== 'none' && (wasNone || opts.fresh)) {
-      if (camsOn) obsCams(false);
-      this.obsT = setTimeout(() => obsCams(name === 'casters'), 850);
+      if (obsNow) obsGo('none');
+      this.obsT = setTimeout(() => obsGo(name), 850);
     }
     if (name !== this.cur || opts.fresh) sfx('whoosh', name === 'none' ? .6 : 1);
     // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
@@ -2137,8 +2138,8 @@ const ENGINE = {
     if (tr) {
       const o = old[0];
       this.custom = true;
-      // vers Casters : l'ancien fond couvre encore, les trous s'ouvrent après. Depuis Casters : fondRun masque une fois les trous refermés
-      if (name === 'casters') obsCams(true);
+      // l'ancien fond couvre encore : on change tout de suite. Depuis Casters, fondRun le fait une fois les trous des webcams refermés
+      if (o.dataset.s !== 'casters') obsGo(name);
       this.stgTl = tr.run(o, {
         mount: () => this.mount(name),
         start: (n, x) => { const t = SCREENS[name].in(n, Object.assign({ cut: true, still: !!tr.still }, x)); this.tl = t; t.eventCallback('onComplete', () => this.startLoop(n)); return t; },
@@ -2149,7 +2150,7 @@ const ENGINE = {
     }
     if (name === 'none') {
       // la scène du jeu (sans les webcams) tout de suite, pendant que l'écran couvre encore l'image
-      obsCams(false, true);
+      obsGo('none', true);
       if (!old.length) return;
       const o = old.pop(); old.forEach(drop);
       this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => drop(o));
@@ -2164,7 +2165,7 @@ const ENGINE = {
     let next = null, nextTl = null;
     this.stgNext = name;
     this.stgTl = STG.build(
-      () => { obsCams(this.stgNext === 'casters'); old.forEach(drop); next = this.mount(this.stgNext); nextTl = SCREENS[this.stgNext].in(next, { cut: true }).pause(); this.tl = nextTl; nextTl.eventCallback('onComplete', () => this.startLoop(next)); },
+      () => { obsGo(this.stgNext); old.forEach(drop); next = this.mount(this.stgNext); nextTl = SCREENS[this.stgNext].in(next, { cut: true }).pause(); this.tl = nextTl; nextTl.eventCallback('onComplete', () => this.startLoop(next)); },
       () => { if (nextTl) nextTl.play(); }
     );
     return this.stgTl;
@@ -2280,6 +2281,8 @@ function sendObs() {
     lv(level => { if (typeof obsstudio.getScenes === 'function' && level >= 2) obsstudio.getScenes(sc => LNK.send('obs', { scenes: sc || [], level })); else LNK.send('obs', { scenes: [], level }); });
   } catch (e) {}
 }
+
+addEventListener('obsSceneListChanged', () => sendObs());
 
 /* ---------- mise à l'échelle : 1:1 dans OBS, réduit dans un navigateur plus petit ---------- */
 function fitStage() {

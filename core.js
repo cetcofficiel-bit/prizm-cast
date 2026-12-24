@@ -30,7 +30,7 @@ const DEFAULT_STATE = {
   /* bandeau en jeu (affiché quand l'overlay est sur « Retour au jeu ») : pos = tl, tr, bl, br */
   bug: { on: false, pos: 'tl' },
   /* scènes OBS changées par l'overlay (page autorisée en « Accès avancé » dans OBS) */
-  obs: { on: false, game: '', screens: '' },
+  obs: { on: false, game: 'Jeu', wait: 'Attente', show: 'Présentation', screens: 'Casters', results: 'Résultats' },
   /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
   pre: { at: 0, pause: 'We will be right back', bg: '' },
   /* veto : une map par étape, dans l'ordre de vetoSteps() ; first = l'équipe qui commence */
@@ -79,6 +79,17 @@ function setAccent(el, hex) {
   el.style.setProperty('--on-acc', lum > .6 ? '#07080b' : '#ffffff');
 }
 
+/* scènes OBS : une par moment. clé de S.obs, nom proposé, écrans concernés */
+const OBS_SCENES = [
+  { k: 'game', name: 'Jeu', of: ['none'] },
+  { k: 'wait', name: 'Attente', of: ['soon', 'pause'] },
+  { k: 'show', name: 'Présentation', of: ['veto', 'intro', 'rosters'] },
+  { k: 'screens', name: 'Casters', of: ['casters'] },
+  { k: 'results', name: 'Résultats', of: ['winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'] }
+];
+/* scène OBS d'un écran ; case vide : la scène du jeu */
+function obsSceneOf(s, screen) { const d = OBS_SCENES.find(x => x.of.includes(screen)); return (d && s.obs[d.k].trim()) || s.obs.game.trim(); }
+
 function prizmLoad() {
   try { const s = JSON.parse(localStorage.getItem(PRIZM_KEY)); if (s && s.teamA) return prizmMerge(s); } catch (e) {}
   return structuredClone(DEFAULT_STATE);
@@ -95,7 +106,11 @@ function prizmMerge(s) {
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
   out.brand.sound = !!out.brand.sound;
   out.bug = { on: !!out.bug.on, pos: ['tl', 'tr', 'bl', 'br'].includes(out.bug.pos) ? out.bug.pos : 'tl' };
-  out.obs = { on: !!out.obs.on, game: String(out.obs.game || '').slice(0, 80), screens: String(out.obs.screens || '').slice(0, 80) };
+  // anciennes sauvegardes : deux scènes seulement. Déjà en service dans OBS : on n'en ajoute pas tant que le nouveau fichier n'est pas téléchargé (old)
+  const obs = out.obs, two = !!s.obs && !('wait' in s.obs), old = two ? !!obs.on : !!obs.old;
+  out.obs = { on: !!obs.on };
+  OBS_SCENES.forEach(d => { const v = String(obs[d.k] || '').slice(0, 80); out.obs[d.k] = two ? (d.k in s.obs ? v || (obs.on ? '' : d.name) : obs.on ? '' : d.name) : v; });
+  if (old) out.obs.old = true;
   // anciennes sauvegardes : une seule map (map.name/a/b) et un score de série saisi à la main
   let maps = Array.isArray(s.maps) ? s.maps : null;
   if (!maps) { maps = []; if (s.map && 'name' in s.map) maps[(num(s.map.num) || 1) - 1] = M(s.map.name, s.map.a, s.map.b, ''); }

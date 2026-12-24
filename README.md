@@ -135,7 +135,19 @@ Dans la régie, « Réglages → OBS » (ou « Installer dans OBS » sur l'accue
 2. Dans le même menu, sélectionne **PRIZM Cast**.
 3. Double-clique sur « Webcam caster 1 » et « Webcam caster 2 » pour choisir les caméras.
 
-Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la scène « Écrans » (les deux webcams à leur place et le même overlay ; elle sert à l'écran Casters), le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
+Le fichier contient une scène par moment, avec le même overlay partout :
+
+| Scène | Contenu | Écrans de l'overlay |
+| --- | --- | --- |
+| Jeu | Valorant + overlay | Retour au jeu (avec le bandeau s'il est affiché) |
+| Attente | Overlay | Attente, Pause |
+| Présentation | Overlay | Veto, Présentation, Compositions |
+| Casters | Les deux webcams à leur place + overlay | Casters |
+| Résultats | Overlay | Vainqueurs, stats, scoreboard, MVP, série, match suivant |
+
+Change les noms dans la régie **avant** de télécharger le fichier. Une case vide : pas de scène pour ce moment, OBS reste sur celle du jeu. Le même nom deux fois : une seule scène pour les deux. Tu peux ajouter ce que tu veux dans chaque scène (musique d'attente, logo de sponsor…), au-dessus de l'overlay : ses écrans ont un fond plein.
+
+Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
 
 ### À la main
 
@@ -147,15 +159,15 @@ Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la sc�
 
 L'overlay garde le dernier état du match et le renvoie à chaque régie qui se connecte. Une régie neuve (autre téléphone, navigation privée, ou Safari qui a vidé ses données après 7 jours sans visite) récupère donc le match au lieu de l'écraser avec les données d'exemple.
 
-### Webcams visibles seulement sur l'écran Casters
+### Changer de scène tout seul
 
-Pendant le jeu, l'overlay est transparent : des webcams placées dessous se verraient par-dessus la partie. L'overlay peut changer de scène lui-même :
+Tu pilotes tout depuis la régie : quand tu affiches un écran, OBS passe sur la scène de ce moment. Le changement se fait quand l'image est couverte. Les webcams ne sont donc visibles que sur l'écran Casters. Le fichier OBS règle tout cela pour toi. Pour le faire à la main :
 
-1. Fais deux scènes : « Jeu » (capture du jeu + overlay) et « Écrans » (webcams + overlay). Ajoute **la même** source navigateur dans les deux (« Ajouter une source existante »), et décoche « Arrêter la source quand elle n'est pas visible ».
+1. Fais une scène par moment. Ajoute **la même** source navigateur dans toutes (« Ajouter une source existante »), et décoche « Arrêter la source quand elle n'est pas visible ».
 2. Dans les propriétés de la source navigateur : « Permissions de la page » sur **Accès avancé**.
-3. Dans la régie, « Réglages → OBS », « Webcams seulement sur Casters » : « Oui », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
+3. Dans la régie, « Réglages → OBS » : le nom des scènes (la liste se remplit quand l'overlay tourne dans OBS), puis « Changer de scène tout seul » : « Oui ». La régie signale les scènes absentes d'OBS.
 
-Le fichier OBS fait tout cela pour toi. OBS ne passe sur la scène des webcams que pour l'écran Casters. Pour tous les autres écrans et pendant le jeu, il reste sur la scène du jeu. Le changement se fait quand l'image est couverte. Utilise la transition « Coupe » dans OBS.
+Utilise la transition « Coupe » dans OBS.
 
 ### Si la liaison ne marche plus
 

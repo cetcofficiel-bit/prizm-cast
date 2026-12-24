@@ -141,6 +141,13 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     ok(/Trop de connexions/.test(await test()), 'vérification : erreur de limite listée');
   }
 
+  // 8. scènes OBS vues par l'overlay : la régie dit lesquelles manquent
+  {
+    const see = (scenes, level) => C.evaluate(([scenes, level]) => { S.obs.on = true; window.__fakeRecv({ kind: 'msg', event: 'obs', payload: { scenes, level } }); return document.querySelector('#obsInfo').textContent; }, [scenes, level]);
+    ok(/^Absent d.OBS : « Présentation », « Résultats »$/.test(await see(['Jeu', 'Attente', 'Casters'], 4)), 'la régie signale les scènes absentes d\'OBS');
+    ok(/^Toutes/.test(await see(['Jeu', 'Attente', 'Présentation', 'Casters', 'Résultats'], 4)) && /Accès avancé/.test(await see([], 1)), 'scènes complètes, puis accès manquant');
+  }
+
   pages.forEach(p => ok(!p.errs.length, 'pas d\'erreur JS dans ' + p.url().split('/').pop() + (p.errs.length ? ' : ' + p.errs.join(' | ') : '')));
   await b.close();
   console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon');
