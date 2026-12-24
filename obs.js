@@ -2,12 +2,12 @@
    Une scène par moment (OBS_SCENES dans core.js), toutes avec le même overlay : Valorant est dans celle du jeu, les webcams dans celle
    des casters. Identifiants de Windows ; à l'import, OBS les remplace par ceux de macOS ou de Linux. */
 'use strict';
-function obsCollection({ url, scenes }) {
+function obsCollection({ url, scenes, cams = CAMS_DE[2] }) {   // cams : place de chaque webcam, selon le nombre de casters (CAMS_DE dans core.js)
   // deux moments avec le même nom partagent la même scène ; un moment sans nom n'en a pas
   const list = []; OBS_SCENES.forEach(d => { const name = (scenes[d.k] || '').trim(); if (!name) return; const e = list.find(x => x.name === name); if (e) e.ks.push(d.k); else list.push({ name, ks: [d.k] }); });
   // OBS n'accepte pas deux fois le même nom : une source qui s'appelle comme une scène est renommée
   const free = n => { while (list.some(x => x.name === n)) n += ' (source)'; return n; };
-  const OV = free('Overlay PRIZM'), JEU = free('Valorant'), CAM = ['Webcam caster 1', 'Webcam caster 2'].map(free), game = list[0].name;
+  const OV = free('Overlay PRIZM'), JEU = free('Valorant'), CAM = cams.map((_, i) => free('Webcam caster ' + (i + 1))), game = list[0].name;
   const src = (name, id, settings, more) => Object.assign({ name, id, versioned_id: id, settings, enabled: true, muted: false, volume: 1, mixers: 255 }, more);
   // fit : 0 taille réelle, 2 entier dans le cadre, 3 remplit le cadre (ce qui dépasse est coupé)
   const item = (name, i, x, y, w, h, fit, locked) => ({
@@ -33,7 +33,7 @@ function obsCollection({ url, scenes }) {
       ...CAM.map(n => src(n, 'dshow_input', {})),
       ...list.map(x => scene(x.name, [
         ...(x.ks.includes('game') ? [[JEU, 0, 0, 1920, 1080, 2, true]] : []),
-        ...(x.ks.includes('screens') ? [[CAM[0], 120, 332, 800, 450, 3, true], [CAM[1], 1000, 332, 800, 450, 3, true]] : []),
+        ...(x.ks.includes('screens') ? CAM.map((n, i) => [n, ...cams[i], 3, true]) : []),
         [OV, 0, 0, 1920, 1080, 0, true]
       ]))
     ]

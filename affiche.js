@@ -55,8 +55,8 @@ function afPaint(hex, kind, carte) {
 /* image de l'agent, un peu plus contrastée (en noir et blanc pour une défaite) ; on garde les trois dernières */
 async function afAgent(name, gray) {
   const k = normName(name) + (gray ? '-g' : ''); if (AF.agents[k]) return AF.agents[k];
-  const a = agentInfo(name); if (!a) return null;
-  const im = await afImg(a.portrait, true), c = afCv(im.width, im.height), g = afCtx(c);
+  const u = portraitOf(name); if (!u) return null;
+  const im = await afImg(u, true).catch(e => { const o = origine(u); if (o) return afImg(o, true); throw e; }), c = afCv(im.width, im.height), g = afCtx(c);
   g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let i = 0; i < p.length; i += 4) if (p[i + 3]) {
     if (gray) p[i] = p[i + 1] = p[i + 2] = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11;

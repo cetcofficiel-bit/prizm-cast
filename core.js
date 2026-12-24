@@ -14,35 +14,35 @@ function P(name, agent, k, d, a, acs, fb, pl, df) { return { name, agent, k, d, 
 /* une map : score, pick (A, B, D pour decider), et en option la mi-temps (h1a, h1b), l'équipe en attaque en 1re mi-temps (atk) et les pistols gagnés (pa, pb) ; '' = pas saisi */
 function M(name, a, b, pick, h1a, h1b, atk, pa, pb) { return { name, a, b, pick, h1a: h1a ?? '', h1b: h1b ?? '', atk: atk || '', pa: pa ?? '', pb: pb ?? '' }; }
 
+const vide = () => Array.from({ length: 5 }, () => P('', '', 0, 0, 0, 0, 0, 0, 0));
 const DEFAULT_STATE = {
   ts: 0,
-  screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next
+  screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next | arbre
   replay: 0,
   /* bg : fond des écrans sans map · lang : langue des écrans (en, fr) · sound : son des transitions · scope : stats du MVP et des meilleurs joueurs (map, series) */
-  brand: { event: 'PRIZM CUP', stage: 'SEMI-FINALS', tagline: '', accent: '#3a6cff', style: 'papier', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
-  teamA: { name: 'NOVA ESPORTS', tag: 'NOVA', logo: '', color: '#3fa2ff' },
-  teamB: { name: 'KAIROS GAMING', tag: 'KRS', logo: '', color: '#ff4655' },
+  brand: { event: '', stage: '', tagline: '', accent: '#3a6cff', style: 'papier', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
+  teamA: { name: '', tag: '', logo: '', color: '#3fa2ff' },
+  teamB: { name: '', tag: '', logo: '', color: '#ff4655' },
   series: { format: 3 },
   /* feuille de la série : une ligne par map (pick : A, B, D pour decider, ou vide). map.num = la map en cours */
-  maps: [M('Summit', 13, 9, 'A', 7, 5, 'A', 1, 1), M('Lotus', 11, 13, 'B', 5, 7, 'B', 0, 2), M('Bind', 13, 7, 'D', 8, 4, 'A', 2, 0), M('', 0, 0, ''), M('', 0, 0, '')],
-  map: { num: 3 },
-  next: { a: 'VANTA', b: 'ORBIT GG', stage: 'Grand final', date: '2026-12-21', time: '21:00', logoA: '', logoB: '' },  // date : AAAA-MM-JJ
-  /* bandeau en jeu (affiché quand l'overlay est sur « Retour au jeu ») : pos = tl, tr, bl, br */
-  bug: { on: false, pos: 'tl' },
+  maps: Array.from({ length: 5 }, () => M('', 0, 0, '')),
+  map: { num: 1 },
+  next: { a: '', b: '', stage: '', date: '', time: '', logoA: '', logoB: '' },  // date : AAAA-MM-JJ
   /* overlay de jeu automatique : on, et swap si les deux équipes sont inversées */
   jeu: { on: false, swap: false },
+  /* sponsors : quatre logos au plus (l0 à l3), montrés tour à tour en jeu (on) et tous ensemble sur Attente et Pause */
+  sponsor: { on: true, l0: '', l1: '', l2: '', l3: '' },
+  /* arbre du tournoi, élimination directe : 4 ou 8 équipes (n0 à n7 de haut en bas, logos l0 à l7) et les scores de chaque match, tour après tour */
+  arbre: Object.assign({ size: 8, s: Array.from({ length: 7 }, () => ['', '']) }, ...Array.from({ length: 8 }, (_, i) => ({ ['n' + i]: '', ['l' + i]: '' }))),
   /* scènes OBS changées par l'overlay (page autorisée en « Accès avancé » dans OBS) */
   obs: { on: false, game: 'Jeu', wait: 'Attente', show: 'Présentation', screens: 'Casters', results: 'Résultats' },
   /* avant-match : heure de début (horodatage, 0 = pas de compte à rebours), message de pause, image de fond */
   pre: { at: 0, pause: 'We will be right back', bg: '' },
   /* veto : une map par étape, dans l'ordre de vetoSteps() ; first = l'équipe qui commence */
-  veto: { first: 'A', maps: ['Abyss', 'Corrode', 'Summit', 'Lotus', 'Sunset', 'Haven', 'Bind'] },
-  casters: [{ name: 'Kaelis', handle: '@kaelis' }, { name: 'Draven', handle: '@dravencast' }],
+  veto: { first: 'A', maps: ['', '', '', '', '', '', ''] },
+  casters: [{ name: '', handle: '' }, { name: '', handle: '' }],   // un, deux ou trois
   mvp: 'auto',             // auto | A0..A4 | B0..B4
-  players: {
-    A: [P('Vexo','Chamber',27,14,4,339,6,1,0), P('Lumen','Sage',17,15,9,206,2,3,1), P('Kaze','Omen',13,17,8,173,1,2,0), P('Ishi','Neon',12,12,5,154,3,0,1), P('Rook','Cypher',13,12,6,150,1,4,0)],
-    B: [P('Drift','Jett',16,15,3,225,7,0,1), P('Holt','Cypher',19,15,4,220,2,1,2), P('Mara','Fade',16,17,7,202,1,0,0), P('Sable','Yoru',10,18,2,143,2,2,0), P('Quill','Omen',9,17,6,120,0,1,0)]
-  }
+  players: { A: vide(), B: vide() }
 };
 
 /* ---------- logo PRIZM (vectorisé depuis le logo officiel, une forme par lettre) ---------- */
@@ -95,7 +95,7 @@ const OBS_SCENES = [
   { k: 'wait', name: 'Attente', of: ['soon', 'pause'] },
   { k: 'show', name: 'Présentation', of: ['veto', 'intro', 'rosters'] },
   { k: 'screens', name: 'Casters', of: ['casters'] },
-  { k: 'results', name: 'Résultats', of: ['winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'] }
+  { k: 'results', name: 'Résultats', of: ['winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next', 'arbre'] }
 ];
 /* scène OBS d'un écran ; case vide : la scène du jeu */
 function obsSceneOf(s, screen) { const d = OBS_SCENES.find(x => x.of.includes(screen)); return (d && s.obs[d.k].trim()) || s.obs.game.trim(); }
@@ -106,8 +106,8 @@ function prizmLoad() {
 }
 function prizmMerge(s) {
   const d = structuredClone(DEFAULT_STATE);
-  const out = Object.assign(d, s);
-  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre', 'bug', 'jeu', 'obs'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
+  const out = Object.assign(d, s); delete out.bug;   // bug : ancien bandeau en jeu
+  ['brand', 'teamA', 'teamB', 'series', 'map', 'next', 'pre', 'jeu', 'sponsor', 'arbre', 'obs'].forEach(k => { out[k] = Object.assign(structuredClone(DEFAULT_STATE[k]), s[k] || {}); });
   // logos : uniquement de vraies images (data:image/…), jamais de texte qui finirait dans la page
   Object.keys(LOGO_SLOTS).forEach(k => setLogo(out, k, safeLogo(getLogo(out, k))));
   ['A', 'B'].forEach(k => { const t = teamOf(out, k); t.color = safeHex(t.color, DEFAULT_STATE['team' + k].color); });
@@ -116,8 +116,10 @@ function prizmMerge(s) {
   out.brand.lang = out.brand.lang === 'fr' ? 'fr' : 'en';
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
   out.brand.sound = !!out.brand.sound;
-  out.bug = { on: !!out.bug.on, pos: ['tl', 'tr', 'bl', 'br'].includes(out.bug.pos) ? out.bug.pos : 'tl' };
   out.jeu = { on: !!out.jeu.on, swap: !!out.jeu.swap };
+  out.sponsor.on = !!out.sponsor.on;
+  const ar = out.arbre; ar.size = num(ar.size) === 4 ? 4 : 8; for (let i = 0; i < 8; i++) ar['n' + i] = String(ar['n' + i] || '').slice(0, 40);
+  ar.s = Array.from({ length: 7 }, (_, i) => [0, 1].map(j => { const v = Array.isArray(ar.s) && ar.s[i] ? ar.s[i][j] : ''; return v === '' || v == null ? '' : Math.min(99, Math.max(0, num(v))); }));
   // anciennes sauvegardes : deux scènes seulement. Déjà en service dans OBS : on n'en ajoute pas tant que le nouveau fichier n'est pas téléchargé (old)
   const obs = out.obs, two = !!s.obs && !('wait' in s.obs), old = two ? !!obs.on : !!obs.old;
   out.obs = { on: !!obs.on };
@@ -126,18 +128,17 @@ function prizmMerge(s) {
   // anciennes sauvegardes : une seule map (map.name/a/b) et un score de série saisi à la main
   let maps = Array.isArray(s.maps) ? s.maps : null;
   if (!maps) { maps = []; if (s.map && 'name' in s.map) maps[(num(s.map.num) || 1) - 1] = M(s.map.name, s.map.a, s.map.b, ''); }
-  out.maps = Array.from({ length: 5 }, (_, i) => Object.assign(M('', 0, 0, ''), maps[i] || (Array.isArray(s.maps) ? {} : (DEFAULT_STATE.maps[i] && !s.map ? DEFAULT_STATE.maps[i] : {}))));
+  out.maps = Array.from({ length: 5 }, (_, i) => Object.assign(M('', 0, 0, ''), maps[i] || {}));
   out.map = { num: Math.min(5, Math.max(1, num(out.map.num) || 1)) };
   const v = s.veto || {};
-  out.veto = { first: v.first === 'B' ? 'B' : 'A', maps: Array.from({ length: 7 }, (_, i) => String((Array.isArray(v.maps) ? v.maps[i] : DEFAULT_STATE.veto.maps[i]) || '')) };
-  out.casters = [0, 1].map(i => Object.assign({ name: '', handle: '' }, (Array.isArray(s.casters) ? s.casters[i] : DEFAULT_STATE.casters[i]) || {}));
+  out.veto = { first: v.first === 'B' ? 'B' : 'A', maps: Array.from({ length: 7 }, (_, i) => String((Array.isArray(v.maps) && v.maps[i]) || '')) };
+  const cs = Array.isArray(s.casters) ? s.casters.slice(0, 3) : []; out.casters = (cs.length ? cs : DEFAULT_STATE.casters).map(c => ({ name: '', handle: '', ...c }));
   out.series = { format: [1, 3, 5].includes(num(out.series.format)) ? num(out.series.format) : 3 };
   out.players = { A: fixRoster(s.players && s.players.A, 'A'), B: fixRoster(s.players && s.players.B, 'B') };
   return out;
 }
 function fixRoster(r, k) {
-  const base = DEFAULT_STATE.players[k];
-  return base.map((p, i) => Object.assign({}, p, (r && r[i]) || {}));
+  return DEFAULT_STATE.players[k].map((p, i) => Object.assign({}, p, (r && r[i]) || {}));
 }
 /* renvoie false si le navigateur a refusé d'enregistrer (mémoire pleine, navigation privée…) */
 function prizmSave(S) { try { localStorage.setItem(PRIZM_KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
@@ -146,6 +147,7 @@ function stamp(S) { S.ts = Math.max(Date.now(), num(S.ts) + 1); return S.ts; }
 
 /* ---------- logos : équipes du match et du match suivant ---------- */
 const LOGO_SLOTS = { A: ['teamA', 'logo'], B: ['teamB', 'logo'], NA: ['next', 'logoA'], NB: ['next', 'logoB'] };
+for (let i = 0; i < 8; i++) { LOGO_SLOTS['T' + i] = ['arbre', 'l' + i]; if (i < 4) LOGO_SLOTS['S' + i] = ['sponsor', 'l' + i]; }
 const getLogo = (S, k) => { const [o, f] = LOGO_SLOTS[k]; return (S[o] && S[o][f]) || ''; };
 const setLogo = (S, k, v) => { const [o, f] = LOGO_SLOTS[k]; if (S[o]) S[o][f] = v; };
 const LOGO_RE = /^data:image\/(?:png|jpe?g|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
@@ -165,13 +167,24 @@ function seriesScore(S) {
 }
 function mapWinner(S) { const m = curMap(S); return num(m.a) >= num(m.b) ? 'A' : 'B'; }
 function seriesWinner(S) { const r = seriesScore(S); return r.a >= r.b ? 'A' : 'B'; }
+/* change de map : les stats de la map quittée restent rangées avec elle, celles de la map choisie reviennent (ou zéro) */
+function changeMap(S, n) {
+  const cur = num(S.map.num) || 1; if (n === cur) return;
+  S.maps[cur - 1].ps = snapPlayers(S.players); const ps = S.maps[n - 1] && S.maps[n - 1].ps;
+  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => {
+    const o = ps && ps[k] && ps[k][i];
+    STAT_F.forEach(f => { if (f === 'adr' || f === 'hs') { if (o && o[f] !== undefined) p[f] = o[f]; else delete p[f]; } else p[f] = o ? num(o[f]) : 0; });
+    if (o && o.agent) p.agent = o.agent;
+  }));
+  S.map.num = n; S.mvp = 'auto';
+}
 /* score lu par l'overlay de jeu (p : voir status() dans auto.js), reporté dans la map en cours. Renvoie 'ok' s'il a changé quelque chose,
    'finie' si la map en cours a déjà un score final et qu'aucune map n'attend. Une map finie laisse la place à la suivante quand le compteur repart de zéro */
 function jeuScore(S, p) {
   const a = num(p.score.A), b = num(p.score.B), f = num(S.series.format) || 3, n = num(S.map.num) || 1; let m = S.maps[n - 1], out = '';
   if (mapDone(m) && (num(m.a) !== a || num(m.b) !== b) && a + b < num(m.a) + num(m.b)) {
     const nx = S.maps[n]; if (a + b > 12 || n >= f || seriesScore(S).done || num(nx.a) + num(nx.b)) return 'finie';
-    S.map.num = n + 1; m = nx; out = 'ok';
+    changeMap(S, n + 1); m = nx; out = 'ok';
   }
   const put = (k, v) => { if (String(m[k]) !== String(v)) { m[k] = v; out = 'ok'; } };
   put('a', a); put('b', b);
@@ -181,6 +194,25 @@ function jeuScore(S, p) {
   if (x && (a + b < 13 || y)) { put('pa', (x === 'A') + (y === 'A')); put('pb', (x === 'B') + (y === 'B')); }
   return out;
 }
+/* K/D/A lus dans le tableau (Tab), reportés dans les stats des joueurs. Vrai si quelque chose a changé */
+function jeuKda(S, kda) {
+  let out = false; ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => { const v = kda && kda[k] && kda[k][i]; if (!Array.isArray(v)) return; ['k', 'd', 'a'].forEach((f, j) => { const n = Math.min(99, num(v[j])); if (num(p[f]) !== n) { p[f] = n; out = true; } }); }));
+  return out;
+}
+const sponsors = S => [0, 1, 2, 3].map(i => S.sponsor['l' + i]).filter(Boolean);
+/* arbre du tournoi : une liste par tour, du premier à la finale. Chaque match : { i: rang dans arbre.s, t: [les deux équipes], s: [scores], w: 0, 1 ou -1 } ;
+   une équipe { name, logo, i } ou null tant qu'elle n'est pas connue. Le vainqueur (score le plus haut) avance tout seul */
+function arbreTours(S) {
+  const a = S.arbre; let cur = Array.from({ length: a.size }, (_, i) => a['n' + i] ? { name: a['n' + i], logo: a['l' + i], i } : null), i = 0; const out = [];
+  while (cur.length > 1) {
+    const m = []; for (let j = 0; j < cur.length; j += 2, i++) { const s = a.s[i], w = s[0] === '' || s[1] === '' || s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1; m.push({ i, t: [cur[j], cur[j + 1]], s, w }); }
+    out.push(m); cur = m.map(x => x.w < 0 ? null : x.t[x.w]);
+  }
+  return out;
+}
+/* cadres des webcams selon le nombre de casters : [x, y, largeur, hauteur], à reprendre tels quels dans OBS */
+const CAMS_DE = { 1: [[480, 312, 960, 540]], 2: [[120, 332, 800, 450], [1000, 332, 800, 450]], 3: [[80, 372, 560, 315], [680, 372, 560, 315], [1280, 372, 560, 315]] };
+const camsOf = S => CAMS_DE[S.casters.length];
 /* veto de map (format Valorant) : 7 étapes ; t = équipe (A/B, selon qui commence) ou D pour la decider */
 function vetoSteps(S) {
   const f = num(S.series.format) || 3, o = S.veto.first === 'B' ? ['B', 'A'] : ['A', 'B'];
@@ -288,14 +320,19 @@ async function vapiLoad() {
 }
 /* silhouettes blanches des armes, dans assets/armes/ (viennent de valorant-api) */
 const ARMES = 'ares bandit bucky bulldog classic frenzy ghost guardian judge marshal melee odin operator outlaw phantom sheriff shorty spectre stinger vandal warden'.split(' ');
+/* copies légères des portraits dans assets/agents/ (outils/agents/agents.py), même cadrage que ceux de valorant-api. Un agent absent de la liste vient de valorant-api */
+const AGENTS_LOCAL = new Set('astra breach brimstone chamber clove cypher deadlock fade gekko harbor hush iso jett kayo killjoy miks neon omen phoenix raze reyna sage skye sova tejo veto viper vyse waylay yoru'.split(' '));
 const agentInfo = n => (VAPI.agents && VAPI.agents[normName(n)]) || null;
+const portraitOf = name => { const n = normName(name), a = agentInfo(name); return AGENTS_LOCAL.has(n) ? `assets/agents/${n}.webp` : a && a.portrait; };
 /* copies légères des maps dans assets/maps/ (outils/maps/maps.py) : 200 Ko au lieu de 2 à 7 Mo. Une map absente de la liste vient de valorant-api */
 const MAPS_LOCAL = new Set('abyss ascent bind breeze corrode fracture haven icebox lotus pearl split summit sunset'.split(' '));
+/* image d'origine d'une copie locale qui manque */
+const origine = url => { const m = /^assets\/(maps|agents)\/(.+)\.webp$/.exec(url), i = m && (m[1] === 'maps' ? mapInfo(m[2]) : agentInfo(m[2])); return i ? i.splash || i.portrait : ''; };
 const mapInfo = n => (VAPI.maps && VAPI.maps[normName(n)]) || null;
 
 /* ---------- écrans : nom et touche, dans l'ordre de la régie ---------- */
 const SCREEN_KEYS = [['none', 'Retour au jeu', '0'], ['pause', 'Pause', 'T'], ['soon', 'Attente', 'A'], ['casters', 'Casters', 'C'], ['veto', 'Veto', 'V'], ['intro', 'Présentation', 'P'], ['rosters', 'Compositions', 'L'],
-  ['winner', 'Vainqueur map', '1'], ['teamstats', 'Stats équipes', '2'], ['scoreboard', 'Scoreboard', '3'], ['mvp', 'MVP', '4'], ['leaders', 'Meilleurs joueurs', '5'], ['maps', 'Résumé série', '6'], ['series', 'Vainqueur série', '7'], ['next', 'Match suivant', '8']];
+  ['winner', 'Vainqueur map', '1'], ['teamstats', 'Stats équipes', '2'], ['scoreboard', 'Scoreboard', '3'], ['mvp', 'MVP', '4'], ['leaders', 'Meilleurs joueurs', '5'], ['maps', 'Résumé série', '6'], ['series', 'Vainqueur série', '7'], ['next', 'Match suivant', '8'], ['arbre', 'Arbre du tournoi', '9']];
 /* touche → écran, ou 'replay' ; chiffres par position de touche (AZERTY : pas besoin de Maj), lettres par caractère */
 function screenKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
@@ -308,6 +345,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 /* ---------- liaison à distance (Supabase Realtime, canal broadcast, aucune table) ---------- */
 const LINK_URL = 'https://lfaphwgadrbthroaynsq.supabase.co';
+const LINK_DASH = 'https://supabase.com/dashboard/project/lfaphwgadrbthroaynsq';
 const LINK_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxmYXBod2dhZHJidGhyb2F5bnNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjI1NTgsImV4cCI6MjExMTg5ODU1OH0.XbK0o2m3PxqF2OB250CbqHupvOpztsoyrkHcbDVKygA';
 const ROOM_KEY = 'prizm.room';
 function newRoom() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; crypto.getRandomValues(new Uint8Array(6)).forEach(x => s += a[x % a.length]); return s; }
@@ -339,18 +377,18 @@ async function sendPack(LNK, S, sent, force) {
   }
   LNK.send('state', packState(S));
 }
-/* réduit un logo trop lourd pour le réseau (~250 Ko max par message) */
-function shrinkLogo(d) {
+/* réduit un logo trop lourd pour le réseau (~250 Ko max par message) ; max : longueur gardée, px : plus grand côté */
+function shrinkLogo(d, max = 170000, size = 320) {
   return new Promise(res => {
-    if (!d || d.length < 170000) return res(d);
+    if (!d || d.length < max) return res(d);
     const img = new Image();
     img.onload = () => {
-      let px = 320;
+      let px = size;
       const go = () => {
         const sc = Math.min(1, px / Math.max(img.width, img.height)); const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         let out = c.toDataURL('image/webp', .9); if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
-        if (out.length > 170000 && px > 90) { px -= 50; return go(); } res(out);
+        if (out.length > max && px > 90) { px -= 40; return go(); } res(out);
       }; go();
     };
     img.onerror = () => res(''); img.src = d;

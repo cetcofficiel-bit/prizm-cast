@@ -36,7 +36,6 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .m-lt :is(.pn,.nm,.n){text-shadow:none}
 
 /* feuilles : le papier remplace le fond et le filet */
-[data-mat] :is(.wn-strip,.ts-row,.tp,.mv-st,.ro-row,.cs-plate,.cs-frame,#bug){background:none!important;border:0!important;isolation:isolate}
 [data-mat] :is(.wn-strip,.mv-st,.sv-chip){position:relative}
 [data-mat] .mono{color:#f4f2ec;background:#1b1e25;border:0}
 [data-mat] .wn-strip .tm.a,[data-mat] .wn-strip .tm.b{border:0}
@@ -61,7 +60,6 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .wn-logo img{padding:26px}
 [data-mat] .wn-logo .mono{font-size:160px;color:#0b0c11;background:none}
 [data-mat] :is(.nx-name,.nx-logo,.in-logo){--t1:#f4f2ec;color:#f4f2ec}
-[data-mat] :is(.in-logo,.sv-logo,#bug .lg) .mono{background:none}
 [data-mat] .in-logo .mono{font-size:112px;color:#f4f2ec}
 [data-mat] .in-name{top:812px}
 [data-mat] .in-vs,[data-mat] .nx-vs{color:var(--t1);z-index:1}
@@ -96,8 +94,15 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .mv-st.hi .vl,[data-mat] .mv-st.hi .lb{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.55)}
 
 /* casters */
-[data-mat] .cs-frame{width:848px;height:500px;margin:-21px 0 0 -23px}
+[data-mat] .cs-frame{border:0}
 [data-mat] .cs-plate{height:108px}
+
+/* sponsors, arbre du tournoi */
+[data-mat] .sp,[data-mat] .ar-b{background:none;border:0;isolation:isolate}
+[data-mat] .ar-c path{stroke:rgba(11,12,17,.34)}
+[data-mat] .ar-c path.w{stroke:var(--acc)}
+[data-mat] .ar-t.v{margin:8px 10px 0 9px;padding:0 10px 0 11px;transform:skewX(-1deg)}[data-mat] .ar-t.v+.ar-t::before{display:none}
+[data-mat] .ar-t+.ar-t.v{margin:0 10px 9px}
 
 /* vainqueur de la série */
 [data-mat] .sv-dark{background:#14161c}
@@ -115,12 +120,5 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .sv-chip b.w{color:var(--t1)}
 [data-mat] .sv-line{height:4px}
 
-/* bandeau en jeu */
-#bug{isolation:isolate}
-[data-mat] #bug{height:62px}
-[data-mat] #bug .bg-t.a,[data-mat] #bug .bg-t.b{border:0}
-[data-mat] #bug .bg-t{padding:0 20px;font-size:30px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
-[data-mat] #bug .bg-sc{position:relative;isolation:isolate;background:none;font-size:38px;padding:0 24px;color:#0b0c11}
-[data-mat] #bug .bg-m{border:0;color:rgba(244,242,236,.85);padding:0 22px 0 10px}
 [data-mat] .card.mvp .inf{--t1:#1a1204;--t2:rgba(26,18,4,.9);--t3:rgba(26,18,4,.78)}
 [data-mat] .card.mvp .rw b.big{color:#1a1204}

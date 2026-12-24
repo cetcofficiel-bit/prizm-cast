@@ -11,11 +11,27 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=a2d1ed72"></script>
+<script src="core.js?v=26943f41"></script>
 <script src="presets.js?v=da756dd7"></script>
-<script src="obs.js?v=af4c631f"></script>
+<script src="obs.js?v=342a575f"></script>
 <style>
-.pill{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--t2)}
+.undo{margin-left:auto;min-height:36px;padding:0 14px;margin-right:10px}
+.alerte{max-width:1456px;margin:12px auto 0;padding:12px 16px;border-left:4px solid var(--warn);background:var(--p);border-radius:8px;font-size:15px}
+.alerte b{display:block}
+.alerte[hidden]{display:none}
+.eqs{grid-column:1/-1}
+.eq-l{display:grid;gap:6px}
+.eq-l>div{display:flex;align-items:center;gap:10px;min-height:44px;border-left:4px solid var(--c);padding-left:10px}
+.eq-l img{width:32px;height:32px;object-fit:contain}
+.eq-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sp-l .drop{width:100%}
+.ar-m{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line)}
+.ar-m>div{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:6px;align-items:center}
+.ar-m>div>span{min-height:44px;display:flex;align-items:center;padding:0 12px;color:var(--t2)}
+.ar-m .w{font-weight:700;color:var(--t1)}
+.ar-m input[type=number]{text-align:center;padding:0 4px}
+.pill{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--t2)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--t2)}
 .pill.on{color:var(--t1)}
@@ -85,8 +101,6 @@ kbd{font:500 13px/1 system-ui,sans-serif;color:var(--t2)}
 @media(min-width:1000px){.sbtn{padding:6px 20px 6px 10px;font-size:14px}.sbtn kbd{right:7px;top:7px;font-size:12px}}
 .line{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:600;font-size:15px}
 .line .seg{flex:1;max-width:240px;margin-left:auto}
-#bugPos{margin-top:8px}
-#bugPos button{font-size:14px;padding:4px 2px}
 
 /* préparer */
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -107,9 +121,11 @@ kbd{font:500 13px/1 system-ui,sans-serif;color:var(--t2)}
 .drop input{display:none}
 .drop .x{position:absolute;right:0;top:0;width:28px;height:28px;background:#000;border:0;border-radius:0 0 0 8px;color:#fff;display:none}
 .drop.has .x{display:block}
-.tcol{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--t2)}
+.tcol{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px;color:var(--t2)}
+.tcol label{display:flex;align-items:center;margin-right:auto}
 input[type=color]{width:48px;height:36px;padding:3px;background:var(--p);border:1px solid var(--line);border-radius:8px}
-.tcol .btn{min-height:36px;padding:0 10px;font-size:14px}
+.team>.grid{grid-template-columns:minmax(0,1fr)}
+.tcol .btn{white-space:nowrap;min-height:36px;padding:0 10px;font-size:14px}
 .nlogos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .nlogos .nl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--t2);min-width:0}
 
@@ -244,9 +260,11 @@ details.set>div{padding:4px 0 16px}
 <body>
 <header>
   <a id="hdLogo" href="index.html" aria-label="Accueil PRIZM Cast"></a><a class="pg" href="control.html" aria-current="page">Régie</a><a class="pg" href="affiches.html">Affiches</a>
+  <button class="btn undo" id="undo" type="button" disabled>Annuler</button>
   <div class="pill" id="pill"><i></i><span id="pillT">Hors ligne</span></div>
 </header>
 
+<div class="alerte" id="alerte" role="alert" hidden></div>
 <main>
   <div class="col-l">
     <section class="card" id="pvCard">
@@ -281,11 +299,10 @@ details.set>div{padding:4px 0 16px}
         <button class="sbtn" data-s="maps">Résumé série<kbd>6</kbd></button>
         <button class="sbtn" data-s="series">Vainqueur série<kbd>7</kbd></button>
         <button class="sbtn" data-s="next">Match suivant<kbd>8</kbd></button>
+        <button class="sbtn" data-s="arbre">Arbre du tournoi<kbd>9</kbd></button>
       </div>
       <div class="line">Overlay de jeu<div class="seg" id="jeuSeg"><button data-jeu="0">Masqué</button><button data-jeu="1">Affiché</button></div></div>
       <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
-      <div class="line">Bandeau en jeu<div class="seg" id="bugSeg"><button data-bug="0">Masqué</button><button data-bug="1">Affiché</button></div></div>
-      <div class="seg" id="bugPos"><button data-bugpos="tl">Haut gauche</button><button data-bugpos="tr">Haut droite</button><button data-bugpos="bl">Bas gauche</button><button data-bugpos="br">Bas droite</button></div>
     </section>
   </div>
 
@@ -300,7 +317,8 @@ details.set>div{padding:4px 0 16px}
 
     <div class="two" data-tab="avant">
       <div>
-        <section class="card"><h2>Équipes</h2><div id="teams"></div></section>
+        <section class="card"><h2>Équipes</h2><div id="teams"></div>
+          <details class="set" id="eqFold" hidden><summary>Équipes enregistrées <small id="eqN"></small></summary><div class="eq-l" id="eqList"></div></details></section>
         <section class="card">
           <h2>Début du match <small id="preCd"></small></h2>
           <input type="time" id="preTime" aria-label="Heure de début">
@@ -308,12 +326,14 @@ details.set>div{padding:4px 0 16px}
         </section>
         <section class="card">
           <h2>Casters</h2>
-          <div class="grid g2">
-            <label class="f"><span>Caster 1</span><input type="text" data-k="casters.0.name" maxlength="24"></label>
-            <label class="f"><span>Réseau</span><input type="text" data-k="casters.0.handle" maxlength="32" placeholder="@pseudo"></label>
-            <label class="f"><span>Caster 2</span><input type="text" data-k="casters.1.name" maxlength="24"></label>
-            <label class="f"><span>Réseau</span><input type="text" data-k="casters.1.handle" maxlength="32" placeholder="@pseudo"></label>
-          </div>
+          <div class="seg" id="csSeg"><button data-cs="1">1</button><button data-cs="2">2</button><button data-cs="3">3</button></div>
+          <div class="grid g2" id="csBody" style="margin-top:12px"></div>
+          <p class="hint" id="csCam"></p>
+        </section>
+        <section class="card">
+          <h2>Sponsors</h2>
+          <div class="sp-l" id="spons"></div>
+          <div class="line">En jeu<div class="seg" id="spSeg"><button data-sp="0">Masqués</button><button data-sp="1">Affichés</button></div></div>
         </section>
       </div>
       <div>
@@ -326,14 +346,21 @@ details.set>div{padding:4px 0 16px}
         <section class="card">
           <h2>Match suivant</h2>
           <div class="grid g2">
-            <label class="f"><span>Équipe 1</span><input type="text" data-k="next.a" maxlength="30"></label>
-            <label class="f"><span>Équipe 2</span><input type="text" data-k="next.b" maxlength="30"></label>
+            <label class="f"><span>Équipe 1</span><input type="text" data-k="next.a" maxlength="30" list="equipes"></label>
+            <label class="f"><span>Équipe 2</span><input type="text" data-k="next.b" maxlength="30" list="equipes"></label>
             <label class="f"><span>Date</span><input type="date" data-k="next.date"></label>
             <label class="f"><span>Heure</span><input type="text" data-k="next.time" maxlength="12" placeholder="21:00"></label>
             <label class="f" style="grid-column:1/-1"><span>Phase</span><input type="text" data-k="next.stage" maxlength="40" placeholder="Grand final"></label>
           </div>
           <div class="nlogos" id="nextLogos"></div>
           <a class="btn wide" href="affiches.html?de=suivant" target="_blank" rel="noopener">Faire l'affiche de ce match</a>
+        </section>
+        <section class="card slim">
+          <details class="set"><summary>Arbre du tournoi <small id="arTop"></small></summary><div>
+            <div class="seg" id="arSeg"><button data-ar="4">4 équipes</button><button data-ar="8">8 équipes</button></div>
+            <div id="arBody"></div>
+            <button class="btn wide" id="arPut" hidden></button>
+          </div></details>
         </section>
       </div>
     </div>
@@ -427,7 +454,7 @@ details.set>div{padding:4px 0 16px}
         <div class="grid g2">
           <button class="btn" id="exp">Exporter</button>
           <label class="btn">Importer<input type="file" id="imp" accept="application/json" hidden></label>
-          <button class="btn" id="reset" style="grid-column:1/-1">Remettre les données d'exemple</button>
+          <button class="btn" id="reset" style="grid-column:1/-1">Tout vider</button>
         </div>
       </div></details>
     </section>
@@ -462,6 +489,7 @@ details.set>div{padding:4px 0 16px}
 <datalist id="maps"></datalist>
 <datalist id="obsScenes"></datalist>
 <datalist id="agents"></datalist>
+<datalist id="equipes"></datalist>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -471,7 +499,7 @@ let S = prizmLoad();
 let OBSL = null; // scènes vues par l'overlay dans OBS
 document.getElementById('hdLogo').innerHTML = prizmLogo('', false);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const SCREEN_NAMES = { none: 'Jeu', soon: 'Attente', intro: 'Présentation', veto: 'Veto des maps', rosters: 'Compositions', casters: 'Casters', pause: 'Pause technique', winner: 'Vainqueur map', scoreboard: 'Scoreboard', mvp: 'MVP', teamstats: 'Stats d\u2019équipes', leaders: 'Meilleurs joueurs', maps: 'Résumé série', series: 'Vainqueur série', next: 'Match suivant' };
+const SCREEN_NAMES = { none: 'Jeu', soon: 'Attente', intro: 'Présentation', veto: 'Veto des maps', rosters: 'Compositions', casters: 'Casters', pause: 'Pause technique', winner: 'Vainqueur map', scoreboard: 'Scoreboard', mvp: 'MVP', teamstats: 'Stats d\u2019équipes', leaders: 'Meilleurs joueurs', maps: 'Résumé série', series: 'Vainqueur série', next: 'Match suivant', arbre: 'Arbre du tournoi' };
 let tab = 'A', openPl = -1;
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
@@ -481,8 +509,35 @@ const tagOf = k => { const t = teamOf(S, k); return t.tag || t.name || k; };
 
 /* ---------- diffusion ---------- */
 let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state' && (e.data.state.ts || 0) > (S.ts || 0)) { S = prizmMerge(e.data.state); render(); } }; } catch (e) {}
+/* ---------- annuler : chaque étape garde seulement les champs changés (avant, après). L'écran à l'antenne n'en fait pas partie, ni le score lu dans le jeu.
+   Une saisie dans un champ, tant qu'on y reste, compte pour une étape ---------- */
+const HIST = { past: [], next: [], ref: structuredClone(S), champ: 0 };
+const HORS = new Set(['ts', 'screen', 'replay']);
+const QUOI = { teamA: 'équipes', teamB: 'équipes', players: 'joueurs', maps: 'maps et scores', map: 'maps et scores', series: 'maps et scores', next: 'match suivant', casters: 'casters', veto: 'veto', sponsor: 'sponsors', arbre: 'arbre du tournoi', pre: 'début du match', mvp: 'MVP' };
+function ecarts(a, b, path = [], out = []) {
+  if (Object.is(a, b)) return out;
+  const o = x => x && typeof x === 'object';
+  if (!o(a) || !o(b) || Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== b.length)) { out.push({ p: path, a, b }); return out; }
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (path.length || !HORS.has(k)) ecarts(a[k], b[k], path.concat(k), out); });
+  return out;
+}
+function garde(champ) {
+  const d = structuredClone(ecarts(HIST.ref, S)); if (!d.length) return;
+  const last = HIST.past[HIST.past.length - 1]; HIST.next = []; HIST.ref = structuredClone(S);
+  if (champ && last && last.champ === HIST.champ && last.d.length === d.length && d.every((x, i) => x.p.join() === last.d[i].p.join())) d.forEach((x, i) => { last.d[i].b = x.b; });
+  else { HIST.past.push({ d, champ: champ ? HIST.champ : 0 }); if (HIST.past.length > 60) HIST.past.shift(); }
+}
+function remonte(from, to, k) {
+  const h = from.pop(); if (!h) return; h.champ = 0; to.push(h);
+  h.d.forEach(({ p, [k]: v }) => { const l = p[p.length - 1], o = p.slice(0, -1).reduce((o, x) => o && o[x], S); if (!o) return; if (v === undefined) delete o[l]; else o[l] = structuredClone(v); });
+  S = prizmMerge(S); HIST.ref = structuredClone(S); commit(true); render();
+  toast((k === 'a' ? 'Annulé : ' : 'Rétabli : ') + (QUOI[h.d[0].p[0]] || 'réglages'));
+}
+const annule = () => remonte(HIST.past, HIST.next, 'a'), retablit = () => remonte(HIST.next, HIST.past, 'b');
 let saveWarned = 0;
-function commit() {
+/* mode : true, rien à annuler (score lu dans le jeu) ; 'champ', saisie au clavier */
+function commit(mode) {
+  if (mode === true) HIST.ref = structuredClone(S); else garde(mode === 'champ');
   stamp(S);
   if (!prizmSave(S) && Date.now() - saveWarned > 20000) { saveWarned = Date.now(); toast('Sauvegarde impossible dans ce navigateur (mémoire pleine ?) : exporte tes données'); }
   if (bc) bc.postMessage({ type: 'state', state: S });
@@ -549,6 +604,11 @@ function connect() {
   });
 }
 let linkT = null;
+/* le projet Supabase est-il en pause ? vérifié à l'ouverture, puis toutes les 5 min tant que la liaison ne marche pas */
+async function veille() {
+  const h = LNK && LNK.ok ? { ok: true } : await linkHealth(), el = $('#alerte'); el.hidden = !h.paused;
+  if (h.paused) el.innerHTML = `<b>La liaison avec le téléphone et OBS est en pause</b>Supabase l'a coupée faute d'activité. <a href="${LINK_DASH}" target="_blank" rel="noopener">Ouvre Supabase</a> et clique sur « Resume project » : elle revient en quelques minutes. Pressé ? Dans OBS, Docks, « Docks de navigateur personnalisés » : ajoute l'adresse de cette page, la régie y marche sans liaison.`;
+}
 /* vérification de la liaison : serveur, salle, overlay, tailles et débit face aux limites du plan gratuit */
 const ko = n => n < 1024 ? n + ' o' : (n / 1024).toFixed(n < 10240 ? 1 : 0).replace('.', ',') + ' Ko';
 function chkRow(lvl, label, val, note) { return `<div class="${lvl}"><i></i><div><b>${esc(label)}</b><span>${esc(val)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`; }
@@ -588,9 +648,9 @@ async function linkTest() {
   rows.push(chkRow(stSize > L.size * .8 ? 'bad' : stSize > L.size * .5 ? 'warn' : 'ok', 'Taille du match', `${ko(stSize)} sur ${ko(L.size)} (${pct(stSize)} %)`, 'Envoyé à chaque modification, sans les logos'));
   const lg = logos.filter(Boolean);
   if (lg.length) {
-    const names = { A: S.teamA.tag || S.teamA.name || 'équipe A', B: S.teamB.tag || S.teamB.name || 'équipe B', NA: 'match suivant A', NB: 'match suivant B' };
+    const names = { A: S.teamA.tag || S.teamA.name || 'équipe A', B: S.teamB.tag || S.teamB.name || 'équipe B', NA: 'match suivant A', NB: 'match suivant B' }, nomL = k => names[k] || (k[0] === 'S' ? 'sponsor' : 'arbre');
     const top = lg.reduce((a, b) => b.size > a.size ? b : a), bad = lg.filter(x => x.bad);
-    rows.push(chkRow(bad.length || top.size > L.size * .9 ? 'bad' : top.size > L.size * .7 ? 'warn' : 'ok', 'Logos', `${lg.length} logo${lg.length > 1 ? 's' : ''} · le plus lourd : ${ko(top.size)} sur ${ko(L.size)} (${names[top.k]})`, bad.length ? 'Un logo n\u2019a pas pu être préparé : remplace-le par un PNG ou JPG' : 'Réduits automatiquement avant l\u2019envoi, une seule fois par logo'));
+    rows.push(chkRow(bad.length || top.size > L.size * .9 ? 'bad' : top.size > L.size * .7 ? 'warn' : 'ok', 'Logos', `${lg.length} logo${lg.length > 1 ? 's' : ''} · le plus lourd : ${ko(top.size)} sur ${ko(L.size)} (${nomL(top.k)})`, bad.length ? 'Un logo n\u2019a pas pu être préparé : remplace-le par un PNG ou JPG' : 'Réduits automatiquement avant l\u2019envoi, une seule fois par logo'));
   }
   // 5. débit et erreurs de cette régie
   if (st) {
@@ -624,13 +684,16 @@ function obsInfo() {
 }
 
 /* ---------- overlay de jeu : ce que l'overlay lit dans OBS ---------- */
-let JEU = null, JEUFIN = false; // dernier message de l'overlay ; map en cours déjà finie
+let JEU = null, JEUFIN = false, KDALU = ''; // dernier message de l'overlay ; map en cours déjà finie
 function onJeu(p) {
   if (!p || typeof p.st !== 'string') return;
   // plusieurs overlays dans la salle : celui qui lit le jeu l'emporte
   if (JEU && JEU.from !== p.from && JEU.st === 'ok' && p.st !== 'ok' && Date.now() - JEU.at < 60000) return;
   JEU = Object.assign({}, p, { at: Date.now() }); JEUFIN = false;
-  if (S.jeu.on && !syncing && p.st === 'ok' && p.vu && p.score) { const r = jeuScore(S, p); JEUFIN = r === 'finie'; if (r === 'ok') { commit(); render(); return; } }
+  if (S.jeu.on && !syncing && p.st === 'ok' && p.vu && p.score) { const r = jeuScore(S, p), kd = JSON.stringify(p.kda || ''); JEUFIN = r === 'finie';
+    // les K/D/A ne sont reportés que s'ils viennent de changer : une correction faite à la main reste
+    const k = !JEUFIN && p.kda && kd !== KDALU && jeuKda(S, p.kda); if (p.kda) KDALU = kd;
+    if (r === 'ok' || k) { commit(true); render(); return; } }
   jeuInfo();
 }
 function jeuInfo() {
@@ -725,15 +788,70 @@ function bindDrops(root) {
     d.addEventListener('dragleave', () => d.classList.remove('over'));
     d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readLogo(k, f); });
   });
-  $$(root + ' [data-unlogo]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLogo(S, b.dataset.unlogo, ''); commit(); renderTeams(); renderNext(); }));
+  $$(root + ' [data-unlogo]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLogo(S, b.dataset.unlogo, ''); commit(); renderTeams(); renderNext(); renderSpons(); }));
+}
+/* ---------- équipes enregistrées sur cet appareil : nom, tag, logo, couleur et joueurs ---------- */
+const EQ_KEY = 'prizm.equipes.v1';
+const cleanEq = t => t && typeof t === 'object' && String(t.name || '').trim() ? { name: String(t.name).slice(0, 40), tag: String(t.tag || '').slice(0, 6), logo: safeLogo(t.logo), color: safeHex(t.color, '#3fa2ff'),
+  players: Array.from({ length: 5 }, (_, i) => { const p = (Array.isArray(t.players) && t.players[i]) || {}; return { name: String(p.name || '').slice(0, 24), agent: String(p.agent || '').slice(0, 24) }; }) } : null;
+let EQ = []; try { EQ = (JSON.parse(localStorage.getItem(EQ_KEY)) || []).map(cleanEq).filter(Boolean); } catch (e) {}
+const memeEq = n => { const k = String(n || '').trim().toLowerCase(); return k ? EQ.find(t => t.name.trim().toLowerCase() === k) : null; };
+function setEq(list) {
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  try { localStorage.setItem(EQ_KEY, JSON.stringify(list)); } catch (e) { toast('Plus de place dans ce navigateur : supprime une équipe'); return false; }
+  EQ = list; renderTeams(); renderNext(); return true;
+}
+async function saveEq(k) {
+  const t = teamOf(S, k); if (!t.name.trim()) return toast('Donne d\u2019abord un nom à l\u2019équipe');
+  const e = cleanEq({ ...t, logo: t.logo ? await shrinkLogo(t.logo, 90000) : '', players: S.players[k] }), old = memeEq(e.name);
+  if (setEq(EQ.filter(x => x !== old).concat(e))) toast(old ? 'Équipe mise à jour' : 'Équipe enregistrée');
+}
+/* pose une équipe enregistrée d'un côté : ses joueurs arrivent, leurs stats repartent de zéro */
+function putEq(k, i) {
+  const e = EQ[i]; if (!e) return; const { players, ...t } = structuredClone(e); if (t.logo) logoCache[logoId(t.logo)] = t.logo;
+  S['team' + k] = t; S.players[k] = players.map(p => P(p.name, p.agent, 0, 0, 0, 0, 0, 0, 0)); S.mvp = 'auto'; commit(); render(); toast(`${t.name} à ${k === 'A' ? 'gauche' : 'droite'}`);
+}
+/* logo connu pour ce nom : équipe enregistrée, sinon une des équipes du match ou du match suivant */
+function logoDe(n) {
+  const e = memeEq(n), k = String(n || '').trim().toLowerCase(); if (e) return e.logo; if (!k) return '';
+  const o = [[S.teamA.name, S.teamA.logo], [S.teamB.name, S.teamB.logo], [S.next.a, S.next.logoA], [S.next.b, S.next.logoB]].find(([x, l]) => l && String(x).trim().toLowerCase() === k); return o ? o[1] : '';
 }
 function renderTeams() {
   $('#teams').innerHTML = ['A', 'B'].map(k => `<div class="team">${dropHTML(k)}
-      <div class="grid"><div class="grid g2"><label class="f"><span>Équipe ${k === 'A' ? 'de gauche' : 'de droite'}</span><input type="text" data-k="team${k}.name" maxlength="40"></label>
+      <div class="grid">${EQ.length ? `<select data-eq="${k}" aria-label="Reprendre une équipe enregistrée"><option value="">Équipes enregistrées</option>${EQ.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('')}</select>` : ''}
+      <div class="grid g2"><label class="f"><span>Équipe ${k === 'A' ? 'de gauche' : 'de droite'}</span><input type="text" data-k="team${k}.name" maxlength="40"></label>
       <label class="f"><span>Tag</span><input type="text" data-k="team${k}.tag" maxlength="6"></label></div>
-      <div class="tcol"><label>Couleur <input type="color" data-k="team${k}.color" style="vertical-align:middle;margin-left:6px"></label><button type="button" class="btn" data-tcol="${k}">Par défaut</button></div></div></div>`).join('');
+      <div class="tcol"><label>Couleur <input type="color" data-k="team${k}.color" style="vertical-align:middle;margin-left:6px"></label><button type="button" class="btn" data-tcol="${k}">Par défaut</button><button type="button" class="btn" data-eqs="${k}">Enregistrer</button></div></div></div>`).join('');
+  $('#eqFold').hidden = !EQ.length; $('#eqN').textContent = EQ.length || '';
+  $('#eqList').innerHTML = EQ.map((t, i) => `<div style="--c:${t.color}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<span>${esc(t.name)}</span><button type="button" class="btn" data-eqx="${i}">Supprimer</button></div>`).join('');
+  $('#equipes').innerHTML = EQ.map(t => `<option value="${esc(t.name)}">`).join('');
   bindDrops('#teams');
   fillBound();
+}
+/* ---------- casters : un, deux ou trois ---------- */
+let csVu = [];   // noms retirés, pour les retrouver si on remonte le nombre
+function renderCasters() {
+  $('#csBody').innerHTML = S.casters.map((_, i) => `<label class="f"><span>Caster${S.casters.length > 1 ? ' ' + (i + 1) : ''}</span><input type="text" data-k="casters.${i}.name" maxlength="24"></label>
+    <label class="f"><span>Réseau</span><input type="text" data-k="casters.${i}.handle" maxlength="32" placeholder="@pseudo"></label>`).join('');
+  $$('#csSeg button').forEach(b => b.classList.toggle('on', +b.dataset.cs === S.casters.length));
+  $('#csCam').textContent = 'Si tu changes ce nombre, télécharge à nouveau le fichier OBS (Réglages, OBS) : les webcams changent de place'; fillBound();
+}
+/* ---------- sponsors ---------- */
+function renderSpons() { $('#spons').innerHTML = [0, 1, 2, 3].map(i => dropHTML('S' + i)).join(''); bindDrops('#spons'); }
+/* ---------- arbre du tournoi : les équipes du premier tour se saisissent, les suivantes arrivent avec les scores ---------- */
+const TOURS = { 1: 'Finale', 2: 'Demi-finales', 4: 'Quarts de finale' };
+function renderArbre() {
+  $('#arBody').innerHTML = arbreTours(S).map((L, r) => `<p class="sub">${TOURS[L.length]}</p>` + L.map(m => `<div class="ar-m">${[0, 1].map(j => `<div>${r ? `<span data-art="${m.i}.${j}"></span>` : `<input type="text" list="equipes" maxlength="40" data-k="arbre.n${m.i * 2 + j}" placeholder="Équipe ${m.i * 2 + j + 1}" aria-label="Équipe ${m.i * 2 + j + 1}">`}<input type="number" inputmode="numeric" min="0" max="99" data-k="arbre.s.${m.i}.${j}" data-num placeholder="—" aria-label="Score"></div>`).join('')}</div>`).join('')).join('');
+  fillBound(); liveArbre();
+}
+const memeNom = (a, b) => !!String(a || '').trim() && String(a).trim().toLowerCase() === String(b || '').trim().toLowerCase();
+/* match de l'arbre joué en ce moment : { i, x } (x : équipes dans l'autre sens) */
+function matchArbre() { for (const m of arbreTours(S).flat()) { const [x, y] = m.t.map(t => t && t.name); if (memeNom(x, S.teamA.name) && memeNom(y, S.teamB.name)) return { i: m.i, x: false }; if (memeNom(x, S.teamB.name) && memeNom(y, S.teamA.name)) return { i: m.i, x: true }; } return null; }
+function liveArbre() {
+  const T = arbreTours(S); T.flat().forEach(m => [0, 1].forEach(j => { const e = $(`[data-art="${m.i}.${j}"]`); if (e) { e.textContent = m.t[j] ? m.t[j].name : 'À venir'; e.classList.toggle('w', m.w === j); } }));
+  $$('#arSeg button').forEach(b => b.classList.toggle('on', +b.dataset.ar === S.arbre.size));
+  const f = T[T.length - 1][0], ss = seriesScore(S), m = matchArbre(); $('#arTop').textContent = f.w >= 0 && f.t[f.w] ? 'gagné par ' + f.t[f.w].name : '';
+  $('#arPut').hidden = !m; if (m) $('#arPut').textContent = `Y mettre ${tagOf('A')} ${ss.a}–${ss.b} ${tagOf('B')}`;
 }
 function renderNext() {
   $('#nextLogos').innerHTML = [['NA', 'next.a'], ['NB', 'next.b']].map(([k, f]) => `<div class="nl">${dropHTML(k)}<span>${esc(getK(S, f) || (k === 'NA' ? 'Équipe 1' : 'Équipe 2'))}</span></div>`).join('');
@@ -743,7 +861,7 @@ function readLogo(k, f) {
   const r = new FileReader();
   r.onload = async () => {
     const d = safeLogo(await shrinkLogo(r.result)); if (!d) return toast('Image illisible : choisis un PNG, JPEG ou WebP');
-    setLogo(S, k, d); logoCache[logoId(d)] = d; commit(); renderTeams(); renderNext();
+    setLogo(S, k, d); logoCache[logoId(d)] = d; commit(); renderTeams(); renderNext(); renderSpons();
   };
   r.readAsDataURL(f);
 }
@@ -777,9 +895,7 @@ function renderLive() {
   // joueurs
   const mv = mvpRef(S);
   $$('#scopeSeg button').forEach(b => b.classList.toggle('on', b.dataset.scope === statScope(S)));
-  $$('#bugSeg button').forEach(b => b.classList.toggle('on', b.dataset.bug === (S.bug.on ? '1' : '0')));
-  $$('#bugPos button').forEach(b => b.classList.toggle('on', b.dataset.bugpos === S.bug.pos));
-  $('#bugPos').hidden = !S.bug.on;
+  $$('#spSeg button').forEach(b => b.classList.toggle('on', b.dataset.sp === (S.sponsor.on ? '1' : '0'))); $('#undo').disabled = !HIST.past.length; liveArbre();
   $$('#jeuSeg button').forEach(b => b.classList.toggle('on', b.dataset.jeu === (S.jeu.on ? '1' : '0')));
   $('#jeuSwap').classList.toggle('on', S.jeu.swap); jeuInfo();
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
@@ -826,21 +942,26 @@ async function loadPreset(id) {
   [la, lb].forEach(d => { if (d) logoCache[logoId(d)] = d; });
   commit(); render(); toast('Match de test chargé');
 }
-function render() { renderPresets(); renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderNext(); renderSw(); fillBound(); renderLive(); }
+function render() { HIST.ref = structuredClone(S); renderPresets(); renderVeto(); renderMap(); renderSheet(); renderPlayers(); renderTeams(); renderNext(); renderCasters(); renderSpons(); renderArbre(); renderSw(); fillBound(); renderLive(); }
 
 /* ---------- saisie ---------- */
 document.addEventListener('input', e => {
   const el = e.target; if (!el.dataset || !el.dataset.k) return;
   let v = el.value; if (el.type === 'number' || 'num' in el.dataset) v = v === '' ? '' : Math.max(0, num(v));
   if (/^team[AB]\.tag$/.test(el.dataset.k)) v = String(v).toUpperCase();
-  setK(S, el.dataset.k, v);
+  const avant = getK(S, el.dataset.k); setK(S, el.dataset.k, v);
+  // un nom connu apporte son logo, et le remporte quand le nom change
+  const nx = /^next\.([ab])$/.exec(el.dataset.k), an = /^arbre\.n(\d)$/.exec(el.dataset.k);
+  if (nx) { const k = 'N' + nx[1].toUpperCase(), l = logoDe(v), e = memeEq(avant); if (l) { setLogo(S, k, l); logoCache[logoId(l)] = l; } else if (e && e.logo === getLogo(S, k)) setLogo(S, k, ''); }
+  if (an) { const l = logoDe(v), i = an[1]; if (!l) setLogo(S, 'T' + i, ''); else shrinkLogo(l, 30000, 170).then(d => { d = safeLogo(d); if (!memeNom(S.arbre['n' + i], v) || S.arbre['l' + i] === d) return; setLogo(S, 'T' + i, d); logoCache[logoId(d)] = d; commit('champ'); }); }
   // un champ peut apparaître deux fois (map en cours et feuille de série) : on recopie dans l'autre
   $$(`[data-k="${el.dataset.k}"]`).forEach(o => { if (o !== el) o.value = v; });
-  commit();
+  commit('champ');
   if (/^team[AB]\.(tag|name)$/.test(el.dataset.k)) renderSheet();
   if (/^next\.[ab]$/.test(el.dataset.k)) renderNext();
 });
-document.addEventListener('change', e => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.k) { setK(S, el.dataset.k, el.value); commit(); } });
+document.addEventListener('focusin', () => { HIST.champ++; });
+document.addEventListener('change', e => { const el = e.target; if (el.dataset.eq) { if (el.value !== '') putEq(el.dataset.eq, +el.value); return; } if (el.tagName === 'SELECT' && el.dataset.k) { setK(S, el.dataset.k, el.value); commit(); } });
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-acc]'); if (!t) return;
   if (t.dataset.s) return go(t.dataset.s);
@@ -850,10 +971,15 @@ document.addEventListener('click', e => {
   if (t.dataset.preset) { loadPreset(t.dataset.preset); return; }
   if (t.dataset.m) { switchMap(+t.dataset.m); return; }
   if (t.dataset.scope) { S.brand.scope = t.dataset.scope; commit(); return; }
-  if (t.dataset.bug) { S.bug.on = t.dataset.bug === '1'; commit(); return; }
   if (t.dataset.jeu) { S.jeu.on = t.dataset.jeu === '1'; commit(); return; }
   if (t.id === 'jeuSwap') { S.jeu.swap = !S.jeu.swap; commit(); return; }
-  if (t.dataset.bugpos) { S.bug.pos = t.dataset.bugpos; commit(); return; }
+  if (t.id === 'undo') return annule();
+  if (t.dataset.sp) { S.sponsor.on = t.dataset.sp === '1'; commit(); return; }
+  if (t.dataset.cs) { const n = +t.dataset.cs; csVu = S.casters.concat(csVu.slice(S.casters.length)); S.casters = Array.from({ length: n }, (_, i) => ({ name: '', handle: '', ...csVu[i] })); commit(); renderCasters(); return; }
+  if (t.dataset.ar) { S.arbre.size = +t.dataset.ar; S.arbre.s = S.arbre.s.map(() => ['', '']); commit(); renderArbre(); return; }
+  if (t.id === 'arPut') { const m = matchArbre(), ss = seriesScore(S); if (m) { S.arbre.s[m.i] = m.x ? [ss.b, ss.a] : [ss.a, ss.b]; commit(); fillBound(); toast('Score mis dans l\u2019arbre'); } return; }
+  if (t.dataset.eqs) { saveEq(t.dataset.eqs); return; }
+  if (t.dataset.eqx) { const e = EQ[+t.dataset.eqx]; if (e && confirm(`Supprimer ${e.name} des équipes enregistrées ?`)) setEq(EQ.filter(x => x !== e)); return; }
   if (t.dataset.lang) { S.brand.lang = t.dataset.lang; commit(); return; }
   if (t.dataset.snd) { S.brand.sound = t.dataset.snd === '1'; commit(); return; }
   if (t.dataset.obs) { S.obs.on = t.dataset.obs === '1'; commit(); return; }
@@ -900,18 +1026,7 @@ function pretInfo() {
   const L = Object.values(PRETS), wait = Date.now() < pretT;
   $$('[data-s]').forEach(b => { const s = b.dataset.s, y = !wait && L.every(l => l.has(s)); b.classList.toggle('oui', !!L.length && y); b.classList.toggle('non', !!L.length && !y); b.title = !L.length ? '' : y ? 'Transition prête' : 'Transition pas encore prête'; });
 }
-/* changer de map : les stats de la map quittée restent rangées avec elle, celles de la map choisie reviennent (ou zéro) */
-function switchMap(n) {
-  const cur = num(S.map.num) || 1; if (n === cur) return;
-  S.maps[cur - 1].ps = snapPlayers(S.players);
-  const ps = S.maps[n - 1] && S.maps[n - 1].ps;
-  ['A', 'B'].forEach(k => S.players[k].forEach((p, i) => {
-    const o = ps && ps[k] && ps[k][i];
-    STAT_F.forEach(f => { if (f === 'adr' || f === 'hs') { if (o && o[f] !== undefined) p[f] = o[f]; else delete p[f]; } else p[f] = o ? num(o[f]) : 0; });
-    if (o && o.agent) p.agent = o.agent;
-  }));
-  S.map.num = n; S.mvp = 'auto'; commit(); render();
-}
+function switchMap(n) { if (n === num(S.map.num)) return; changeMap(S, n); commit(); render(); }
 const replay = () => { S.replay = (S.replay || 0) + 1; commit(); };
 $('#replay').addEventListener('click', replay); $('#dockReplay').addEventListener('click', replay);
 $('#dockHide').addEventListener('click', () => go('none'));
@@ -922,6 +1037,7 @@ $('#nextMap').addEventListener('click', () => {
 });
 addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea') || !$('#scan').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) { e.preventDefault(); return /y/i.test(e.key) || e.shiftKey ? retablit() : annule(); }
   const s = screenKey(e); if (!s) return;
   if (s === 'replay') replay(); else { go(s); e.preventDefault(); }
 });
@@ -952,7 +1068,7 @@ $('#obsFile').addEventListener('click', () => {
   if (o.screens === o.game) o.screens += ' 2'; // les webcams jamais dans la scène du jeu
   S.obs = o; if ($('#obsKey').value.trim()) S.jeu.on = true;
   commit(); fillBound();
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obsCollection({ url: overlayUrl(), scenes: S.obs }), null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obsCollection({ url: overlayUrl(), scenes: S.obs, cams: camsOf(S) }), null, 2)], { type: 'application/json' }));
   a.download = 'PRIZM Cast OBS.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('Fichier OBS téléchargé');
 });
 $('#roomGo').addEventListener('click', () => {
@@ -962,15 +1078,15 @@ $('#roomGo').addEventListener('click', () => {
 
 /* ---------- sauvegarde ---------- */
 $('#exp').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ ...S, equipes: EQ }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prizm-postmatch.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 $('#imp').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const s = JSON.parse(r.result); if (!s.teamA) throw 0; S = prizmMerge(s); commit(); render(); toast('Données importées'); } catch (_) { toast('Fichier invalide'); } };
+  r.onload = () => { try { const s = JSON.parse(r.result); if (!s.teamA) throw 0; const eq = (Array.isArray(s.equipes) ? s.equipes : []).map(cleanEq).filter(Boolean); delete s.equipes; S = prizmMerge(s); commit(); render(); if (eq.length) setEq(EQ.filter(x => !eq.some(y => memeNom(x.name, y.name))).concat(eq)); toast('Données importées'); } catch (_) { toast('Fichier invalide'); } };
   r.readAsText(f); e.target.value = '';
 });
-$('#reset').addEventListener('click', () => { if (!confirm('Remplacer toutes les données par l\u2019exemple ?')) return; const scr = S.screen; S = prizmMerge(structuredClone(DEFAULT_STATE)); S.screen = scr; commit(); render(); });
+$('#reset').addEventListener('click', () => { if (!confirm('Vider le match (équipes, joueurs, scores, veto, casters, arbre) ? Les réglages, les sponsors et les équipes enregistrées restent')) return; S = prizmMerge({ ...structuredClone(DEFAULT_STATE), screen: S.screen, brand: { ...S.brand, stage: '' }, obs: S.obs, jeu: S.jeu, sponsor: S.sponsor }); commit(); render(); toast('Match vidé'); });
 
 /* ---------- aperçu : l'overlay complet, en demi-résolution.
    Sur téléphone et tablette, jamais dans la page : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent
@@ -1213,7 +1329,7 @@ vapiLoad().then(() => {
   if (VAPI.agents) $('#agents').innerHTML = Object.values(VAPI.agents).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
   if (VAPI.maps) $('#maps').innerHTML = Object.values(VAPI.maps).map(a => a.name).sort().map(n => `<option value="${esc(n)}">`).join('');
 });
-render(); setPv(); connect(); renderQr();
+render(); setPv(); connect(); renderQr(); setTimeout(veille, 2500); setInterval(veille, 300000);
 if (!S.ts) { S.ts = 1; prizmSave(S); }
 </script>
 </body>

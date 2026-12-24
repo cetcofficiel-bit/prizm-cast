@@ -62,7 +62,8 @@ const HUD = (() => {
     const team = (k, c) => { const t = teamOf(S, k), lg = safeLogo(t.logo);
       return `<div class="jx-tm ${c} ${onDark(t.color) ? '' : 'dk'}">${lg ? `<div class="lg">${logo(t)}</div>` : ''}<div class="tx"><div class="nm">${esc(t.name || t.tag)}</div>
         <div class="rl"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
-    el.innerHTML = `<div class="jx-ev"></div>
+    coin.key = null;
+    el.innerHTML = `<div class="jx-ser"></div><div class="jx-evt"></div><div class="jx-spo"></div><div class="jx-ev"></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
       ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 106}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
@@ -129,12 +130,38 @@ const HUD = (() => {
     put(box, flip(cross(), r), 'xx');
     box.insertAdjacentHTML('beforeend', `<div class="tx"><div class="r1"><div class="pn">${esc(p.name || p.agent)}</div><div class="cr n"></div></div><div class="r2"><div class="ql"></div><div class="gu"></div></div></div><div class="ul"></div><div class="sk"><div>${SPIKE}Spike</div></div><div class="ey">${EYE}</div><div class="hp"><i></i></div>`);
   }
-  /* argent, compétences, arme : seulement ce qui a été lu depuis le début du round ; sinon le nom de l'agent */
-  const kitKey = p => JSON.stringify([p.cr, p.ab, p.pts, p.ult, p.arme, p.sh, p.dead]);
+  /* argent, compétences, arme : seulement ce qui a été lu depuis le début du round. Joueur mort : ses kills, morts et assists s'ils ont été lus, sinon son agent */
+  const kitKey = p => JSON.stringify([p.cr, p.ab, p.pts, p.ult, p.arme, p.sh, p.dead, p.kda]);
   function kit(box, p) {
     const q = c => box.querySelector(c), ab = abil(p); q('.cr').textContent = p.dead ? '' : money(p.cr); q('.gu').innerHTML = p.dead ? '' : gun(p); q('.ul').innerHTML = p.dead ? '' : ult(p);
-    q('.ql').innerHTML = p.dead || !ab ? `<div class="pa">${p.name ? esc(p.agent) : ''}</div>` : ab;
+    q('.ql').innerHTML = p.dead || !ab ? `<div class="pa n">${p.kda ? p.kda.join('<i>/</i>') : p.name ? esc(p.agent) : ''}</div>` : ab;
     fit(q('.pn'), 164 - (q('.cr').textContent ? q('.cr').offsetWidth + 8 : 0), 28, 17);
+  }
+
+  /* ---------- tout en haut, dans les coins : les maps de la série à gauche, le tournoi à droite, le sponsor dessous ----------
+     Un sponsor à la fois, il change toutes les 20 s */
+  const coin = { key: null, i: 0, t: 0 };
+  function bande(w, h, right, seed) {
+    const c = mk(w + 16, h + 14), g = c.getContext('2d'); if (right) { g.translate(w + 16, 0); g.scale(-1, 1); }
+    sheet(g, [[-30, -30], [w + 8, -30], [w, h], [-30, h + 1]], 'dark', seed, .28, 3); return c;
+  }
+  function infos() {
+    const f = seriesScore(S).format, n = num(S.map.num) || 1, sp = S.sponsor.on ? sponsors(S) : [];
+    const L = S.maps.slice(0, f).map((m, i) => ({ name: m.name, a: num(m.a), b: num(m.b), done: mapDone(m) && i !== n - 1, on: i === n - 1, dec: m.pick === 'D' && f === 3 })).filter(m => m.name);
+    const key = JSON.stringify([L.map(m => m.done ? m : [m.name, m.on, m.dec]), S.brand.event, S.brand.stage, S.brand.lang, sp.map(d => logoId(d) + tonLogo(d))]); if (key === coin.key) return; coin.key = key;
+    const l = q('.jx-ser'), r = q('.jx-evt'), b = q('.jx-spo');
+    l.innerHTML = L.map(m => `<span class="${m.on ? 'on' : ''}">${m.done ? `<u style="background:var(--t${m.a > m.b ? 'a' : 'b'})"></u>` : m.dec && !m.on ? `<i>${T('Decider')}</i>` : ''}${esc(m.name)}${m.done ? ` <b>${m.a}–${m.b}</b>` : ''}</span>`).join('');
+    r.innerHTML = [S.brand.event, S.brand.stage].filter(Boolean).map((t, i) => `<span class="${i ? '' : 'e'}">${esc(t)}</span>`).join('');
+    [l, r].forEach((e, i) => { if (!e.textContent.trim()) return; let fs = 17; e.style.fontSize = '17px'; while (e.offsetWidth > 384 && fs > 11) e.style.fontSize = --fs + 'px'; e.prepend(bande(e.offsetWidth, 25, i, 401 + i)); });
+    clearInterval(coin.t); coin.i = 0; b.innerHTML = ''; if (!sp.length) return;
+    sp.forEach((d, i) => {
+      const e = document.createElement('div'), c = mk(200, 72), m = new Image(); sheet(c.getContext('2d'), [[9, 6], [192, 4], [189, 60], [11, 62]], tonLogo(d), 411 + i, .3, 4);
+      m.src = d; m.alt = ''; e.append(c, m); if (i) gsap.set(e, { autoAlpha: 0 }); b.appendChild(e);
+    });
+    if (sp.length > 1) coin.t = setInterval(() => {
+      const I = b.children; if (I.length < 2) return; const o = I[coin.i % I.length], n = I[++coin.i % I.length];
+      gsap.to(o, { autoAlpha: 0, duration: .4 }); gsap.fromTo(n, { autoAlpha: 0, y: -10 }, { autoAlpha: 1, y: 0, duration: .5, delay: .3, ease: IN });
+    }, 20000);
   }
 
   /* ---------- panneau d'achat : il recouvre le tableau de Valorant (x 571-1349, y 307-757) quand l'observateur l'ouvre avec Tab ---------- */
@@ -216,6 +243,7 @@ const HUD = (() => {
   function set(d, still) {
     if (!cur) still = true;
     if (!cur || cur.left !== d.left) { build(d.left); cur = null; evKey = ''; }
+    infos();
     const z = still ? 0 : 1, was = cur; cur = JSON.parse(JSON.stringify(d));
     for (const k of ['A', 'B']) {
       const b = q(`[data-sc="${k}"]`), v = String(d.score[k]);
@@ -250,13 +278,14 @@ const HUD = (() => {
     if (!on) return gsap.to(el, { autoAlpha: 0, duration: still ? 0 : .25 });
     gsap.set(el, { autoAlpha: 1 }); if (still) return;
     const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0)
+      .fromTo([q('.jx-ser'), q('.jx-evt')], { y: -40 }, { y: 0, duration: .5, ease: IN }, .3).fromTo(q('.jx-spo'), { opacity: 0 }, { opacity: 1, duration: .5 }, .6)
       .from($$(el, '.jx-sc .pc'), { scale: 1.6, opacity: 0, rotation: -14, duration: .26, ease: 'power3.in', stagger: .09 }, .42);
     [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}`), { x: s * 320 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 90, duration: .45, ease: IN }, .2 + i * .05)); });
     return tl;
   }
   /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|map|match|round|tab */
   function demo(cas) {
-    const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false, ult: false }));
+    const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false, ult: false, kda: num(p.k) + num(p.d) + num(p.a) ? [p.k, p.d, p.a].map(num) : null }));
     const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, achat: false, tab: false, score: { A: 6, B: 5 }, players: { A, B }, event: null, hist: [...'AABBABBAABA'].map((k, i) => ({ k, how: 'edextxeedxe'[i] })) };
     const ko = (t, ...i) => i.forEach(n => { t[n].dead = true; t[n].hp = 0; });
     [...A, ...B].forEach((p, i) => { const G = ['operator', 'vandal', 'phantom', 'vandal', 'spectre', 'phantom', 'vandal', 'sheriff', 'vandal', 'ghost'];
@@ -269,5 +298,5 @@ const HUD = (() => {
     if (cas === 'round') { d.time = '0:07'; d.score = { A: 7, B: 5 }; ko(B, 0, 1, 2, 3, 4); ko(A, 4); A[0].on = true; A[1].hp = .3; d.event = { kind: 'round', team: 'A' }; }
     return d;
   }
-  return { set, show, stale, demo, ready: load };
+  return { set, show, stale, demo, ready: load, coins: () => { if (cur) infos(); } };
 })();

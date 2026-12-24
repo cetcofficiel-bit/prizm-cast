@@ -10,7 +10,7 @@
 const GARDE = 120000, FIN = 5000;   // sans la barre, l'overlay garde la dernière image 2 min ; 5 s si la map est finie
 function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
-  const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, ...vide() })) };
+  const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, kda: null, d0: null, ...vide() })) };
   const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
   const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite */
@@ -46,6 +46,12 @@ function Suivi() {
     if (anchor && !T.planted) T.time = txt(Math.max(0, Math.ceil(anchor.s - (now - anchor.t) / 1000)));
   }
 
+  /* K/D/A du tableau : lus deux fois de suite pareils. Ils ne peuvent que monter pendant une map : une baisse doit durer 2 s */
+  function lireKda(t, i, v) {
+    if (t.kda && t.kda.join() === v.join()) { run['kd' + i] = null; return; }
+    if (again('kd' + i, v.join(), !t.kda || v.every((x, j) => x >= t.kda[j] && x - t.kda[j] < 6) ? 2 : 10)) { t.kda = v; if (t.d0 === null || v[1] < t.d0) t.d0 = t.alive ? v[1] : Math.max(0, v[1] - 1); }
+  }
+
   function push(R, now, bas, tab, hist) {
     const ev = [], sure = R.l[1] > .85 && R.r[1] > .85, tm = R.time[1] > .8, faces = R.slots.filter(s => s.ok).length;
     // la barre est-elle à l'écran ? (menus, choix des agents, fin de partie : non)
@@ -77,13 +83,13 @@ function Suivi() {
         if (!sum(n)) T.pist = [null, null];
         if (one) { T.hist[sum(n) - 1] = { s: d[0] ? 'l' : 'r', how: null }; T.hist.length = sum(n); fin = { n: sum(n), w: d[0] ? 'l' : 'r', at: now, clock: guess }; } else { T.hist = []; vus = []; fin = null; }
         if (one) { const w = d[0] ? 'l' : 'r'; if (sum(n) === 1) T.pist[0] = w; if (sum(n) === 13) T.pist[1] = w; ev.push({ kind: 'round', side: w }); T.live = false; scoreAt = now; }
-        else { T.round = sum(n) + 1; T.live = true; said = {}; T.slots.forEach(t => Object.assign(t, vide(), { pts: null })); ev.push({ kind: 'raz' }); }
+        else { T.round = sum(n) + 1; T.live = true; said = {}; T.slots.forEach(t => Object.assign(t, vide(), { pts: null, kda: null, d0: null })); ev.push({ kind: 'raz' }); }
       }
     }
     if (fin && now - fin.at > 1000) conclu();
     // nouveau round : le chrono repart de plus haut
     if (T.sur && !T.live && (jump && now - scoreAt > 1500 || now - scoreAt > 12000)) {
-      if (fin) conclu(); plant = null; T.live = true; T.round = sum(T.score) + 1; said = {}; T.slots.forEach(t => Object.assign(t, vide()));   // les achats repartent de zéro
+      if (fin) conclu(); plant = null; T.live = true; T.round = sum(T.score) + 1; said = {}; T.slots.forEach(t => Object.assign(t, vide(), { d0: t.kda && t.kda[1] }));   // les achats repartent de zéro ; d0 : morts au début du round
       // un round de plus finirait la map (13, ou deux d'avance en prolongation)
       for (const k of ['l', 'r']) { const a = T.score[k], b = T.score[other(k)]; if (a >= 12 && a > b && !(a >= 13 && a - b > 1)) ev.push({ kind: 'point', side: k }); }
     }
@@ -93,7 +99,7 @@ function Suivi() {
     if (bar) R.slots.forEach((r, i) => {
       const t = T.slots[i];
       if (r.agent && r.agent !== t.agent) { if (again('ag' + i, r.agent, r.sim > .78 ? 3 : 15)) t.agent = r.agent; } else run['ag' + i] = null;   // portrait noyé dans le décor : on attend 3 s de lectures d'accord
-      if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.alive ? 3 : 2)) { t.alive = r.alive; t.hp = t.alive ? r.hp : 0; } } else run['al' + i] = null;
+      if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.alive ? 3 : 2)) { t.alive = r.alive; t.hp = t.alive ? r.hp : 0; if (!t.alive && t.kda && t.d0 !== null) t.kda = [t.kda[0], Math.max(t.kda[1], t.d0 + 1), t.kda[2]]; } } else run['al' + i] = null;
       // vie : valeur du milieu sur les trois dernières lectures ; rien si la barre se confond avec le décor
       const L = bars[i]; if (!r.alive) L.length = 0; else if (r.hp !== null) { L.push(r.hp); if (L.length > 3) L.shift(); }
       if (t.alive && L.length === 3) { const h = L.slice().sort((a, b) => a - b)[1]; if (Math.abs(h - t.hp) >= .03 || h === 1) t.hp = h; }
@@ -124,7 +130,7 @@ function Suivi() {
         // les agents que la barre n'a pas encore reconnus : le portrait le plus proche, puis le dernier par élimination
         rows.forEach((r, i) => { if (at[i] >= 0 || !r.agent) return; const j = free.findIndex(k => !T.slots[k].agent && R.slots[k].near === r.agent); if (j >= 0) at[i] = free.splice(j, 1)[0]; });
         if (free.length === 1 && at.filter(k => k < 0).length === 1) at[at.indexOf(-1)] = free[0];
-        rows.forEach((r, i) => { const t = T.slots[at[i]]; if (!t) return; if (!t.agent && r.agent) t.agent = r.agent; if (r.cr !== null) t.cr = r.cr; if (r.arme) t.arme = r.arme; if (r.arme || r.sh) t.sh = r.sh; if (!r.ult) { if (t.faux) { t.faux = false; run['ul' + at[i]] = null; } return; }
+        rows.forEach((r, i) => { const t = T.slots[at[i]]; if (!t) return; if (!t.agent && r.agent) t.agent = r.agent; if (r.cr !== null) t.cr = r.cr; if (r.arme) t.arme = r.arme; if (r.arme || r.sh) t.sh = r.sh; if (r.kda && !r.kda.includes(null)) lireKda(t, at[i], r.kda); if (!r.ult) { if (t.faux) { t.faux = false; run['ul' + at[i]] = null; } return; }
           // un chiffre dans le tableau : l'ultime n'est pas prêt, même si un décor jaune derrière le portrait l'a fait croire
           if (r.ult[0] < r.ult[1] && (t.ult || R.slots[at[i]].ult)) { t.ult = false; t.faux = true; }
           t.pts = r.ult; if (t.agent) tot[t.agent] = r.ult[1]; });
@@ -159,11 +165,15 @@ const Auto = (() => {
     const n = (list, k) => { const r = S.players[k].map(p => normName(p.agent)); return list.filter(a => r.includes(a)).length; };
     const d = n(ag[0], 'A') + n(ag[1], 'B') - n(ag[0], 'B') - n(ag[1], 'A'); if (d) seen = d > 0 ? 'A' : 'B';
   }
-  /* nom du joueur d'après son agent ; s'il ne manque qu'un joueur, c'est celui qui reste */
+  /* joueur de la régie (son rang) d'après l'agent ; s'il n'en manque qu'un, c'est celui qui reste */
+  function rangs(slots, k) {
+    const free = [0, 1, 2, 3, 4], L = S.players[k], out = slots.map(s => { const i = free.findIndex(j => L[j].agent && normName(L[j].agent) === normName(s.agent)); return i < 0 ? -1 : free.splice(i, 1)[0]; });
+    if (free.length === 1) { const i = out.indexOf(-1); if (i >= 0) out[i] = free[0]; }
+    return out;
+  }
   function names(slots, k) {
-    const free = S.players[k].slice(), out = slots.map(s => { const i = free.findIndex(p => p.agent && normName(p.agent) === normName(s.agent)); return i < 0 ? null : free.splice(i, 1)[0]; });
-    if (free.length === 1) { const i = out.indexOf(null); if (i >= 0) out[i] = free[0]; }
-    return slots.map((s, i) => ({ agent: s.agent || (out[i] ? out[i].agent : ''), name: out[i] ? out[i].name : '', hp: s.alive ? s.hp : 0, dead: !s.alive, spike: s.spike, on: s.on, ult: s.ult && s.alive, soin: s.soin, cr: s.cr, ab: s.ab, arme: s.arme, sh: s.sh, pts: s.pts }));
+    const at = rangs(slots, k);
+    return slots.map((s, i) => { const p = S.players[k][at[i]]; return { agent: s.agent || (p ? p.agent : ''), name: p ? p.name : '', hp: s.alive ? s.hp : 0, dead: !s.alive, spike: s.spike, on: s.on, ult: s.ult && s.alive, soin: s.soin, cr: s.cr, ab: s.ab, arme: s.arme, sh: s.sh, pts: s.pts, kda: s.kda }; });
   }
   function state(T) {
     const r = other(left);
@@ -191,15 +201,16 @@ const Auto = (() => {
   const want = () => S.screen === 'none' && (film || S.jeu.on && !PREVIEW && !DEBUG);
   function show() {
     const on = !!(run && ready && want() && suivi.T.vu && (shown || suivi.T.sur));
-    if (on === shown) return; shown = on; HUD.show(on); updateBug(on ? 0 : .3);
+    if (on === shown) return; shown = on; HUD.show(on);
   }
-  /* ce que la régie doit savoir : état d'OBS, score lu, pistols, mi-temps */
+  /* ce que la régie doit savoir : état d'OBS, score lu, pistols, mi-temps, K/D/A (dans l'ordre des joueurs de la régie) */
   function status() {
     const T = suivi.T, o = { st: info.st, d: info.d, vu: run && info.st === 'ok' && T.la, garde: shown && !(info.st === 'ok' && T.la) };
     if (T.sur && o.vu) {
       const r = other(left), at = T.atk && team(T.atk);
       Object.assign(o, { score: { [left]: T.score.l, [r]: T.score.r }, pist: T.pist.map(p => p && team(p)), atk: at && T.live && T.round <= 24 ? (T.round <= 12 ? at : other(at)) : null, agents: T.slots.filter(s => s.agent).length, noms: 0 });
       o.noms = [[left, 0], [r, 5]].reduce((n, [k, i]) => n + T.slots.slice(i, i + 5).filter(s => s.agent && S.players[k].some(p => normName(p.agent) === normName(s.agent))).length, 0);
+      if (T.slots.some(s => s.kda)) { o.kda = {}; [[left, 0], [r, 5]].forEach(([k, i]) => { const L = [null, null, null, null, null], sl = T.slots.slice(i, i + 5); rangs(sl, k).forEach((j, n) => { if (j >= 0) L[j] = sl[n].kda; }); o.kda[k] = L; }); }
     }
     return o;
   }
@@ -211,7 +222,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=a67ce3a8'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=b29dd159'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

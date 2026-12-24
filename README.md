@@ -37,10 +37,13 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `assets/matiere/` | Les textures de ce style : papiers et `peinture-` (en gris, la couleur est posée par le code) |
 | `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py peinture` (Pillow, numpy, scipy) |
 | `assets/maps/` | Une copie légère de chaque map (environ 200 Ko au lieu de 2 à 7 Mo) ; une map absente vient de valorant-api |
+| `assets/agents/` | Une copie légère de chaque portrait d'agent (environ 140 Ko au lieu de 500 Ko à 1 Mo), même cadrage ; un agent absent vient de valorant-api |
 | `outils/version.js` | À lancer après chaque modification d'un `.js` ou d'un `.css` : `node outils/version.js`. Il met à jour les `?v=…` des pages, pour que le navigateur ne mélange pas anciens et nouveaux fichiers après une mise en ligne |
 | `outils/maps/` | Le programme qui a fabriqué ces copies, à relancer pour une nouvelle map : `python outils/maps/maps.py`, puis ajouter son nom à `MAPS_LOCAL` dans `core.js` |
+| `outils/agents/` | Le programme qui a fabriqué ces portraits, à relancer pour un nouvel agent : `python outils/agents/agents.py`, puis ajouter son nom à `AGENTS_LOCAL` dans `core.js` |
+| `exemple.js` | Le match inventé (NOVA contre KAIROS) de la page Aperçu, tant que la régie est vide |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1, qrcode-generator 1.4.4 et la police Anton (licence OFL), copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
-| `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
+| `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la régie (annuler, équipes enregistrées, casters, sponsors, arbre), la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
 | `obs.js` | Fabrique le fichier à importer dans OBS |
 | `jeu.js`, `jeu.css` | Overlay de jeu : l'affichage |
@@ -70,7 +73,7 @@ Un nouvel agent sorti après la mise à jour du site utilise un cadrage moyen : 
 | --- | --- | --- |
 | **Avant le match** | | |
 | `A` | Attente | « STARTING SOON », compte à rebours jusqu'à l'heure de début, les deux équipes |
-| `C` | Casters | Deux cadres 16:9 transparents pour les webcams, nom et réseau sous chacun |
+| `C` | Casters | Un, deux ou trois cadres 16:9 transparents pour les webcams, nom et réseau sous chacun |
 | `V` | Veto des maps | Les 7 étapes du veto dans l'ordre, avec le logo de l'équipe : bans en gris barrés d'une croix rouge, picks et decider en couleur avec le numéro de map |
 | `P` | Présentation | Les deux logos sur des dalles inclinées face à face, les noms, la phase et le format |
 | `L` | Compositions | Les 5 joueurs de chaque équipe avec l'icône de leur agent |
@@ -84,8 +87,9 @@ Un nouvel agent sorti après la mise à jour du site utilise un cadrage moyen : 
 | `6` | Résumé série | Une carte par map de la série : image, score, qui l'a choisie, map à venir |
 | `7` | Vainqueur série | Sur fond noir strié, « VICTORY » (« VICTOIRE » en français) passe trois fois en lettres géantes coupées par les bords, apparaît en fantôme puis se pose au centre et rétrécit doucement. Un trait de lumière à la couleur du vainqueur le traverse, éclair blanc : le logo de l'équipe apparaît, un second trait le traverse, des étincelles blanches filent autour. Puis « Vainqueur de la série », le nom lettre par lettre, le score de la série et le résultat de chaque map (en blanc les maps gagnées par le vainqueur). Un filet à la couleur du vainqueur court en bas de l'écran. Une fois posé, l'écran ne bouge plus |
 | `8` | Match suivant | « Up next », phase, les deux équipes, la date et l'heure |
+| `9` | Arbre du tournoi | 4 ou 8 équipes, élimination directe : les gagnants avancent tout seuls |
 | **Toujours** | | |
-| `0` | Retour au jeu | Overlay transparent, avec le bandeau en jeu s'il est activé |
+| `0` | Retour au jeu | Overlay transparent, avec l'overlay de jeu s'il est activé |
 | `R` | Rejouer | Relance l'animation de l'écran affiché |
 
 Depuis le jeu, chaque écran entre avec sa propre animation. D'un écran à l'autre, la transition PRIZM (environ 2 s) couvre le changement toute seule. Si tu changes encore d'écran pendant qu'elle se ferme, elle continue et atterrit directement sur le dernier choisi.
@@ -94,12 +98,13 @@ Les chiffres marchent aussi en AZERTY sans Maj.
 
 ### Les webcams des casters
 
-L'écran Casters perce deux trous dans son fond. Dans OBS, place les caméras **sous** la source navigateur de l'overlay :
+L'écran Casters perce un trou par caster dans son fond (1, 2 ou 3, à choisir dans Préparer › Casters). Le fichier OBS place les webcams tout seul ; si tu changes le nombre de casters, télécharge-le à nouveau. À la main, dans OBS, place les caméras **sous** la source navigateur de l'overlay :
 
-| Caméra | Taille | Position |
+| Casters | Taille | Positions |
 | --- | --- | --- |
-| Caster 1 | 800×450 | x 120, y 332 |
-| Caster 2 | 800×450 | x 1000, y 332 |
+| 1 | 960×540 | x 480, y 312 |
+| 2 | 800×450 | x 120 et 1000, y 332 |
+| 3 | 560×315 | x 80, 680 et 1280, y 372 |
 
 Les autres écrans ont un fond plein et cachent les caméras. Pendant le jeu, l'overlay est transparent : elles se verraient par-dessus la partie. Masque-les dans OBS en revenant au jeu, ou mets-les dans une scène à part avec l'overlay.
 
@@ -107,20 +112,23 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 ## La régie
 
-La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie. La ligne « En jeu » montre l'overlay de jeu sur de vraies images de match (servies par YouTube, avec un lien vers la vidéo ; elles ne sont pas dans ce dépôt), avec les noms de la régie : round en cours, phase d'achat (avec et sans Tab), spike posé, 1 contre 3, round gagné, balles de map et de match, bandeau seul.
+La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie. La ligne « En jeu » montre l'overlay de jeu sur de vraies images de match (servies par YouTube, avec un lien vers la vidéo ; elles ne sont pas dans ce dépôt), avec les noms de la régie : round en cours, phase d'achat (avec et sans Tab), spike posé, 1 contre 3, round gagné, balles de map et de match.
 
 **Tester avec ton match** : dans la page Aperçu, « Ouvrir une vidéo ou une capture » prend un enregistrement de Valorant en vue observateur (16:9, plein écran, sans overlay par-dessus ; MP4 conseillé). L'overlay le lit comme il lit OBS : score, joueurs, spike, Tab, rounds. Le fichier reste sur ton PC. « Masquer l'overlay » permet de comparer avec le jeu.
 
 Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en noir plein (blanc en mode sombre). Les autres sont **verts** quand leur transition est prête, **rouges** sinon : changer à ce moment-là donne le volet de base. La régie suit le mode clair ou sombre de l'appareil.
 
 - **Antenne** : les écrans dans l'ordre de la soirée, par moment (avant le match, après chaque map, fin de la série). Dans cet ordre, chaque écran a sa transition vers le suivant (voir plus haut). La pause technique se lance à tout moment. Sur ordinateur, la lettre ou le chiffre dans le coin de chaque bouton est son raccourci clavier.
-- **Préparer** : les équipes (nom, tag, logo, couleur) ; l'heure de début ou un raccourci « 5, 10, 15 min » pour le compte à rebours ; les casters ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; le match suivant (équipes, logos facultatifs, phase, date, heure) pour l'écran « Next match ».
+- **Préparer** : les équipes (nom, tag, logo, couleur) ; l'heure de début ou un raccourci « 5, 10, 15 min » pour le compte à rebours ; les casters (1, 2 ou 3) ; les sponsors ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; le match suivant (équipes, logos facultatifs, phase, date, heure) pour l'écran « Next match » ; l'arbre du tournoi.
+- **Annuler** (en haut, ou Ctrl+Z ; Ctrl+Y rétablit) : revient sur les derniers changements du match. Un nom tapé compte pour un seul changement. L'écran à l'antenne ne bouge pas.
+- **Équipes enregistrées** : « Enregistrer » garde le nom, le tag, le logo, la couleur et les joueurs d'une équipe ; la liste au-dessus du nom la remet d'un côté ou de l'autre. Leur nom suffit pour retrouver leur logo dans le match suivant et l'arbre. Elles restent sur cet appareil : pour les passer à un autre, exporte puis importe la sauvegarde.
+- **Sponsors** : quatre logos au plus. En jeu, un à la fois en haut à droite, au-dessus des kills de Valorant, il change toutes les 20 s (« En jeu : Masqués » les retire). Tous ensemble sur Attente et Pause. Un logo clair est posé sur du papier noir, les autres sur du papier clair.
+- **Arbre du tournoi** : les noms du premier tour et les scores. Quand le match en cours y est, un bouton y reporte le score de la série.
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
 - **Joueurs** : un tableau par équipe sur ordinateur ; sur téléphone, une ligne par joueur à toucher pour modifier. **« Remplir depuis une photo »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
 - **Garde-fou** : « Vainqueur map » demande confirmation tant que la map n'est pas finie (13 rounds et pas d'égalité), « Vainqueur série » tant que la série n'est pas finie. Sinon l'écran annoncerait le mauvais vainqueur.
 - **Stats par map** : chaque map garde ses stats de joueurs. Changer de map (boutons Map 1, 2, 3… ou « Passer à la map suivante ») range celles de la map quittée et ramène celles de la map choisie. Dans « Joueurs », « Stats calculées sur » : la map en cours, ou toute la série (kills, morts, assists, first bloods additionnés ; ACS pondéré par les rounds joués). Les écrans MVP et Meilleurs joueurs suivent ce choix.
-- **Bandeau en jeu** (sous les écrans) : sur « Retour au jeu », un petit bandeau avec les logos, les tags, le score de la série, le format et la map en cours. Masqué par défaut ; position au choix dans les quatre coins.
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
 - **Réglages** : événement, message de pause, style de l'overlay (Papier ou Sombre), couleur, fond (style Sombre), langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
 
@@ -149,16 +157,16 @@ Dans la régie, « Réglages → OBS » (ou « Installer dans OBS » sur l'accue
 
 1. **Collection de scènes → Importer**, et choisis ce fichier. Tes scènes actuelles restent dans leur propre collection.
 2. Dans le même menu, sélectionne **PRIZM Cast**.
-3. Double-clique sur « Webcam caster 1 » et « Webcam caster 2 » pour choisir les caméras.
+3. Double-clique sur « Webcam caster 1 », « Webcam caster 2 »… pour choisir les caméras.
 
 Le fichier contient une scène par moment, avec le même overlay partout :
 
 | Scène | Contenu | Écrans de l'overlay |
 | --- | --- | --- |
-| Jeu | Valorant + overlay | Retour au jeu (avec l'overlay de jeu ou le bandeau s'ils sont affichés) |
+| Jeu | Valorant + overlay | Retour au jeu (avec l'overlay de jeu s'il est affiché) |
 | Attente | Overlay | Attente, Pause |
 | Présentation | Overlay | Veto, Présentation, Compositions |
-| Casters | Les deux webcams à leur place + overlay | Casters |
+| Casters | Les webcams à leur place (1 à 3) + overlay | Casters |
 | Résultats | Overlay | Vainqueurs, stats, scoreboard, MVP, série, match suivant |
 
 Change les noms dans la régie **avant** de télécharger le fichier. Une case vide : pas de scène pour ce moment, OBS reste sur celle du jeu. Le même nom deux fois : une seule scène pour les deux. Tu peux ajouter ce que tu veux dans chaque scène (musique d'attente, logo de sponsor…), au-dessus de l'overlay : ses écrans ont un fond plein.
@@ -180,7 +188,7 @@ Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant su
 | Score, chrono, spike posé, porteur du spike | Numéro du round, round gagné, balle de map ou de match |
 | Agents, vie, éliminés, ultimes prêts, joueur observé | Nom des joueurs (d'après les agents des compos), 1 contre plusieurs |
 | Joueur observé (bas de l'écran) | Vie exacte, argent, charges des compétences, points d'ultime |
-| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier et points d'ultime (4/8) des dix joueurs, rounds précédents |
+| Tableau des scores (Tab), quand l'observateur l'ouvre | Argent, arme, bouclier, points d'ultime (4/8) et kills, morts, assists des dix joueurs, rounds précédents |
 | Barre rouge (attaque) ou verte (défense) | Côté de chaque équipe, même après la mi-temps |
 
 La régie se remplit aussi : score de la map, mi-temps, pistols, première équipe en attaque, et passage à la map suivante quand une nouvelle partie commence. Tout reste modifiable à la main. Elle doit être ouverte quelque part (téléphone ou PC) pour enregistrer le score.
@@ -190,6 +198,8 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 - Mets les **agents** dans les compositions avant la map : c'est comme ça que l'overlay retrouve les noms et place les équipes. Sans eux, il affiche le nom des agents. Équipes dans le mauvais sens : « Inverser les équipes ».
 - Valorant en 16:9 (1920×1080 conseillé), avec l'affichage d'observateur d'origine visible. Ne mets rien par-dessus la barre du haut dans le jeu ; dans OBS, tu peux.
 - **Argent et armes des dix joueurs** : Valorant ne les montre que dans le tableau. Pendant la phase d'achat, l'observateur appuie un instant sur **Tab** : l'overlay recouvre le tableau par un panneau « Phase d'achat », puis garde ces infos dans les cartes jusqu'à la fin du round.
+- **Kills, morts, assists** : lus dans Tab. Ils s'affichent sur la carte d'un joueur mort et remplissent les stats de la régie ; entre deux Tab, seules les morts vues à l'écran s'ajoutent. L'ACS, les first bloods, les plants et les defuses se remplissent toujours en fin de map (« Remplir depuis une photo »).
+- **Maps et tournoi** : tout en haut à gauche, les maps de la série (score et couleur du vainqueur, map en cours, decider) ; à droite, le tournoi et la phase.
 - **Ultimes** : un rond à côté du portrait, un segment par point, tout jaune quand il est prêt. Tab les donne pour les dix joueurs ; entre deux Tab, seul le joueur observé est mis à jour.
 - **Rounds précédents** : en bas du panneau « Phase d'achat », une ligne par équipe. L'icône dit comment le round a été gagné : crâne (élimination), éclat (explosion), pince (désamorcé), sablier (temps écoulé). Tab les donne tous, même si l'overlay est lancé en cours de map ; case sans icône : pas pu lire. Pas de lecture en prolongation, seulement les rounds vus en direct.
 - **Compétences** : lues sur le joueur observé, puis retenues. Passe d'un joueur à l'autre pendant l'achat pour les avoir toutes.
@@ -204,7 +214,7 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 
 **Ne montre jamais le code de salle à l'écran pendant le live.** Toute personne qui le connaît peut piloter ton overlay. En cas de doute, change de salle dans « Réglages → Liaison téléphone » de la régie. L'écran du QR ne s'affiche tout seul que si OBS n'est ni en direct ni en enregistrement, se retire au bout de 2 minutes, et disparaît dès que le direct ou l'enregistrement démarre. Le QR est aussi dans la régie (« Réglages → Liaison téléphone »).
 
-L'overlay garde le dernier état du match et le renvoie à chaque régie qui se connecte. Une régie neuve (autre téléphone, navigation privée, ou Safari qui a vidé ses données après 7 jours sans visite) récupère donc le match au lieu de l'écraser avec les données d'exemple.
+L'overlay garde le dernier état du match et le renvoie à chaque régie qui se connecte. Une régie neuve (autre téléphone, navigation privée, ou Safari qui a vidé ses données après 7 jours sans visite) récupère donc le match au lieu de l'écraser avec un match vide.
 
 ### Changer de scène tout seul
 
@@ -218,7 +228,13 @@ Utilise la transition « Coupe » dans OBS.
 
 ### Si la liaison ne marche plus
 
-La liaison passe par un projet Supabase en offre gratuite. Supabase met en pause les projets gratuits sans activité de base de données pendant 7 jours (la liaison seule n'en crée pas). Si le projet n'a pas d'autre activité, ouvre-le dans le tableau de bord Supabase quelques jours avant un match. Si la régie affiche « La liaison ne répond pas depuis 20 s », vérifie internet puis le tableau de bord Supabase (« Resume project » si le projet est en pause). La régie et OBS sur le même PC continuent de se synchroniser sans internet.
+La liaison passe par un projet Supabase en offre gratuite. Supabase met en pause les projets gratuits sans activité de base de données pendant 7 jours (la liaison seule n'en crée pas). Trois choses évitent la surprise le soir du match :
+
+- chaque matin, GitHub vérifie que le projet répond (`.github/workflows/liaison.yml`) et envoie un e-mail au propriétaire du dépôt s'il est en pause ;
+- la régie affiche un bandeau si le projet est en pause, avec le lien pour le relancer (« Resume project », quelques minutes) ;
+- sans la liaison, la régie marche quand même sur le PC du cast, ouverte **dans OBS** : Docks › Docks de navigateur personnalisés, avec l'adresse de la régie.
+
+GitHub arrête ce contrôle après 60 jours sans changement dans le dépôt : il prévient par e-mail, un clic le remet en route.
 
 **Vérifier avant un match** : Réglages › Liaison téléphone › « Tester la liaison ». La régie affiche, avec un point vert, orange ou rouge :
 
@@ -245,7 +261,7 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 | `?room=CODE` | Force la salle de liaison |
 | `?preview=1` | Faux fond de jeu, sans liaison (pour tester) |
 | `?clear=1` | Avec `preview`, enlève le faux fond |
-| `?screen=scoreboard` | Écran affiché au chargement (`soon`, `intro`, `veto`, `rosters`, `casters`, `pause`, `winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`) |
+| `?screen=scoreboard` | Écran affiché au chargement (`soon`, `intro`, `veto`, `rosters`, `casters`, `pause`, `winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`, `arbre`) |
 | `?debug=mvp&t=in` | Animation en pause, pour capturer des images (`t=out` pour la sortie) |
 
 ## Tests
@@ -259,11 +275,11 @@ node tests/obs.js
 node tests/jeu.js
 ```
 
-Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map et le bandeau en jeu. GitHub les lance à chaque push (onglet Actions).
+Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map, une régie vide, l'annulation et les équipes enregistrées. GitHub les lance à chaque push (onglet Actions).
 
 ## Sauvegarde
 
-La régie garde tout dans le navigateur. « Réglages → Sauvegarde » exporte ou importe un fichier JSON (pratique pour préparer les équipes à l'avance), et charge des données d'exemple.
+La régie garde tout dans le navigateur. « Réglages → Sauvegarde » exporte ou importe un fichier JSON (pratique pour préparer les équipes à l'avance), et « Tout vider » repart d'un match vide.
 
 ## Sources des matchs de test
 

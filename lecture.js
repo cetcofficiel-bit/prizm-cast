@@ -176,13 +176,20 @@ const Lecture = (() => {
   }
 
   /* ---------- tableau des scores (touche Tab) ----------
-     Lignes 204 à 504. En observateur, il montre l'argent, l'arme et le bouclier des dix joueurs. → null s'il n'est pas ouvert, sinon 10 × { agent, cr, arme, sh: 0 sans bouclier, 1 léger, 2 lourd, ult:[points, total] } */
+     Lignes 204 à 504. En observateur, il montre l'argent, l'arme, le bouclier et les K/D/A des dix joueurs. → null s'il n'est pas ouvert, sinon 10 × { agent, cr, arme, sh: 0 sans bouclier, 1 léger, 2 lourd, ult:[points, total], kda:[kills, morts, assists] } */
   const TY = [33.3, 55.8, 78.6, 101, 123.7, 186.3, 209, 231.7, 254.3, 277], TH = 300, TA = 21; let GUN = [];
   const guns = list => { GUN = list.map(a => { let m = 0; const v = Float32Array.from(a.px); for (const z of v) m += z; m /= v.length; let s = 0; for (let i = 0; i < v.length; i++) { v[i] -= m; s += v[i] * v[i]; } return { name: a.name, v, n: Math.sqrt(s) }; }); };   // silhouettes : 90×24, centrées
   function row(px, y) {   // agent de la ligne
     let b = { name: '', r: 0 }, two = 0;
     for (const a of AG) { let m = 0; const t = a.t; for (const ox of [382, 383]) for (const oy of [Math.round(y - 10.5), Math.round(y - 9.5)]) m = Math.max(m, match(px, t, oy * W + ox)[0]); if (m > b.r) { two = b.r; b = { name: a.name, r: m }; } else if (m > two) two = m; }
     return b.r > .55 && b.r - two > .1 ? b.name : '';
+  }
+  /* kills, morts, assists : un ou deux chiffres centrés dans leur colonne. null : pas sûr */
+  function kda(g, y) {
+    return [635.6, 662.2, 688.8].map(x => {
+      const [u, t, o] = [0, -2.6, 2.6].map(e => { const p = patch(g, x + e, y, 7.2, 9.7), d = digit(p), n = sign(p)[0]; return k => d[k] === undefined ? d : d[k] * n; }), top = (f, a) => best(f(-1), a, 9);
+      const i = top(u, 0), d = top(t, 1), c = top(o, 0), one = u(i) * (1 - Math.min(t(d), o(c))), two = t(d) * o(c); return Math.max(one, two) < .45 ? null : one >= two ? i : d * 10 + c;
+    });
   }
   function board(px) {
     if (!row(px, TY[0]) && !row(px, TY[5]) && !row(px, TY[2])) return null;
@@ -198,7 +205,7 @@ const Lecture = (() => {
       }
       const d = x => { const p = digit(patch(g, x, y, 6.4, 9)), i = best(p, 0, 9); return [i, p[i]]; }, a = d(573.9), b = d(591), u = a[1] > .8 && b[1] > .8 && b[0] >= 5 && a[0] <= b[0] ? [a[0], b[0]] : null;
       let bg = 0, sh = 0; for (let j = 6; j < 19; j++) for (const x of [780, 782, 803, 805]) bg += g[(y0 + j) * W + x] / 52; for (let j = 6; j < 19; j++) for (let x = 786; x < 799; x++) sh += g[(y0 + j) * W + x] - bg > (255 - bg) * .45;
-      return { agent: names[k], cr: cr[0], arme: gun.r > .66 ? gun.name : '', sh: sh > 58 ? 2 : sh > 20 ? 1 : 0, ult: u };
+      return { agent: names[k], cr: cr[0], arme: gun.r > .66 ? gun.name : '', sh: sh > 58 ? 2 : sh > 20 ? 1 : 0, ult: u, kda: kda(g, y) };
     });
   }
 
@@ -239,7 +246,7 @@ const Lecture = (() => {
     slots.forEach((s, i) => { s.on = i === on[0] && on[1] > .55 && on[1] - on[2] > .08; s.spike = !planted && i === sp[0] && sp[1] > .6; });
     return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
-  return { read, low, board, hist, agents, guns, W, H, A, TA, TH };
+  return { read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
 })();
 
 /* ================= LIAISON AVEC OBS =================

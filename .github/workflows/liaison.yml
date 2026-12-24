@@ -1,0 +1,24 @@
+# Une fois par jour : la liaison téléphone répond-elle ? Sinon ce contrôle échoue, et GitHub envoie un e-mail au propriétaire du dépôt.
+# Il ne fait que regarder, avec la clé publique du site ; relancer le projet se fait dans le tableau de bord Supabase.
+name: Liaison téléphone
+on:
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  liaison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          url=$(sed -n "s/^const LINK_URL = '\(.*\)';.*/\1/p" core.js); key=$(sed -n "s/^const LINK_KEY = '\(.*\)';.*/\1/p" core.js)
+          for i in 1 2 3; do
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "apikey: $key" "$url/auth/v1/health" || true); echo "réponse $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 60
+          done
+          echo "::error::La liaison téléphone ne répond pas (réponse $code ; 540 : projet en pause). Ouvre https://supabase.com/dashboard et relance le projet (Resume project)."
+          exit 1

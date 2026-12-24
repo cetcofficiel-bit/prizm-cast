@@ -33,6 +33,20 @@
 
 .jx-ev{position:absolute;left:960px;top:86px;width:0;height:0;visibility:hidden}
 
+/* ---------- coins du haut : maps de la série à gauche, tournoi à droite, sponsor dessous ----------
+   Une ligne de 25 px au ras du bord : la minimap et le fil des kills de Valorant restent visibles */
+.jx-ser,.jx-evt{position:absolute;top:0;height:25px;display:flex;align-items:center;white-space:nowrap;font:600 17px/1 var(--label);color:rgba(255,255,255,.86);isolation:isolate}
+.jx-ser{left:0;padding:0 14px 0 6px}.jx-evt{right:0;padding:0 16px 0 14px;gap:14px}
+.jx-ser canvas{left:0;top:0;z-index:-1}.jx-evt canvas{right:0;top:0;z-index:-1}
+.jx-ser span{display:flex;align-items:center;gap:6px;height:22px;padding:0 9px}
+.jx-ser span.on{background:#efede6;color:var(--ink);font-weight:700;clip-path:polygon(0 0,100% 0,98% 100%,1% 94%)}
+.jx-ser u{width:8px;height:14px;text-decoration:none;transform:skewX(-14deg)}
+.jx-ser i{font-style:normal;color:rgba(255,255,255,.6)}
+.jx-ser b,.jx-evt .e{font-weight:700;color:#fff}
+.jx-spo{position:absolute;right:12px;top:28px;width:200px;height:72px}   /* le fil des kills commence à y 96 */
+.jx-spo div{position:absolute;inset:0}
+.jx-spo img{position:absolute;left:24px;top:12px;width:152px;height:43px;object-fit:contain}
+
 /* ---------- les dix joueurs : une carte chacun ----------
    Taille et place habituelles des grands casts : 311 px de large, une carte tous les 106 px, de 548 à 1066 px, à 16 px du bord */
 .jx-col{--surl:#ffd22e;position:absolute;top:548px;width:360px;height:518px}
@@ -148,3 +162,6 @@
 .jx-eco .cr{width:66px;flex:none;text-align:right;font:700 25px/1 var(--label)}
 .jx-eco .r .cr{text-align:left}
 .jx-eco .ko{opacity:.45}
+/* K/D/A du joueur éliminé */
+.jx-p .pa i{font-style:normal;opacity:.5;margin:0 4px}
+.jx-p.ko .pa.n{font-size:23px;font-weight:700;color:rgba(255,255,255,.88)}

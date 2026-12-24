@@ -15,9 +15,9 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=a2d1ed72"></script>
-<link rel="stylesheet" href="jeu.css?v=1447ef5a">
-<link rel="stylesheet" href="matiere.css?v=e8521f36">
+<script src="core.js?v=26943f41"></script>
+<link rel="stylesheet" href="jeu.css?v=e9ec5130">
+<link rel="stylesheet" href="matiere.css?v=1b610f6c">
 <style>
 /* Direction
    - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
@@ -490,27 +490,36 @@ svg{display:block}
 
 /* ================= CASTERS : cadres webcam (le fond est percé, les caméras passent dessous dans OBS) ================= */
 .cs-title{font-size:96px}
-.cs-frame{position:absolute;width:802px;height:455px;border:1px solid var(--line);border-top:4px solid var(--acc)}
+.cs-frame{position:absolute;border:1px solid var(--line);border-top:4px solid var(--acc)}
 .cs-ph{position:absolute;inset:0;display:grid;place-items:center;font:500 24px/1 var(--label);color:rgba(255,255,255,.45)}
-.cs-plate{position:absolute;width:800px;height:104px;display:flex;align-items:center;gap:24px;padding:0 28px;background:rgba(17,20,26,.88);border:1px solid var(--line)}
+.cs-plate{position:absolute;height:104px;display:flex;align-items:center;gap:24px;padding:0 28px;background:rgba(17,20,26,.88);border:1px solid var(--line)}
 .cs-plate .nm{font:700 64px/1 var(--display);text-transform:uppercase;white-space:nowrap}
 .cs-plate .hn{font:500 26px/1 var(--label);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ================= BANDEAU EN JEU : équipes et score de la série par-dessus la partie ================= */
-#bug{position:absolute;z-index:30;display:flex;align-items:stretch;height:52px;background:rgba(10,12,16,.92);border:1px solid var(--line);visibility:hidden;pointer-events:none}
-#bug.tl{left:32px;top:32px}
-#bug.tr{right:32px;top:32px}
-#bug.bl{left:32px;bottom:32px}
-#bug.br{right:32px;bottom:32px}
-#bug .bg-t{display:flex;align-items:center;gap:10px;padding:0 14px;font:700 28px/1 var(--display);text-transform:uppercase;white-space:nowrap}
-#bug .bg-t.a{border-left:5px solid var(--ta)}
-#bug .bg-t.b{border-right:5px solid var(--tb)}
-#bug .lg{width:32px;height:32px;display:grid;place-items:center;flex:none}
-#bug .lg img{width:100%;height:100%;object-fit:contain}
-#bug .lg .mono{font-size:12px;background:none;border:0}
-#bug .bg-sc{display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--acc);color:var(--on-acc);font:700 34px/1 var(--display)}
-#bug .bg-sc i{font-style:normal;opacity:.6;font-size:26px}
-#bug .bg-m{display:flex;align-items:center;padding:0 16px;font:600 18px/1 var(--label);color:var(--t2);border-left:1px solid var(--line);white-space:nowrap}
+/* ================= SPONSORS : attente et pause ================= */
+.spo{position:absolute;left:96px;bottom:104px;display:flex;gap:18px}
+.sp{position:relative;width:250px;height:104px;background:#f1efe8}
+.sp.dark{background:#111318}
+.sp img{position:absolute;left:28px;top:20px;width:194px;height:64px;object-fit:contain}
+
+/* ================= ARBRE DU TOURNOI ================= */
+.ar-h{position:absolute;top:226px;height:32px;font:600 25px/32px var(--label);color:var(--t2);text-align:left}
+.ar-c{position:absolute;overflow:visible;fill:none;stroke:var(--line);stroke-width:3}
+.ar-c path{stroke:var(--line)}
+.ar-c path.w{stroke:var(--acc);stroke-width:5}
+.ar-b{position:absolute;display:grid;grid-template-rows:1fr 1fr;background:rgba(17,20,26,.88);border:1px solid var(--line)}
+.ar-t{position:relative;display:flex;align-items:center;gap:14px;padding:0 20px;min-width:0}
+.ar-t+.ar-t::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+.ar-t .lg{width:40px;height:40px;flex:none}
+.ar-t .lg img{width:100%;height:100%;object-fit:contain}
+.ar-t .nm{flex:1;min-width:0;font:700 36px/1.1 var(--display);text-transform:uppercase;white-space:nowrap;color:var(--t1)}
+.ar-t b{font:700 40px/1 var(--display);color:var(--t2)}
+.ar-t.w b{background:var(--acc);color:var(--on-acc);margin-right:-6px;padding:2px 14px 3px;clip-path:polygon(16% 0,100% 0,84% 100%,0 100%)}
+.ar-t.l .nm,.ar-t.l b{color:var(--t3)}
+.ar-t.l .lg{opacity:.45}
+.ar-t.x .nm{color:var(--t3);font-weight:500;font-size:28px}
+.ar-t.v{background:var(--acc)}
+.ar-t.v .nm,.ar-t.v b{color:var(--on-acc)}
 
 /* ================= LIAISON (QR) ================= */
 #pair{position:absolute;inset:0;z-index:60;overflow:hidden;display:none;background:var(--bg)}
@@ -541,7 +550,6 @@ svg{display:block}
     <div class="s-sub"><span id="stgSub">PRIZM CUP</span></div>
   </div>
 
-  <div id="bug"></div>
 
   <div id="pair">
     <div class="pr-in">
@@ -557,8 +565,9 @@ svg{display:block}
   </div>
 </div>
 
+<script src="exemple.js?v=83261021"></script>
 <script src="fluide.js?v=f93c9423"></script>
-<script src="matiere.js?v=86e84034"></script>
+<script src="matiere.js?v=3bd30928"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -580,6 +589,7 @@ if (qp.has('clear')) document.body.classList.remove('preview');
 const IN = 'power3.out', OUT = 'power2.in';
 
 let S = prizmLoad();
+if (PREVIEW && !qp.has('embed') && !(S.ts > 1)) S = prizmMerge(EXEMPLE);   // page Aperçu ouverte seule, sans régie
 setAccent(document.documentElement, S.brand.accent);
 setTeamColors();
 let CLK = 0;        // avance de cette horloge sur celle de la régie qui a réglé le compte à rebours (ms)
@@ -619,6 +629,17 @@ document.getElementById('prK').innerHTML = prizmLogo('', false);
 function mono(t) { return `<div class="mono"><span>${esc((t.tag || t.name || '?').slice(0, 4).toUpperCase())}</span></div>`; }
 /* petit logo à côté d'un sigle ; rien si l'équipe n'en a pas (le sigle suffit) */
 function sig(t) { const d = safeLogo(t.logo); return d ? `<img class="sig" src="${esc(d)}" alt="">` : ''; }
+/* papier sous un logo de sponsor : 'dark' si le logo est clair. Calculé une fois par logo, dès qu'il arrive ; l'image se redessine si la réponse change */
+const TONS = new Map();
+function tonLogo(d) {
+  const k = logoId(d); if (TONS.has(k)) return TONS.get(k); TONS.set(k, 'light');
+  loadImg(d).then(i => {
+    const c = document.createElement('canvas'); c.width = 60; c.height = 30; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, 60, 30);
+    const p = x.getImageData(0, 0, 60, 30).data; let n = 0, s = 0; for (let j = 0; j < p.length; j += 4) if (p[j + 3] > 128) { n++; s += .2126 * p[j] + .7152 * p[j + 1] + .0722 * p[j + 2]; }
+    if (n && s / n > 170 && n < 1750) { TONS.set(k, 'dark'); if (['soon', 'pause'].includes(ENGINE.cur)) ENGINE.refresh(); if (typeof HUD !== 'undefined') HUD.coins(); }   // une image pleine, sans transparence, garde le papier clair
+  }).catch(() => {});
+  return 'light';
+}
 function logo(t) { const d = safeLogo(t.logo); return d ? `<img src="${esc(d)}" alt="">` : mono(t); }
 /* couleurs des équipes (régie › Équipes) : A et B, avec leurs variantes rgb pour les dégradés */
 function setTeamColors() {
@@ -639,7 +660,7 @@ const FR = {
   'Maps won': 'Maps gagnées', 'Next match': 'Match suivant', 'NEXT MATCH': 'MATCH SUIVANT', 'Starts at': 'Début à', 'Starts in': 'Début dans', 'TECHNICAL PAUSE': 'PAUSE TECHNIQUE',
   'STARTING SOON': 'DÉBUT IMMINENT', 'Technical pause': 'Pause technique', 'Starting soon': 'Début imminent', 'Pre-match': 'Avant-match', 'Ban': 'Ban',
   'Last map': 'Dernière map', 'MAP VETO': 'VETO DES MAPS', 'Map veto': 'Veto des maps', 'Starting lineup': 'Composition', 'Lineups': 'Compositions',
-  'YOUR CASTERS': 'VOS CASTERS', 'Series': 'Série'
+  'YOUR CASTERS': 'VOS CASTERS', 'YOUR CASTER': 'VOTRE CASTER', 'BRACKET': 'ARBRE', 'Bracket': 'Tournoi', 'Quarterfinals': 'Quarts de finale', 'Semifinals': 'Demi-finales', 'Final': 'Finale', 'Series': 'Série'
 };
 const T = s => (S.brand.lang === 'fr' && FR[s]) || s;
 const bestOf = n => S.brand.lang === 'fr' ? `BO${n}` : `Best of ${n}`;
@@ -672,7 +693,7 @@ const CROPS = new Map(), CDONE = new Set();
 let imgQ = Promise.resolve();
 const loadImg = url => new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = url; });
 /* décodée hors du fil principal avant d'être dessinée ; copie locale absente : l'image d'origine */
-const loadPic = url => loadImg(url).catch(e => { const m = /^assets\/maps\/(.+)\.webp$/.exec(url), i = m && mapInfo(m[1]); if (i && i.splash) return loadImg(i.splash); throw e; }).then(i => i.decode().then(() => i, () => i));
+const loadPic = url => loadImg(url).catch(e => { const o = origine(url); if (o) return loadImg(o); throw e; }).then(i => i.decode().then(() => i, () => i));
 const cKey = (url, s) => url + '|' + JSON.stringify(s);
 /* s : { w, h } taille du cadre ; soit { W, L, T } image posée à la largeur W en (L, T), soit recouvrement (z zoom, fx cadrage horizontal) ;
    fill, filter, alpha en option (pour le fond) */
@@ -724,7 +745,6 @@ const CARD_SPEC = { w: 146, h: 708, W: 1190, L: -522, T: -26 };
 const MVP_SPEC = { w: 1244, h: 1080, W: 2250, L: -470, T: -105 };
 const LEAD_SPEC = { w: 414, h: 656, W: 1100, L: -343, T: -24 };
 const splashOf = name => { const n = normName(name), m = mapInfo(name); return MAPS_LOCAL.has(n) ? `assets/maps/${n}.webp` : m && m.splash; };
-const portraitOf = name => { const a = agentInfo(name); return a && a.portrait; };
 function agentTag(name, spec, cls) {
   const u = portraitOf(name);
   return u ? cropTag(u, spec, cls) : `<div class="ag-fb">${esc(String(name || ''))}</div>`;
@@ -1862,8 +1882,9 @@ function holdScreen(pause) {
           <div class="kick">${pause ? mapLine() : matchKick()}</div>
           <div class="hd-title">${chars(T(pause ? 'TECHNICAL PAUSE' : 'STARTING SOON'))}</div>
           ${sub}
-          <div class="wn-strip">${side('A')}${mid}${side('B')}</div>
+          ${['A', 'B'].some(k => { const t = teamOf(S, k); return t.name || t.tag || t.logo; }) ? `<div class="wn-strip">${side('A')}${mid}${side('B')}</div>` : ''}
         </div>
+        ${sponsors(S).length ? `<div class="spo">${sponsors(S).map(d => `<div class="sp ${tonLogo(d)}"><img src="${esc(d)}" alt=""></div>`).join('')}</div>` : ''}
         ${chromeHTML(T(pause ? 'Technical pause' : 'Starting soon'))}
       </div>`;
       fit($(r, '.hd-title'), 1500, 208, 120);
@@ -1876,14 +1897,15 @@ function holdScreen(pause) {
       fadeUp(c, $(r, '.hd-txt .kick'), .1, { y: 12 });
       riseChars(c, $(r, '.hd-title'), .16);
       fadeUp(c, $$(r, '.hd-cd span,.hd-cd b,.hd-msg'), .5, { s: .06 });
-      slantIn(c, $(r, '.wn-strip'), .66, { d: .7 });
+      $$(r, '.wn-strip').forEach(e => slantIn(c, e, .66, { d: .7 }));
       c.fromTo($$(r, '.wn-strip > *'), { autoAlpha: 0 }, { autoAlpha: 1, duration: .4, ease: IN, stagger: .04 }, .82);
+      $$(r, '.sp').forEach((e, i) => slantIn(c, e, .95 + i * .07, { d: .55 }));
       chromeIn(c, r, .1);
       return tl.add(c, D);
     },
     out(r) {
       const tl = gsap.timeline({ defaults: { ease: OUT } })
-        .to($$(r, '.hd-txt > *'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0);
+        .to($$(r, '.hd-txt > *, .sp'), { autoAlpha: 0, x: 32, duration: .25, stagger: .03 }, 0);
       bgOut(tl, r, .28); return tl;
     }
   };
@@ -2020,24 +2042,24 @@ SCREENS.rosters = {
   }
 };
 
-/* ---------- Casters : deux cadres 16:9 transparents pour les webcams, noms dessous ----------
-   Dans OBS, placer chaque caméra SOUS la source navigateur : 800×450 en x 120, y 332 et en x 1000, y 332 */
-const CAMS = [[120, 332], [1000, 332]], CAM_W = 800, CAM_H = 450;
-const camHoles = (p = 1) => `path(evenodd,"M0 0H1920V1080H0Z${CAMS.map(([x, y]) => { const w = CAM_W * p, h = CAM_H * p;
-  return `M${(x + (CAM_W - w) / 2).toFixed(1)} ${(y + (CAM_H - h) / 2).toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h-${w.toFixed(1)}Z`; }).join('')}")`;
+/* ---------- Casters : un, deux ou trois cadres 16:9 transparents pour les webcams, noms dessous ----------
+   Dans OBS, chaque caméra se place SOUS la source navigateur, à la position donnée par CAMS_DE (core.js) */
+const camHoles = (p = 1, C = camsOf(S)) => `path(evenodd,"M0 0H1920V1080H0Z${C.map(([x, y, W, H]) => { const w = W * p, h = H * p;
+  return `M${(x + (W - w) / 2).toFixed(1)} ${(y + (H - h) / 2).toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h-${w.toFixed(1)}Z`; }).join('')}")`;
 SCREENS.casters = {
   assets: () => [],
   build(r) {
+    const C = camsOf(S), bord = MAT.on ? 24 : 1;   // papier : le cadre déchiré dépasse autour de la caméra
     r.innerHTML = `<div class="ld">
       ${bgHTML(null)}
-      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title cs-title">${chars(T('YOUR CASTERS'))}</div></div>
-      ${S.casters.map((c, i) => { const [x, y] = CAMS[i];
-        return `<div class="cs-frame" style="left:${x - 1}px;top:${y - 4}px">${PREVIEW ? `<div class="cs-ph">Caméra ${i + 1} · ${CAM_W}×${CAM_H} · x ${x}, y ${y}</div>` : ''}</div>
-        <div class="cs-plate" style="left:${x}px;top:${y + CAM_H + 16}px"><div class="nm">${esc(vName(c.name || 'Caster'))}</div>${c.handle ? `<div class="hn">${esc(c.handle)}</div>` : ''}</div>`; }).join('')}
+      <div class="ld-head"><div class="kick">${matchKick()}</div><div class="ld-title cs-title">${chars(T(C.length > 1 ? 'YOUR CASTERS' : 'YOUR CASTER'))}</div></div>
+      ${S.casters.map((c, i) => { const [x, y, w, h] = C[i];
+        return `<div class="cs-frame" style="left:${x - bord}px;top:${y - (MAT.on ? 25 : 4)}px;width:${w + bord * 2}px;height:${h + (MAT.on ? 50 : 5)}px">${PREVIEW ? `<div class="cs-ph">Caméra ${i + 1} · ${w}×${h} · x ${x}, y ${y}</div>` : ''}</div>
+        <div class="cs-plate" style="left:${x}px;top:${y + h + 16}px;width:${w}px"><div class="nm">${esc(vName(c.name || 'Caster'))}</div>${c.handle ? `<div class="hn">${esc(c.handle)}</div>` : ''}</div>`; }).join('')}
       ${chromeHTML('Casters')}
     </div>`;
     $(r, '.bgx').style.clipPath = camHoles();
-    $$(r, '.cs-plate .nm').forEach(n => fit(n, 460, 64, 36));
+    $$(r, '.cs-plate').forEach((p, i) => fit(p.querySelector('.nm'), C[i][2] * (S.casters[i].handle ? .56 : .9), 64, 32));
     r._ready = paint(r);
   },
   in(r, o) {
@@ -2053,8 +2075,44 @@ SCREENS.casters = {
     const tl = gsap.timeline({ defaults: { ease: OUT } })
       .to($$(r, '.ld-head,.cs-plate > *'), { autoAlpha: 0, duration: .18 }, 0);
     $$(r, '.cs-plate').forEach((p, i) => slantOut(tl, p, .04 + i * .04, { d: .35 }));
-    $$(r, '.cs-frame').forEach((f, i) => slantOut(tl, f, .08 + i * .04, { w: 802, h: 455, d: .4 }));
+    $$(r, '.cs-frame').forEach((f, i) => slantOut(tl, f, .08 + i * .04, { d: .4 }));
     bgOut(tl, r, .34); return tl;
+  }
+};
+
+/* ---------- Arbre du tournoi : une colonne par tour, le chemin des gagnants à la couleur de l'événement ---------- */
+SCREENS.arbre = {
+  assets: () => [],
+  build(r) {
+    const R = arbreTours(S), n = R.length, W = n === 3 ? 470 : 600, G = (1728 - W * n) / (n - 1), TOP = 312, H = 664, BH = n === 3 ? 124 : 156, fin = R[n - 1][0], LB = { 1: 'Final', 2: 'Semifinals', 4: 'Quarterfinals' };
+    const X = c => 96 + c * (W + G), Y = (c, i) => TOP + H / R[c].length * (i + .5) - BH / 2;
+    const team = (m, j) => { const t = m.t[j], win = m.w === j; return `<div class="ar-t ${!t ? 'x' : win ? m === fin ? 'w v' : 'w' : m.w >= 0 ? 'l' : ''}">${t && safeLogo(t.logo) ? `<div class="lg"><img src="${esc(t.logo)}" alt=""></div>` : ''}<div class="nm">${esc(t ? vName(t.name) : T('TBD'))}</div><b class="num">${m.s[j]}</b></div>`; };
+    r.innerHTML = `<div class="ld">
+      ${bgHTML(null)}
+      <div class="ld-head"><div class="ld-title cs-title" style="margin-top:0">${chars(T('BRACKET'))}</div></div>
+      <svg class="ar-c" width="1920" height="1080">${R.slice(0, -1).map((L, c) => L.map((m, i) => { const x0 = X(c) + W, y0 = Y(c, i) + BH / 2, x1 = X(c + 1), y1 = Y(c + 1, i >> 1) + BH * (i % 2 ? .75 : .25), xm = (x0 + x1) / 2; return `<path pathLength="1" class="${m.w >= 0 ? 'w' : ''}" d="M${x0} ${y0}H${xm}V${y1}H${x1}"/>`; }).join('')).join('')}</svg>
+      ${R.map((L, c) => `<div class="ar-h" style="left:${X(c)}px;top:${Y(c, 0) - 40}px">${T(LB[L.length])}</div>` + L.map((m, i) => `<div class="ar-b" data-c="${c}" style="left:${X(c)}px;top:${Y(c, i)}px;width:${W}px;height:${BH}px">${team(m, 0)}${team(m, 1)}</div>`).join('')).join('')}
+      ${chromeHTML(T('Bracket'))}
+    </div>`;
+    $$(r, '.ar-t').forEach(e => fit(e.querySelector('.nm'), W - 60 - (e.querySelector('.lg') ? 54 : 0) - (e.querySelector('b').textContent ? 50 : 0), e.classList.contains('x') ? 28 : 38, 22));
+    r._ready = paint(r);
+  },
+  in(r, o) {
+    const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
+    riseChars(c, $(r, '.ld-title'), .06);
+    // tour après tour : les matchs s'ouvrent, puis les traits partent vers le tour suivant
+    $$(r, '.ar-h').forEach((h, k) => fadeUp(c, h, .2 + k * .34, { y: 10, d: .5 }));
+    $$(r, '.ar-b').forEach((b, i) => { const at = .22 + b.dataset.c * .34 + (i % 4) * .05; slantIn(c, b, at, { d: .6 }); fadeUp(c, $$(b, '.lg,.nm,b'), at + .12, { y: 8, d: .45, s: .03 }); });
+    const L = $$(r, '.ar-c path'), q = L.length > 2 ? 4 : 2;
+    L.forEach((p, i) => { p.style.strokeDasharray = '1 1'; c.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .5, ease: 'power2.inOut' }, (i < q ? .5 : .84) + (i % 4) * .04); });
+    chromeIn(c, r, .1);
+    return tl.add(c, D);
+  },
+  out(r) {
+    const tl = gsap.timeline({ defaults: { ease: OUT } })
+      .to($$(r, '.ld-head,.ar-h,.ar-c'), { autoAlpha: 0, duration: .18 }, 0);
+    $$(r, '.ar-b').forEach((b, i) => slantOut(tl, b, .02 + i * .025, { d: .32 }));
+    bgOut(tl, r, .32); return tl;
   }
 };
 
@@ -2144,32 +2202,8 @@ function obsGo(screen, force) {
   if (obsScene(n)) obsNow = n;
 }
 
-/* ================= BANDEAU EN JEU =================
-   Affiché seulement sur « Retour au jeu », s'il est activé dans la régie : logos, tags, score de la série, format et map en cours */
-const BUG = { el: document.getElementById('bug'), on: false, key: '', tl: null };
-function bugHTML() {
-  const ss = seriesScore(S), cm = CM(), tg = t => esc(vName(t.tag || t.name));
-  return `<div class="bg-t a"><div class="lg">${logo(S.teamA)}</div>${tg(S.teamA)}</div><div class="bg-sc num">${ss.a}<i>–</i>${ss.b}</div><div class="bg-t b">${tg(S.teamB)}<div class="lg">${logo(S.teamB)}</div></div>`
-    + `<div class="bg-m">${bestOf(ss.format)}${cm.name ? ` · ${esc(cm.name)}` : ''}</div>`;
-}
 /* auto.js est chargé après ce script : un message peut arriver avant lui */
 const auto = () => typeof Auto === 'undefined' ? null : Auto;
-function updateBug(delay) {
-  const want = !!S.bug.on && S.screen === 'none' && !(auto() && auto().shown), el = BUG.el, html = bugHTML(), key = [S.bug.pos, MAT.style, S.teamA.color, S.teamB.color, html].join('|');
-  if (want) {
-    if (BUG.on && BUG.key === key) return;
-    if (BUG.on) { el.className = S.bug.pos; el.innerHTML = html; MAT.bug(el); BUG.key = key; return; }
-    BUG.on = true; BUG.key = key; el.className = S.bug.pos; el.innerHTML = html; MAT.bug(el);
-    if (BUG.tl) BUG.tl.kill();
-    BUG.tl = gsap.timeline({ delay: delay || 0 }).set(el, { visibility: 'visible' })
-      .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .6, ease: IN })
-      .fromTo(el.children, { autoAlpha: 0, x: -12 }, { autoAlpha: 1, x: 0, duration: .4, ease: IN, stagger: .05 }, .15);
-  } else if (BUG.on) {
-    BUG.on = false; BUG.key = '';
-    if (BUG.tl) BUG.tl.kill();
-    BUG.tl = gsap.timeline().to(el, { clipPath: 'inset(0% 0% 0% 100%)', duration: .3, ease: OUT }).set(el, { visibility: 'hidden' });
-  }
-}
 
 /* style Papier : les découpes droites prennent un bord liquide */
 Object.values(SCREENS).forEach(d => ['in', 'out'].forEach(k => { const f = d[k]; d[k] = function (...a) { return MAT.vif(f.apply(this, a)); }; }));
@@ -2273,12 +2307,13 @@ function preload() {
   const d = SCREENS[S.screen], bs = S.brand.bg === 'lineup' ? ['lineup', lineupSpec()] : S.brand.bg === 'agent' ? ['hero', heroSpec()] : null;
   const list = [bgA(CM().name)].concat(bs && bs[1] ? [bs] : [], d && d.assets ? d.assets() : []);
   list.forEach(([u, sp]) => { if (u) getCrop(u, sp); });
+  sponsors(S).forEach(tonLogo);
   PREP.ask();
 }
 /* écrans suivants préparés en avance, quand rien ne bouge à l'image : leurs photos une par une, puis une répétition.
    Chaque écran est monté et retiré dans la même tâche (jamais visible) : ses papiers restent en mémoire (MAT), il n'y a plus qu'à les recopier */
 const PREP = {
-  ORDER: ['soon', 'intro', 'veto', 'rosters', 'casters', 'winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'maps', 'series', 'next', 'pause'], t: 0, id: 0, key: '', did: new Set(), seen: new Set(),   // did : écrans répétés avec ces réglages ; seen : images chargées, ou introuvables
+  ORDER: ['soon', 'intro', 'veto', 'rosters', 'casters', 'winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'maps', 'series', 'next', 'arbre', 'pause'], t: 0, id: 0, key: '', did: new Set(), seen: new Set(),   // did : écrans répétés avec ces réglages ; seen : images chargées, ou introuvables
   assets(n) { try { return (SCREENS[n].assets ? SCREENS[n].assets() : []).filter(([u]) => u).map(([u, sp]) => [u, sp, cKey(u, sp)]); } catch (e) { return []; } },
   ask() { if (LITE || DEBUG) return; clearTimeout(this.t); const id = ++this.id; this.t = setTimeout(() => this.go(id), 1200); },
   async go(id) {
@@ -2314,13 +2349,11 @@ function apply(ns, force, again) {
   const prev = S; S = prizmMerge(ns);
   setAccent(document.documentElement, S.brand.accent); setTeamColors();
   // style changé : l'écran est remonté dans la nouvelle matière dès qu'elle est chargée
-  MAT.sync(() => { ENGINE.refresh(); updateBug(0); if (auto()) auto().sync(); });
+  MAT.sync(() => { ENGINE.refresh(); if (auto()) auto().sync(); });
   preload();
-  const toGame = S.screen === 'none' && ENGINE.cur !== 'none';
   if (S.screen !== ENGINE.cur) ENGINE.show(S.screen);
   else if (S.replay !== prev.replay || force) ENGINE.show(S.screen, { fresh: true });
   else ENGINE.refresh();
-  updateBug(toGame ? 1 : 0);
   if (auto()) auto().sync();
   CTL.sync();
 }
@@ -2408,18 +2441,17 @@ addEventListener('obsSceneListChanged', () => sendObs());
 const CTL = {
   /* overlay de jeu sur de vraies images de match : assets/apercu.json donne l'image (servie par YouTube, avec un lien vers la vidéo) et ce qu'on y lit,
      les noms sont ceux de la régie. Image introuvable : celle de la map. Le bouton « Ouvrir » fait lire une vidéo ou une capture du PC, qui n'est envoyée nulle part */
-  JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match'], ['bandeau', 'Bandeau seul']], cas: '',
+  JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match']], cas: '',
   el: null, height() { return this.el ? this.el.offsetHeight : 0; },
   async jeu(k) {
-    const was = this.cas; this.cas = k; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; n.bug.on = k === 'bandeau'; apply(n);
+    const was = this.cas; this.cas = k; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; apply(n);
     if (was === 'film') this.ferme(); this.sync();
-    const vrai = await (this.vrai = this.vrai || fetch('assets/apercu.json').then(r => r.json()).catch(() => ({}))), sc = vrai[k === 'bandeau' ? 'duel' : k]; if (this.cas !== k) return;
+    const vrai = await (this.vrai = this.vrai || fetch('assets/apercu.json').then(r => r.json()).catch(() => ({}))), sc = vrai[k]; if (this.cas !== k) return;
     const i = new Image(), map = () => { i.onerror = null; i.src = splashOf(CM().name) || 'assets/maps/ascent.webp'; this.credit(null); }; i.onerror = map; i.referrerPolicy = 'no-referrer'; if (sc) { i.src = `https://i.ytimg.com/vi/${sc.v}/maxres${sc.n}.jpg`; this.credit(sc); } else map();
     await i.decode().catch(() => {}); if (this.cas !== k) return; this.fond(i);
-    if (k === 'bandeau') return HUD.show(false);
     await HUD.ready(); if (this.cas !== k) return;
-    const d = HUD.demo(k), on = was && was !== 'bandeau' && was !== 'film';
-    if (sc) { Object.assign(d, sc.d); for (const t of ['A', 'B']) d.players[t] = sc.d.players[t].map((p, n) => ({ name: S.players[t][n].name, hp: 1, ...p })); if (d.event && d.event.i >= 0) d.event = { ...d.event, name: d.players[d.event.team][d.event.i].name }; }
+    const d = HUD.demo(k), on = was && was !== 'film';
+    if (sc) { Object.assign(d, sc.d); for (const t of ['A', 'B']) d.players[t] = sc.d.players[t].map((p, n) => ({ name: S.players[t][n].name, kda: ['k', 'd', 'a'].map(f => num(S.players[t][n][f])), hp: 1, ...p })); if (d.event && d.event.i >= 0) d.event = { ...d.event, name: d.players[d.event.team][d.event.i].name }; }
     HUD.set({ ...d, event: null }, !on || was === k); if (!on || was === k) HUD.show(true);
     clearTimeout(this.t); this.t = setTimeout(() => { if (this.cas === k) HUD.set(d); }, on && was !== k ? 0 : 900);   // l'événement arrive une fois l'overlay posé
   },
@@ -2428,7 +2460,7 @@ const CTL = {
   credit(sc) { if (!this.el) return; const a = this.el.querySelector('#ctlCr'); a.hidden = !sc; if (sc) { a.href = 'https://www.youtube.com/watch?v=' + sc.v; a.textContent = `Image : ${sc.par}, YouTube`; } },
   /* vidéo ou capture de match choisie sur le PC : l'overlay la lit comme il lit OBS */
   async film(file) {
-    if (!file) return; this.quit(); this.cas = 'film'; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; n.bug.on = false; apply(n); this.sync();
+    if (!file) return; this.quit(); this.cas = 'film'; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; apply(n); this.sync();
     const vid = !file.type.startsWith('image/'), e = document.createElement(vid ? 'video' : 'img'), msg = t => { this.el.querySelector('#ctlMsg').textContent = t; }; this.url = URL.createObjectURL(file); msg('');
     const pret = new Promise((ok, no) => { e.addEventListener(vid ? 'loadeddata' : 'load', ok, { once: true }); e.addEventListener('error', no, { once: true }); });
     if (vid) Object.assign(e, { muted: true, loop: true, playsInline: true }); e.src = this.url; this.fond(e);
@@ -2441,7 +2473,7 @@ const CTL = {
     this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; fitStage(); Auto.lire(e);
   },
   ferme() { Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
-  quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else if (this.cas === 'bandeau') { const n = JSON.parse(JSON.stringify(S)); n.bug.on = false; apply(n); } else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
+  quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
   go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
   sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); },
   init() {
@@ -2472,7 +2504,7 @@ function fitStage() {
 addEventListener('resize', fitStage);
 
 /* ---------- démarrage ----------
-   ?debug=soon|intro|veto|rosters|casters|pause|winner|scoreboard|mvp|teamstats|leaders|maps|series|next|stinger : monte l'écran, window.tl en pause (vérification image par image)
+   ?debug=soon|intro|veto|rosters|casters|pause|winner|scoreboard|mvp|teamstats|leaders|maps|series|next|arbre|stinger : monte l'écran, window.tl en pause (vérification image par image)
    ?debug=tr&from=scoreboard&to=teamstats : lance la transition sur mesure entre deux écrans (window.tl)
    ?preview=1&jeu=tab : page Aperçu, ouverte sur un exemple de l'overlay de jeu
    ?screen=mvp : force un écran au chargement */
@@ -2480,7 +2512,7 @@ addEventListener('resize', fitStage);
   CTL.init(); fitStage();
   if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js et auto.js sont chargés après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
-  await Promise.race([MAT.sync(() => { if (window.ready) { ENGINE.refresh(); updateBug(0); } }), new Promise(r => setTimeout(r, 4000))]);
+  await Promise.race([MAT.sync(() => { if (window.ready) { ENGINE.refresh(); } }), new Promise(r => setTimeout(r, 4000))]);
   preload();
   try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"', '400 60px Anton'].concat(MAT.on ? ['700 100px AntonM'] : []).map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
@@ -2502,14 +2534,13 @@ addEventListener('resize', fitStage);
   if (qp.get('screen')) S.screen = qp.get('screen');
   CTL.sync();
   ENGINE.show(S.screen);
-  updateBug(.3);
   Auto.sync();
   if (CTL.el && CTL.JEU.some(([k]) => k === qp.get('jeu'))) await CTL.jeu(qp.get('jeu'));
   window.ready = true;
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=e4bedf10"></script>
-<script src="auto.js?v=fc42e203"></script>
+<script src="jeu.js?v=9ff65d70"></script>
+<script src="auto.js?v=1ea68253"></script>
 </body>
 </html>

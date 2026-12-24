@@ -153,6 +153,19 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
     ok(Math.abs(v.a.hp - .97) < .001 && v.a.cr === 2450 && v.a.ab[0][0] === 1 && v.a.pts.join('/') === '3/7', 'joueur observé : vie exacte, argent, compétences, ultime');
     ok(v.tab && v.achat && !v.ferme && v.cr.map((c, i) => i === 1 || c === 1000 + i * 100).every(Boolean) && v.ag === 'Viper' && v.up.join() === '2,7', 'tableau : chaque ligne va au bon joueur, l\'agent manquant est complété : ' + v.cr.join()); }
 
+  // kills, morts, assists : lus dans le tableau, une mort vue s'ajoute tout de suite, puis tout va dans la régie
+  { const v = await P.evaluate(async CH => {
+      const L = new Function(await (await fetch('lecture.js')).text() + ';return Lecture')(), c = new OffscreenCanvas(1280, 300), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#4a4650'; g.fillRect(0, 0, 1280, 300);
+      const b = Uint8Array.from(atob(CH.s), x => x.charCodeAt(0)), D = [...Array(10)].map((_, d) => { const q = new OffscreenCanvas(13, 18), z = q.getContext('2d'), i = z.createImageData(13, 18); for (let n = 0; n < 234; n++) { i.data.fill(255, n * 4, n * 4 + 3); i.data[n * 4 + 3] = b[d * 234 + n]; } z.putImageData(i, 0, 0); return q; });
+      const vrai = L.TY.map((_, i) => [[14, 9, 1], [6, 0, 1], [0, 11, 23], [8, 8, 7], [27, 10, 3]][i % 5]), put = (d, x, y) => g.drawImage(D[d], x - 3.6, y - 4.85, 7.2, 9.7);
+      vrai.forEach((l, i) => l.forEach((n, j) => { const x = [635.6, 662.2, 688.8][j]; if (n > 9) { put(n / 10 | 0, x - 2.6, L.TY[i]); put(n % 10, x + 2.6, L.TY[i]); } else put(n, x, L.TY[i]); }));
+      const G = L.grey(g.getImageData(0, 0, 1280, 300).data, 300), lu = L.TY.map(y => L.kda(G, y));
+      const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], X = Suivi(); let t = 0;
+      const n = (k, tab, ko) => { while (k--) X.push({ l: [2, 1], r: [3, 1], time: ['1:25', 1], planted: false, side: 0, atk: 'l', slots: A.map((a, i) => ({ agent: a, near: a, sim: .9, ok: true, alive: i !== ko, bar: 25, cross: i === ko ? 1 : 0, hp: i === ko ? 0 : 1, col: 'blanc', ult: false, on: false, spike: false })) }, t += 200, null, tab); }, rows = m => A.map((a, i) => ({ agent: a, cr: 0, arme: '', sh: 0, ult: null, kda: [i, 2, m] }));
+      n(8, null); n(1, rows(1)); const un = X.T.slots[4].kda; n(3, rows(1)); const o = { faux: lu.map((l, i) => l.join('/') === vrai[i].join('/') ? '' : vrai[i].join('/') + ' lu ' + l.join('/')).filter(Boolean).join(), un, lu: X.T.slots[4].kda.join('/') }; n(6, null, 4); o.mort = X.T.slots[4].kda.join('/'); n(4, rows(1).map((r, i) => i === 4 ? { ...r, kda: [4, 3, 1] } : r), 4); o.apres = X.T.slots[4].kda.join('/');
+      const s = structuredClone(DEFAULT_STATE), chg = jeuKda(s, { A: [[7, 3, 2], null, null, null, null] }); o.regie = chg && s.players.A[0].k === 7 && s.players.A[0].d === 3 && s.players.A[0].a === 2 && !jeuKda(s, { A: [[7, 3, 2]] }); return o; }, JSON.parse(fs.readFileSync(path.join(__dirname, 'chiffres.json'), 'utf8')));
+    ok(!v.faux, 'K/D/A lus dans le tableau ' + v.faux); ok(!v.un && v.lu === '4/2/1' && v.mort === '4/3/1' && v.apres === '4/3/1', 'une seule lecture ne suffit pas ; une mort vue compte une fois : ' + [v.lu, v.mort, v.apres].join(', ')); ok(v.regie, 'K/D/A écrits dans la régie'); }
+
   // rounds précédents : lus dans le tableau (rouge à droite, au round 15 : la gauche attaquait en première mi-temps), déduits pour ceux qu'on a vus
   { const v = await P.evaluate(async () => {
       const L = new Function(await (await fetch('lecture.js')).text() + ';return Lecture')(), c = new OffscreenCanvas(1280, 300), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#4a4650'; g.fillRect(0, 0, 1280, 300);

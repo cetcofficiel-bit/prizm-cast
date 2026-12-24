@@ -61,7 +61,7 @@ const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'
 
   // 5. image de l'agent injoignable : message clair, l'affiche reste téléchargeable
   const c5 = await b.newContext(), r = await c5.newPage(); r.errs = []; r.on('pageerror', e => r.errs.push(e.message)); all.push(r);
-  await r.route('**/media.valorant-api.com/**', x => x.abort()); await r.goto(BASE + 'affiches.html'); await drawn(r);
+  await r.route('**/media.valorant-api.com/**', x => x.abort()); await r.route('**/assets/agents/*', x => x.abort()); await r.goto(BASE + 'affiches.html'); await drawn(r);
   ok(/agent n'a pas pu être chargée/.test(await r.textContent('#st')) && await r.isEnabled('#dl'), 'agent injoignable : message clair');
 
   // 6. téléphone

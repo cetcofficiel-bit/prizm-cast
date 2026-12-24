@@ -1,11 +1,11 @@
 /* Tests de PRIZM Cast dans Chromium (Playwright).
    Lancer depuis la racine du dépôt : python3 -m http.server 8765 & node tests/run.js
-   PART=en|fr|retour|styles|apercu|liaison : une seule partie (elles sont indépendantes, on peut en lancer deux à la fois). Sans PART : tout.
+   PART=en|fr|retour|styles|apercu|regie|liaison : une seule partie (elles sont indépendantes, on peut en lancer deux à la fois). Sans PART : tout.
    La liaison Supabase est remplacée par un faux relais (même API) qui passe les messages entre les pages. */
 'use strict';
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
-const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'];
+const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next', 'arbre'];
 let fails = 0, HEALTH = 200;
 const part = n => !process.env.PART || process.env.PART === n;
 const ok = (c, m, d) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (!c && d ? ' : ' + d : '')); if (!c) fails++; };
@@ -109,10 +109,10 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     await p.goto(BASE + 'overlay.html?preview=1&screen=scoreboard'); await p.waitForFunction(() => window.ready); ok(await vu(p, 'scoreboard'), 'aperçu : écran de départ');
     await p.click('#ctl [data-s=mvp]'); ok(await vu(p, 'mvp') && await p.evaluate(() => document.querySelector('#ctl [aria-pressed=true]').dataset.s === 'mvp'), 'aperçu : un bouton change l\'écran');
     const jeu = () => p.evaluate(() => { const e = document.getElementById('jeu'); return !!e && getComputedStyle(e).visibility === 'visible'; }), cas = await p.$$eval('#ctl [data-j]', b => b.map(x => x.dataset.j)), rate = [];
-    for (const k of cas) { await p.click(`#ctl [data-j=${k}]`); if (!(await p.waitForFunction(k => { const e = document.getElementById('jeu'), v = !!e && getComputedStyle(e).visibility === 'visible', t = document.querySelector('.jx-eco'), b = getComputedStyle(BUG.el).visibility === 'visible'; return S.screen === 'none' && !document.querySelector('.scr') && (k === 'bandeau' ? !v && b : v && !b && (getComputedStyle(t).visibility === 'visible') === (k === 'tab')) && document.querySelector('#ctl [aria-pressed=true]').dataset.j === k && document.querySelector('#fond img').naturalWidth > 0 && document.querySelector('#fond img').src.includes(k === 'clutch' ? 'assets/maps/' : 'ytimg') && document.getElementById('ctlCr').hidden === (k === 'clutch'); }, k, { timeout: 15000 }).then(() => 1, () => 0))) rate.push(k); }
-    ok(cas.length === 9 && !rate.length, 'aperçu : chaque situation en jeu', rate.join());
+    for (const k of cas) { await p.click(`#ctl [data-j=${k}]`); if (!(await p.waitForFunction(k => { const e = document.getElementById('jeu'), v = !!e && getComputedStyle(e).visibility === 'visible', t = document.querySelector('.jx-eco'); return S.screen === 'none' && !document.querySelector('.scr') && v && (getComputedStyle(t).visibility === 'visible') === (k === 'tab') && document.querySelector('#ctl [aria-pressed=true]').dataset.j === k && document.querySelector('#fond img').naturalWidth > 0 && document.querySelector('#fond img').src.includes(k === 'clutch' ? 'assets/maps/' : 'ytimg') && document.getElementById('ctlCr').hidden === (k === 'clutch'); }, k, { timeout: 15000 }).then(() => 1, () => 0))) rate.push(k); }
+    ok(cas.length === 8 && !rate.length, 'aperçu : chaque situation en jeu', rate.join());
     ok(await p.evaluate(() => { const l = [...document.querySelectorAll('.jx-eco .fl')]; return l.length === 2 && l.map(e => e.querySelectorAll('.w svg').length).join() === '9,7'; }), "aperçu : rounds précédents dans la phase d'achat");
-    await p.keyboard.press('v'); ok(await vu(p, 'veto') && await p.waitForFunction(() => getComputedStyle(document.getElementById('jeu')).visibility === 'hidden' && !S.bug.on && !document.getElementById('fond')).then(() => true, () => false), 'aperçu : les touches de la régie marchent');
+    await p.keyboard.press('v'); ok(await vu(p, 'veto') && await p.waitForFunction(() => getComputedStyle(document.getElementById('jeu')).visibility === 'hidden' && !document.getElementById('fond')).then(() => true, () => false), 'aperçu : les touches de la régie marchent');
     await p.keyboard.press('0'); ok(await vu(p, 'none') && !errs.length, 'aperçu : retour au jeu', errs.join(' | '));
     ok(await p.evaluate(() => { const a = document.getElementById('stage').getBoundingClientRect(), n = document.getElementById('ctl').getBoundingClientRect(); return a.bottom <= n.top + 1 && a.top >= -1 && !localStorage.getItem(PRIZM_KEY); }), "aperçu : la barre ne couvre pas l'image, rien n'est envoyé à la régie");
     const r = await c.newPage(); await r.goto(BASE + 'control.html'); await r.waitForFunction(() => { const w = document.getElementById('pvf').contentWindow; return w && w.ready; }, null, { timeout: 30000 });
@@ -130,9 +130,42 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     const r = await p.evaluate(() => ({ key: !!PREP.key, scr: [...document.querySelectorAll('.scr')].map(e => e.dataset.s).join(), nappe: !!document.querySelector('.scr[data-s=winner] .m-nappe'), op: document.querySelectorAll('#screen > *').length }));
     ok(r.key && r.scr === 'winner' && r.nappe && r.op === 1 && !errs.length, "autres écrans préparés en avance, rien ne reste à l'image", JSON.stringify(r) + errs.join(' | '));
     ok(await p.evaluate(async () => { const f = await Promise.all([...MAPS_LOCAL].filter(n => n !== 'split').map(n => fetch(`assets/maps/${n}.webp`).then(r => r.ok))); return f.length > 10 && f.every(Boolean) && splashOf('Haven') === 'assets/maps/haven.webp'; }), 'chaque map de la liste a sa copie légère');
+    ok(await p.evaluate(async () => { const f = await Promise.all([...AGENTS_LOCAL].map(n => fetch(`assets/agents/${n}.webp`).then(r => r.ok))); return f.length > 29 && f.every(Boolean) && portraitOf('KAY/O') === 'assets/agents/kayo.webp'; }), 'chaque agent de la liste a son portrait allégé');
     const m = await p.evaluate(async () => { const i = mapInfo('Split'); if (!i) return 'valorant-api absent'; return !!(await getCrop(splashOf('Split'), { w: 200, h: 100 })); });
     ok(m === true || m === 'valorant-api absent', "copie légère introuvable : l'image de valorant-api la remplace", String(m));
     await c.close();
+  }
+
+  // 1 sexies. régie : neuve et vide, annuler, équipes enregistrées, casters, sponsors, arbre
+  if (part('regie')) {
+    const c = await b.newContext({ viewport: { width: 1400, height: 900 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); await c.route(/supabase\.co/, r => r.abort());
+    await p.goto(BASE + 'control.html');
+    const nom = (k, v) => p.evaluate(([k, v]) => { const i = document.querySelector(`[data-k="${k}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, [k, v]), S = f => p.evaluate(f);
+    ok(await S(() => !S.teamA.name && !S.teamB.name && S.maps.every(m => !m.name) && S.casters.every(c => !c.name) && ['A', 'B'].every(k => S.players[k].every(q => !q.name && !q.agent)) && !/NOVA|KAIROS/.test(document.body.innerText)), 'régie neuve : tout est vide');
+    ok(await S(() => document.getElementById('undo').disabled), 'rien à annuler au départ');
+    // annuler : une frappe entière d'un coup, puis un bouton ; l'écran à l'antenne ne bouge pas
+    for (const v of ['A', 'AL', 'ALPHA']) await nom('teamA.name', v); await nom('teamB.name', 'BRAVO'); await S(() => { document.querySelector('[data-f="5"]').click(); go('soon'); });
+    await p.click('#undo'); ok(await S(() => S.series.format !== 5 && S.teamB.name === 'BRAVO' && S.screen === 'soon'), 'Annuler : le dernier changement, sans toucher à l\'écran');
+    await p.click('#undo'); await p.click('#undo'); ok(await S(() => !S.teamA.name && !S.teamB.name && document.querySelector('[data-k="teamA.name"]').value === '' && document.getElementById('undo').disabled), 'Annuler : un nom tapé revient d\'un coup');
+    await S(() => document.activeElement.blur()); await p.keyboard.press('Control+y'); await p.keyboard.press('Control+y'); ok(await S(() => S.teamA.name === 'ALPHA' && S.teamB.name === 'BRAVO'), 'Ctrl+Y : rétablit'); await p.keyboard.press('Control+z'); ok(await S(() => S.teamA.name === 'ALPHA' && !S.teamB.name), 'Ctrl+Z : annule');
+    // équipes enregistrées : reprises après rechargement, avec les joueurs et la couleur
+    await nom('teamA.tag', 'ALP'); await S(() => { S.players.A.forEach((q, i) => { q.name = 'Joueur' + i; q.agent = 'Jett'; }); S.teamA.color = '#22cc88'; commit(); document.querySelector('[data-eqs=A]').click(); });
+    await p.reload(); await S(() => { const e = document.querySelector('[data-eq=B]'); e.value = '0'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    ok(await S(() => S.teamB.name === 'ALPHA' && S.teamB.tag === 'ALP' && S.teamB.color === '#22cc88' && S.players.B[4].name === 'Joueur4'), 'équipe enregistrée puis reprise de l\'autre côté'); await p.click('#undo'); ok(await S(() => !S.teamB.name && !S.players.B[4].name), 'équipe reprise par erreur : Annuler');
+    await S(() => document.querySelector('[data-eqx="0"]').click()); ok(await S(() => !EQ.length && !document.querySelector('[data-eq]')), 'équipe supprimée de la liste');
+    // casters, sponsors, arbre
+    const cs = []; for (const n of [1, 3, 2]) { await S(n => 0); await p.evaluate(n => document.querySelector(`[data-cs="${n}"]`).click(), n); cs.push(await S(() => S.casters.length + ':' + document.querySelectorAll('[data-k$=".handle"]').length)); } ok(cs.join() === '1:1,3:3,2:2', 'un, deux ou trois casters ' + cs.join());
+    await nom('teamB.name', 'BRAVO'); await S(() => document.querySelector('[data-ar="4"]').click()); for (const [i, n] of ['Zulu', 'Yank', 'BRAVO', 'alpha'].entries()) await nom('arbre.n' + i, n);
+    await S(() => { S.series.format = 3; S.maps.slice(0, 2).forEach((m, i) => Object.assign(m, { name: ['Bind', 'Haven'][i], a: 13, b: 5 })); commit(); }); ok(await p.isVisible('#arPut') || await S(() => !document.getElementById('arPut').hidden), 'arbre : le match en cours est reconnu');
+    await S(() => document.getElementById('arPut').click()); ok(await S(() => arbreTours(S)[1][0].t[1].name === 'alpha'), 'arbre : le score de la série passe, le gagnant monte en finale');
+    const o = await c.newPage(); o.on('pageerror', e => errs.push(e.message)); await o.setViewportSize({ width: 1920, height: 1080 }); await o.goto(BASE + 'overlay.html?preview=1&screen=arbre'); await o.waitForFunction(() => window.ready && document.querySelectorAll('.ar-b').length === 3, null, { timeout: 15000 });
+    ok(await o.evaluate(() => [...document.querySelectorAll('.ar-b')].map(e => [...e.querySelectorAll('.nm')].map(x => x.textContent.toLowerCase()).join('-')).join() === 'zulu-yank,bravo-alpha,tbd-alpha' && [...document.querySelectorAll('.ar-t .nm')].every(e => e.scrollWidth <= e.offsetWidth + 1)), 'arbre à l\'écran : quatre équipes, le gagnant en finale');
+    const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const spo = (on, n) => o.evaluate(([on, n, px]) => { const s = JSON.parse(JSON.stringify(PRIZM.S)); s.sponsor = { on, l0: px, l1: n > 1 ? px : '', l2: '', l3: '' }; s.screen = 'pause'; s.ts = Date.now() + 1e6; PRIZM.apply(s); }, [on, n, px]);
+    await spo(true, 2); ok(await o.waitForFunction(() => document.querySelectorAll('.scr[data-s=pause] .sp img').length === 2, null, { timeout: 15000 }).then(() => true, () => false), 'sponsors sur l\'écran de pause');
+    // une régie vide n'a rien de cassé à montrer : aucun écran en erreur, aucun « undefined »
+    await o.evaluate(() => localStorage.clear()); const vide = await o.evaluate(L => { const s = structuredClone(DEFAULT_STATE); s.ts = Date.now() + 2e6; PRIZM.apply(s); return L.filter(k => { const r = ENGINE.mount(k), t = r.textContent; r.remove(); return /undefined|NaN|null/.test(t); }); }, SCREENS);
+    ok(!vide.length && !errs.length, 'écrans sans aucune donnée : rien de cassé', vide.join() + errs.join(' | ')); await c.close();
   }
 
   const fin = async () => { await b.close(); console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon'); process.exit(fails ? 1 : 0); };
@@ -194,10 +227,10 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   });
   ok(r5.k0 === 30 && r5.kAfter === 30 && (r5.mapNum === 2 || r5.kMid !== 30), 'les stats d\'une map reviennent quand on y retourne ' + JSON.stringify(r5));
 
-  // 6. bandeau en jeu
-  await ov.evaluate(() => { const S = JSON.parse(JSON.stringify(window.PRIZM.S)); S.screen = 'none'; S.bug = { on: true, pos: 'bl' }; S.ts = Date.now() + 20000; window.__fakeRecv({ kind: 'msg', event: 'state', payload: { from: 'x', role: 'control', state: S, logos: {}, ts: S.ts } }); });
-  await wait(3000);
-  ok(await ov.evaluate(() => getComputedStyle(document.getElementById('bug')).visibility === 'visible' && /–/.test(document.getElementById('bug').textContent)), 'bandeau affiché pendant le jeu');
+  // 6. projet Supabase en pause : la régie le dit toute seule, et dit quoi faire
+  await C.evaluate(() => Object.defineProperty(LNK, 'ok', { value: false, configurable: true, writable: true })); HEALTH = 540; await C.evaluate(() => veille());
+  ok(await C.evaluate(() => { const e = document.getElementById('alerte'); return !e.hidden && /pause/i.test(e.textContent) && !!e.querySelector('a[href*="supabase.com/dashboard"]'); }), 'liaison en pause : bandeau dans la régie, avec le lien pour la relancer');
+  HEALTH = 200; await C.evaluate(() => veille()); ok(await C.evaluate(() => document.getElementById('alerte').hidden), 'liaison revenue : le bandeau disparaît'); await C.evaluate(() => { LNK.ok = true; });
 
   // 7. vérification de la liaison dans la régie
   {

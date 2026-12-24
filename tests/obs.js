@@ -27,6 +27,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // noms choisis : case vide, deux fois le même, nom déjà pris par une source
   const K = await p.evaluate(() => { const j = obsCollection({ url: 'x', scenes: { game: 'Valorant', wait: 'Plateau', show: 'Plateau', screens: 'Cams', results: '' } }); return { o: j.scene_order.map(x => x.name).join(), n: j.sources.map(s => s.name), g: j.sources.find(s => s.name === 'Valorant' && s.id === 'scene').settings.items[0].name }; });
   ok(K.o === 'Valorant,Plateau,Cams' && new Set(K.n).size === K.n.length && K.g === 'Valorant (source)', 'noms personnalisés : case vide, doublon et nom déjà pris');
+  const W = await p.evaluate(() => [1, 3].map(n => { const j = obsCollection({ url: 'x', scenes: { game: 'Jeu', wait: '', show: '', screens: 'Casters', results: '' }, cams: CAMS_DE[n] }); return j.sources.find(s => s.name === 'Casters').settings.items.slice(0, -1).map(i => [i.name.slice(-1), i.pos.x, i.pos.y, i.bounds.x].join()).join(' '); }));
+  ok(W.join(' / ') === '1,480,312,960 / 1,80,372,560 2,680,372,560 3,1280,372,560', 'une ou trois webcams : une source par caster, à sa place ' + W.join(' / '));
   // installation d'avant (deux scènes) : inchangée jusqu'au nouveau fichier, puis complétée
   const L = await p.evaluate(() => { const m = o => prizmMerge(Object.assign(structuredClone(DEFAULT_STATE), { obs: o })), a = m({ on: true, game: 'Jeu', screens: 'Écrans' }), b = prizmMerge(JSON.parse(JSON.stringify(a)));
     return [['casters', 'veto', 'soon', 'winner', 'none'].map(x => obsSceneOf(b, x)).join(), b.obs.old, m({ on: false, game: '', screens: '' }).obs.wait]; });

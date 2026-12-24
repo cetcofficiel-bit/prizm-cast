@@ -166,9 +166,9 @@ const MAT = (() => {
   /* fond : papier clair pour les écrans sans map, papier noir et image de la map pour les autres */
   const bgSpec = { w: 1920, h: 1080, z: 1.02, filter: 'grayscale(1) contrast(1.2) brightness(.72)', alpha: .44 };
   /* place de la couleur selon l'écran : elle s'écarte quand le texte occupe toute la largeur */
-  const DENSE = new Set(['rosters', 'veto', 'maps', 'casters', 'scoreboard', 'teamstats', 'leaders', 'mvp']);
+  const DENSE = new Set(['rosters', 'veto', 'maps', 'casters', 'scoreboard', 'teamstats', 'leaders', 'mvp', 'arbre']);
   /* nappe : [distance du bord gauche le long de la coulée, ampleur des langues, angle de la coulée]. Plus calme quand le texte va jusqu'au bord */
-  const PLACE = { intro: [1790, .5, -.15], rosters: [1810, .5], veto: [1640, .8], maps: [1810, .5], casters: [1640, .8], scoreboard: [1810, .5], teamstats: [1820, .5], leaders: [1640, .8], mvp: [1800, .5], next: [1540, .8], winner: [1790, .5], pause: [1420, .9], series: [1010, .34, Math.PI / 2] };
+  const PLACE = { intro: [1790, .5, -.15], rosters: [1810, .5], veto: [1640, .8], maps: [1810, .5], casters: [1640, .8], scoreboard: [1810, .5], teamstats: [1820, .5], leaders: [1640, .8], mvp: [1800, .5], next: [1540, .8], arbre: [1830, .4], winner: [1790, .5], pause: [1420, .9], series: [1010, .34, Math.PI / 2] };
   const lake = s => PLACE[s] || [1380, .9];
   /* la nappe est à la couleur de l'événement ; pour une victoire, à celle de l'équipe qui gagne */
   const hue = r => r.dataset.s === 'series' ? colorOf(seriesWinner(S)) : S.brand.accent;
@@ -266,6 +266,8 @@ const MAT = (() => {
     all('.mv-st').forEach((e, i) => e.classList.contains('hi') ? plate(e, 'dark', 80 + i, { over: mark(dark(colorOf(mvpRef(S, statSet(S)).k), .8), 1, 999) }) : plate(e, 'light', 80 + i));
     if (s === 'mvp') { const art = q('.mv-art'), g = canvas(art, 'm-fond', 1110, 1080); flow(art, (k, v) => { g.clearRect(0, 0, 1110, 1080); burst(g, colorOf(mvpRef(S, statSet(S)).k), 530, 520, 1080, 1000, { g: k, sd: 5, v }); }); }
     all('.ro-row').forEach((e, i) => plate(e, 'dark', 90 + i, { over: mark(i < 5 ? A : B, i < 5 ? 1 : -1, 100) }));
+    all('.ar-b').forEach((e, i) => plate(e, 'dark', 230 + i));
+    all('.sp').forEach((e, i) => plate(e, e.classList.contains('dark') ? 'dark' : 'light', 250 + i));
     all('.cs-plate').forEach((e, i) => plate(e, 'dark', 110 + i, { over: mark(S.brand.accent, -1, 30) }));
     all('.cs-frame').forEach((e, i) => {   // ouverture déchirée autour de la webcam
       const w = e.offsetWidth, h = e.offsetHeight; pose(e, 'm-pl', ['webcam', i], w, h, g => {
@@ -281,13 +283,5 @@ const MAT = (() => {
     all('.sv-dark').forEach(e => { const g = canvas(e, '', 1920, 1080); g.drawImage(get('papier-noir'), 0, 0, 1920, 1080); g.drawImage(bande(false), 0, BAS, 1920, 1080 - BAS); });
     const tr = q('.chr-tr'); if (tr && tr.textContent.trim()) plate(tr, other, 210, { rim: 4 });   // petite étiquette : lisible même sur la couleur
   }
-  /* petit bandeau en jeu */
-  function bug(el) {
-    if (now === 'nuit') return; const a = el.querySelector('.bg-t.a'), b = el.querySelector('.bg-t.b'), n = el.querySelector('.bg-sc'); if (!a || !b || !n) return;
-    const A = colorOf('A'), B = colorOf('B'), x = Math.max(n.offsetLeft + n.offsetWidth, b.offsetLeft + b.offsetWidth - 8);
-    plate(el, 'dark', 201, { over: print([A, B, x], (g, w, h) => { g.fillStyle = A; g.fillRect(0, 0, 14, h); g.fillStyle = B; g.fillRect(x, 0, 8, h); }) });
-    plate(n, 'light', 203);
-  }
-
-  return { load, sync, dress, enter, leave, follow, vif, band, bug, burst, teinte, tear, sheet, mk, hash, vn, bgSpec, groundHTML, get, get on() { return now !== 'nuit'; }, get style() { return now; } };
+  return { load, sync, dress, enter, leave, follow, vif, band, burst, teinte, tear, sheet, mk, hash, vn, bgSpec, groundHTML, get, get on() { return now !== 'nuit'; }, get style() { return now; } };
 })();
