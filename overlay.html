@@ -126,9 +126,8 @@ svg{display:block}
 #stg .s-st{position:absolute;top:-20px;width:338px;height:1120px;overflow:hidden;transform:skewX(-20deg)}
 #stg .s-in{position:absolute;left:0;top:0;width:352px;height:100%;background:var(--bg);border-left:8px solid var(--acc);border-right:6px solid var(--acc)}
 #stg .s-bk{position:absolute;inset:0;background:var(--bg);visibility:hidden}
-#stg .s-mask{position:absolute;left:470px;top:330px;width:980px;height:340px;overflow:hidden}
-#stg .s-logo{position:absolute;left:40px;top:43px;width:900px;height:254px;color:var(--t1)}
-#stg .s-logo svg{width:100%;height:100%;overflow:visible}
+/* logo : un tourbillon d'eau blanc se resserre et devient le logo (calque SVG centré sur le logo : 960, 500) */
+#stg .s-wat{position:absolute;left:410px;top:150px;width:1100px;height:700px;overflow:visible;visibility:hidden}
 #stg .s-rule{position:absolute;left:810px;top:688px;width:300px;height:2px;background:var(--acc)}
 #stg .s-sub{position:absolute;left:0;right:0;top:712px;height:40px;overflow:hidden;text-align:center;font:600 30px/40px var(--label);letter-spacing:.04em;color:var(--t2)}
 #stg .s-sub span{display:inline-block}
@@ -494,7 +493,7 @@ svg{display:block}
   <div id="stg">
     <div id="stgStrips"></div>
     <div class="s-bk"></div>
-    <div class="s-mask"><div class="s-logo" id="stgMain"></div></div>
+    <svg class="s-wat" id="stgWater" viewBox="0 0 1100 700"></svg>
     <div class="s-rule"></div>
     <div class="s-sub"><span id="stgSub">PRIZM CUP</span></div>
   </div>
@@ -523,8 +522,8 @@ svg{display:block}
    Rien ne boucle une fois l'écran posé. Pas de flou ni de fusion de calques : ça reste fluide dans OBS.
 
    Fond : entre en biais de gauche à droite avec un filet d'accent (0.8 s), le contenu suit à 0.32
-   Stinger (≈2.2) : 7 lamelles inclinées se ferment de droite à gauche (couverture à 0.62), le logo s'écrit
-                    le long de sa pente, puis les lamelles se rouvrent sur l'écran suivant
+   Stinger (≈2.5) : 7 lamelles inclinées se ferment de droite à gauche (couverture à 0.62), un tourbillon d'eau blanc
+                    se resserre et devient le logo, puis le logo redevient de l'eau et les lamelles se rouvrent
    Chaque écran : dalles, cartes et lignes s'ouvrent le long de la coupe à 20°, noms qui montent en suivant
                   la pente, chiffres comptés ; à la sortie le contenu part d'abord, puis le fond
    ===================================================================== */
@@ -543,7 +542,31 @@ let QUIET = false;  // pas de son quand un écran est remonté sans animation
 const SCREEN = document.getElementById('screen');
 const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
 
-document.getElementById('stgMain').innerHTML = prizmLogo('', true);
+/* tourbillon : 5 bras en spirale (de l'extérieur vers le centre) et quelques gouttes, aplatis comme un remous vu de biais ;
+   le tout passe dans un filtre « liquide » (bruit qui déforme, puis flou + seuil qui fait fusionner les formes comme de l'eau) */
+document.getElementById('stgWater').innerHTML = (() => {
+  const cx = 550, cy = 350, W = [34, 18, 28, 14, 24];
+  const arms = W.map((w, k) => {
+    let d = '';
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64, th = k * 2 * Math.PI / W.length + t * 2.4 * Math.PI, rr = 30 + 470 * Math.pow(1 - t, 1.25);
+      d += (i ? 'L' : 'M') + (cx + rr * Math.cos(th)).toFixed(1) + ' ' + (cy + rr * Math.sin(th)).toFixed(1);
+    }
+    return `<path class="w-arm" d="${d}" pathLength="1" stroke-width="${w}" stroke-dasharray="1 1"/>`;
+  }).join('');
+  const drops = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + .5, rr = 330 + (i * 53) % 200;
+    return `<circle class="w-drop" cx="${(cx + rr * Math.cos(a)).toFixed(1)}" cy="${(cy + rr * Math.sin(a)).toFixed(1)}" r="${4 + (i * 3) % 6}"/>`; }).join('');
+  const lg = PRIZM_LETTERS.map(([, d]) => `<path fill-rule="evenodd" d="${d}"/>`).join('');
+  return `<defs><filter id="stgLq" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="0" result="b"/>
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"/></filter></defs>
+    <g class="w-all" fill="#fff">
+      <g transform="matrix(1 0 0 .5 0 175)"><g class="w-sw" fill="none" stroke="#fff" stroke-linecap="round">${arms}<g fill="#fff" stroke="none">${drops}</g></g></g>
+      <g class="w-lg"><g transform="translate(100 223) scale(${(900 / 1559).toFixed(4)})">${lg}</g></g>
+    </g>`;
+})();
 document.getElementById('stgStrips').innerHTML = Array.from({ length: 7 }, (_, i) => `<div class="s-st" style="left:${-220 + i * 336}px"><div class="s-in"></div></div>`).join('');
 document.getElementById('prK').innerHTML = prizmLogo('', false);
 
@@ -767,22 +790,38 @@ function bgOut(tl, r, at) {
 /* ================= STINGER ================= */
 const STG = {
   el: document.getElementById('stg'), tl: null,
-  COVER: .62, REVEAL: 1.34,
+  COVER: .62, REVEAL: 1.62,
   build(onCover, onReveal) {
-    const el = this.el, bk = $(el, '.s-bk'), ins = $$(el, '.s-in').reverse(), lts = $$(el, '#stgMain .lt'), rule = $(el, '.s-rule'), sub = $(el, '#stgSub');
+    const el = this.el, bk = $(el, '.s-bk'), ins = $$(el, '.s-in').reverse(), rule = $(el, '.s-rule'), sub = $(el, '#stgSub');
+    const wat = $(el, '.s-wat'), all = $(wat, '.w-all'), sw = $(wat, '.w-sw'), arms = $$(wat, '.w-arm'), drops = $$(wat, '.w-drop'), lg = $(wat, '.w-lg');
+    const disp = $(wat, 'feDisplacementMap'), blur = $(wat, 'feGaussianBlur'), LQ = LITE ? 'none' : 'url(#stgLq)';
     sub.textContent = [S.brand.event, S.brand.stage].filter(Boolean).join(' · ');
-    const C = this.COVER, R = this.REVEAL;
-    // les lettres montent le long de la pente du logo (unités du viewBox : 600 vers le bas = 218 vers la gauche)
+    const C = this.COVER, R = this.REVEAL, W = C - .06;
     const tl = gsap.timeline();
     tl.set(el, { visibility: 'visible' }).set(bk, { autoAlpha: 0 })
       .set(bk, { autoAlpha: 1 }, C)
       .fromTo(ins, { x: 338 }, { x: -8, duration: .44, ease: 'power3.inOut', stagger: .03 }, 0)
-      .fromTo(lts, { y: 600, x: -218 }, { y: 0, x: 0, duration: .55, ease: IN, stagger: .04 }, C - .08)
-      .fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: IN }, C + .2)
-      .fromTo(sub, { yPercent: 110 }, { yPercent: 0, duration: .5, ease: IN }, C + .26)
-      .to([...lts].reverse(), { y: -600, x: 218, duration: .3, ease: OUT, stagger: .025 }, R)
+      // l'eau : les bras se dessinent de l'extérieur vers le centre en tournant, le remous se resserre
+      .set(wat, { autoAlpha: 1 }, W).set(all, { attr: { filter: LQ } }, W)
+      .fromTo(sw, { opacity: 1, rotation: 90, scale: 1.25, svgOrigin: '550 350' }, { rotation: -240, scale: .45, duration: .85, ease: 'power2.inOut' }, W)
+      .fromTo(arms, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .45, ease: 'power2.out', stagger: .03 }, W)
+      .fromTo(drops, { opacity: 0 }, { opacity: 1, duration: .12, stagger: .02 }, W + .04)
+      .to(sw, { opacity: 0, duration: .3, ease: 'power1.in' }, W + .5)
+      // … et devient le logo : la déformation retombe, les formes cessent de couler, le logo est net
+      .fromTo(disp, { attr: { scale: 60 } }, { keyframes: [{ attr: { scale: 120 }, duration: .3, ease: 'power1.in' }, { attr: { scale: 0 }, duration: .5, ease: 'power2.out' }] }, W)
+      .fromTo(blur, { attr: { stdDeviation: 6 } }, { attr: { stdDeviation: 0 }, duration: .6, ease: 'power2.in' }, W + .2)
+      .fromTo(lg, { opacity: 0, scale: 1.1, svgOrigin: '550 350' }, { opacity: 1, scale: 1, duration: .5, ease: IN }, W + .3)
+      .set(all, { attr: { filter: 'none' } }, W + .8)
+      .fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: IN }, C + .5)
+      .fromTo(sub, { yPercent: 110 }, { yPercent: 0, duration: .5, ease: IN }, C + .56)
+      // sortie : le logo redevient de l'eau et s'efface
+      .set(all, { attr: { filter: LQ } }, R)
+      .to(disp, { attr: { scale: 110 }, duration: .3, ease: 'power2.in' }, R)
+      .to(blur, { attr: { stdDeviation: 7 }, duration: .3, ease: 'power2.in' }, R)
+      .to(lg, { opacity: 0, scale: .94, duration: .3, ease: OUT }, R)
       .to(rule, { scaleX: 0, transformOrigin: '100% 50%', duration: .25, ease: OUT }, R + .04)
       .to(sub, { yPercent: -110, duration: .25, ease: OUT }, R + .04)
+      .set(wat, { autoAlpha: 0 }, R + .3)
       .set(bk, { autoAlpha: 0 }, R + .2)
       .to(ins, { x: -352, duration: .44, ease: 'power3.inOut', stagger: .03 }, R + .2)
       .set(rule, { transformOrigin: '50% 50%' })
