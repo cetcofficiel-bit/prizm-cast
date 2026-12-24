@@ -127,21 +127,23 @@ const MAT = (() => {
   const mark = (hex, dir, len) => print([hex, dir, len], (g, w, h) => { const x = dir > 0 ? 0 : w, k = h * .18 * dir; g.fillStyle = hex; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + len * dir + k, 0); g.lineTo(x + len * dir - k, h); g.lineTo(x, h); g.fill(); });
   /* papier à la couleur de l'équipe */
   const teinte = hex => g => { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = hex; g.fillRect(0, 0, 1920, 1080); g.restore(); };
+  /* feuille d'or : réservée au MVP */
+  const feuille = (g, w, h) => { const d = g.createLinearGradient(0, 0, w, h); [[0, '#fff0b3'], [.2, '#f2b72c'], [.42, '#b97a10'], [.55, '#ffe28a'], [.75, '#e5a21d'], [1, '#fff0b3']].forEach(([k, c]) => d.addColorStop(k, c)); return d; };
   /* image encadrée par une déchirure (portraits, maps) : le contenu passe dans un cadre découpé, le bord blanc est posé dessus */
   function tile(el, seed, o) {
     const w = el.offsetWidth, h = el.offsetHeight, cut = o.cut === undefined ? 28 : o.cut, inn = document.createElement('div');
     inn.className = 'm-in'; while (el.firstChild) inn.appendChild(el.firstChild); el.appendChild(inn);
     const t = rip([[5, cut + 5], [w - 5, 6], [w - 6, h - 6], [6, h - 5]], seed, .26, 5, 3);
     inn.style.clipPath = `path("M${t.O.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}Z")`;
-    const rim = g => { const p = path(t.O); p.addPath(path(t.I)); g.fillStyle = '#eceae4'; g.fill(p, 'evenodd'); };
+    const rim = g => { const p = path(t.O); p.addPath(path(t.I)); g.fillStyle = o.or ? feuille(g, w, h) : '#eceae4'; g.fill(p, 'evenodd'); if (o.or) { g.strokeStyle = feuille(g, w, h); g.lineWidth = 9; g.stroke(path(t.I)); } };
     if (o.back) pose(inn, 'm-fond', ['fond', seed, o.back], w, h, g => { g.drawImage(get('papier-clair'), -hash(seed, 7) * 900, -hash(seed, 8) * 300); teinte(o.back)(g); });
     const sh = inn.querySelector('.shade, .sh'), inf = inn.querySelector('.inf'); if (!sh || !inf) return pose(el, 'm-rim', ['cadre', seed], w, h, rim, null);
     // un seul calque : dégradé, liseré de couleur, étiquette déchirée sous le texte, bord blanc du cadre
     const top = inf.offsetTop - 18, tone = o.tone || 'light'; sh.style.display = 'none'; inf.classList.add(tone === 'light' ? 'm-lt' : 'm-dk');
-    pose(inn, 'm-bas', ['etiquette', seed, tone, o.color, top], w, h, g => {
+    pose(inn, 'm-bas', ['etiquette', seed, tone, o.color, top, o.or], w, h, g => {
       const gr = g.createLinearGradient(0, top - 130, 0, top); gr.addColorStop(0, 'rgba(8,9,14,0)'); gr.addColorStop(1, 'rgba(8,9,14,.55)'); g.fillStyle = gr; g.fillRect(0, top - 130, w, 130);
       if (o.color) { g.fillStyle = o.color; g.beginPath(); g.moveTo(0, top - 5); g.lineTo(w, top - 12); g.lineTo(w, top + 40); g.lineTo(0, top + 40); g.fill(); }
-      sheet(g, [[-20, top + 5], [w + 20, top - 3], [w + 20, h + 30], [-20, h + 30]], tone, seed + 3, .3, 6); rim(g);
+      sheet(g, [[-20, top + 5], [w + 20, top - 3], [w + 20, h + 30], [-20, h + 30]], tone, seed + 3, .3, 6, o.or && teinte('#f5c13c')); rim(g);
     }, sh.nextSibling);
   }
   /* feuille posée de travers sur une autre, à la couleur de l'équipe (dalles des logos) */
@@ -246,7 +248,8 @@ const MAT = (() => {
     const gr = q('.m-ground'), sd = q('.sv-dark'), mv = q('.m-mv'); if (sd && mv && wet()) sd.appendChild(mv);   // vainqueur de la série : la vague passe devant le papier noir
     if (gr) ground(r, gr);
     const lt = r.classList.contains('m-lt'), A = colorOf('A'), B = colorOf('B'), other = lt ? 'dark' : 'light';
-    const strip = q('.wn-strip'); if (strip) plate(strip, other, 31, { over: print([A, B], (g, w, h) => { mark(A, 1, 108)(g, w, h); mark(B, -1, 108)(g, w, h); }) });
+    const strip = q('.wn-strip'); if (strip) plate(strip, 'dark', 31, { over: print([A, B], (g, w, h) => { mark(A, 1, 22)(g, w, h); mark(B, -1, 22)(g, w, h); }) });   // la couleur reste au bord : le logo est sur du papier noir
+    const nt = q('.nx-time'); if (nt) plate(nt, 'dark', 58, { over: mark(S.brand.accent, 1, 26) });
     if (s === 'winner') slab(q('.wn-slab'), 'light', colorOf(mapWinner(S)), 41, 470, 470, -.05);
     all('.nx-slab').forEach((e, i) => slab(e, 'dark', S.brand.accent, 50 + i, 640, 300, i ? .018 : -.022));
     all('.in-slab').forEach((e, i) => slab(e, 'dark', i ? B : A, 52 + i, 470, 340, i ? .03 : -.035));
@@ -260,7 +263,7 @@ const MAT = (() => {
       const w = e.offsetWidth, h = e.offsetHeight; pose(e, 'm-pl', ['webcam', i], w, h, g => {
         const t = rip([[24, 27], [w - 24, 26], [w - 25, h - 25], [25, h - 24]], 120 + i, .3, 7), p = path(rip([[13, 15], [w - 13, 14], [w - 14, h - 14], [14, h - 13]], 124 + i, .4, 1).O);
         p.addPath(path(t.O)); shadow(g, .45, 9, 4); g.fillStyle = '#eceae4'; g.fill(p, 'evenodd'); }); });
-    all('.card').forEach((e, i) => tile(e, 130 + i, { back: e.dataset.side === 'B' ? B : A, color: e.dataset.side === 'B' ? B : A }));
+    all('.card').forEach((e, i) => tile(e, 130 + i, { or: e.classList.contains('mvp'), back: e.classList.contains('mvp') ? '#f2b42a' : e.dataset.side === 'B' ? B : A, color: e.dataset.side === 'B' ? B : A }));
     all('.ld-card').forEach((e, i) => tile(e, 150 + i, { back: e.dataset.side === 'B' ? B : A, color: e.dataset.side === 'B' ? B : A }));
     all('.mp-tile').forEach((e, i) => tile(e, 160 + i, e.classList.contains('up') ? { tone: 'dark' } : { color: e.querySelector('.rs .w') ? (e.querySelector('.rs b').classList.contains('w') ? A : B) : S.brand.accent }));
     all('.vt-tile').forEach((e, i) => tile(e, 170 + i, e.classList.contains('ban') ? { tone: 'dark' } : { color: S.brand.accent }));
