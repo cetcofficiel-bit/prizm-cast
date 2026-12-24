@@ -36,6 +36,8 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `fluide.js` | La peinture liquide (WebGL 2) : le volet, le fond qui passe d'un écran à l'autre et la touche derrière l'agent du MVP. Croix, logos, barres et marques d'équipe restent des aplats nets. Sans carte graphique, elle est calculée en plus petit (`?hq` garde la pleine qualité) ; sans WebGL 2, les images de `assets/matiere/` prennent le relais |
 | `assets/matiere/` | Les textures de ce style : papiers et `peinture-` (en gris, la couleur est posée par le code) |
 | `outils/matiere/` | Le programme qui a fabriqué ces textures : `python outils/matiere/large.py peinture` (Pillow, numpy, scipy) |
+| `assets/maps/` | Une copie légère de chaque map (environ 200 Ko au lieu de 2 à 7 Mo) ; une map absente vient de valorant-api |
+| `outils/maps/` | Le programme qui a fabriqué ces copies, à relancer pour une nouvelle map : `python outils/maps/maps.py`, puis ajouter son nom à `MAPS_LOCAL` dans `core.js` |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1, qrcode-generator 1.4.4 et la police Anton (licence OFL), copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
@@ -116,7 +118,7 @@ Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à dr
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
 - **Réglages** : événement, message de pause, style de l'overlay (Papier ou Sombre), couleur, fond (style Sombre), langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
 
-Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
+Les portraits des agents et les images des maps viennent de valorant-api.com (les maps ont une copie légère dans `assets/maps/`). Il suffit d'écrire le nom de l'agent ou de la map.
 
 ## Couleurs, langue et son
 
@@ -219,6 +221,8 @@ La liaison passe par un projet Supabase en offre gratuite. Supabase met en pause
 Les limites affichées sont celles du plan gratuit, pour tout le projet Supabase. Le total de messages du mois (2 millions en gratuit) n'est visible que dans le tableau de bord Supabase : le lire depuis le site demanderait une clé d'administration, qui ne doit jamais être dans une page publique.
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
+
+Dès que rien ne bouge à l'image, l'overlay prépare les autres écrans : il charge leurs photos et dessine leurs papiers, une fois, pour n'avoir plus qu'à les recopier quand l'écran arrive.
 
 Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution sur ordinateur. **Sur téléphone et tablette, la régie ne fait jamais tourner l'overlay** : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent est survenu »), et l'overlay animé y suffisait. Le bouton « Ouvrir l'aperçu » l'ouvre à part, dans un nouvel onglet, en mode léger (images au tiers, sans animations d'ambiance ni transitions à deux écrans) : il suit la régie en direct, et s'il plante, la régie continue.
 

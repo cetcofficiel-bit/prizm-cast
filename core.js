@@ -286,6 +286,8 @@ async function vapiLoad() {
   return VAPI;
 }
 const agentInfo = n => (VAPI.agents && VAPI.agents[normName(n)]) || null;
+/* copies légères des maps dans assets/maps/ (outils/maps/maps.py) : 200 Ko au lieu de 2 à 7 Mo. Une map absente de la liste vient de valorant-api */
+const MAPS_LOCAL = new Set('abyss ascent bind breeze corrode fracture haven icebox lotus pearl split summit sunset'.split(' '));
 const mapInfo = n => (VAPI.maps && VAPI.maps[normName(n)]) || null;
 
 /* ---------- utilitaires ---------- */

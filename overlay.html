@@ -629,6 +629,8 @@ const RES = ONPHONE ? .35 : LITE ? .5 : 1;
 const CROPS = new Map(), CDONE = new Set();
 let imgQ = Promise.resolve();
 const loadImg = url => new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+/* décodée hors du fil principal avant d'être dessinée ; copie locale absente : l'image d'origine */
+const loadPic = url => loadImg(url).catch(e => { const m = /^assets\/maps\/(.+)\.webp$/.exec(url), i = m && mapInfo(m[1]); if (i && i.splash) return loadImg(i.splash); throw e; }).then(i => i.decode().then(() => i, () => i));
 const cKey = (url, s) => url + '|' + JSON.stringify(s);
 /* s : { w, h } taille du cadre ; soit { W, L, T } image posée à la largeur W en (L, T), soit recouvrement (z zoom, fx cadrage horizontal) ;
    fill, filter, alpha en option (pour le fond) */
@@ -636,13 +638,13 @@ function getCrop(url, s) {
   if (!url) return Promise.resolve(null);
   const key = cKey(url, s);
   if (CROPS.has(key)) { const v = CROPS.get(key); CROPS.delete(key); CROPS.set(key, v); return v; }
-  const p = imgQ = imgQ.then(() => s.layers ? null : loadImg(url)).then(img => {
+  const p = imgQ = imgQ.then(() => s.layers ? null : loadPic(url)).then(img => {
     const c = document.createElement('canvas'); c.width = Math.round(s.w * RES); c.height = Math.round(s.h * RES);
     const x = c.getContext('2d'); x.scale(RES, RES);
     if (s.fill) { x.fillStyle = s.fill; x.fillRect(0, 0, s.w, s.h); }
     if (s.filter) x.filter = s.filter;
     if (s.alpha) x.globalAlpha = s.alpha;
-    if (s.layers) return s.layers.reduce((q, l) => q.then(() => loadImg(l.u).then(im => {
+    if (s.layers) return s.layers.reduce((q, l) => q.then(() => loadPic(l.u).then(im => {
       x.filter = l.f || 'none'; x.drawImage(im, l.L, l.T, l.W, l.W * im.naturalHeight / im.naturalWidth); im.src = '';
     }, () => {})), Promise.resolve()).then(() => {
       x.filter = 'none'; x.globalAlpha = 1; if (s.tint) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = s.tint; x.fillRect(0, 0, s.w, s.h); x.globalCompositeOperation = 'source-over'; }
@@ -652,9 +654,9 @@ function getCrop(url, s) {
     if (s.W) x.drawImage(img, s.L, s.T, s.W, s.W * nh / nw);
     else { const k = Math.max(s.w / nw, s.h / nh) * (s.z || 1), w = nw * k, h = nh * k; x.drawImage(img, (s.w - w) * (s.fx ?? .5), (s.h - h) / 2, w, h); }
     img.src = ''; CDONE.add(key); return c;
-  }).catch(() => null);
+  }).catch(() => { CROPS.delete(key); return null; });   // coupure réseau : on réessaiera
   CROPS.set(key, p);
-  while (CROPS.size > (ONPHONE ? 10 : 36)) { const [k0, v0] = CROPS.entries().next().value; CROPS.delete(k0); CDONE.delete(k0); v0.then(c => { if (c) c.width = c.height = 0; }); }
+  while (CROPS.size > (ONPHONE ? 10 : LITE ? 36 : 72)) { const [k0, v0] = CROPS.entries().next().value; CROPS.delete(k0); CDONE.delete(k0); v0.then(c => { if (c) c.width = c.height = 0; }); }
   return p;
 }
 /* balise canvas qui sera remplie par paint() */
@@ -679,7 +681,7 @@ const BG_SPEC = { w: 1920, h: 1080, z: 1.02, fill: '#0a0c10', filter: 'grayscale
 const CARD_SPEC = { w: 146, h: 708, W: 1190, L: -522, T: -26 };
 const MVP_SPEC = { w: 1244, h: 1080, W: 2250, L: -470, T: -105 };
 const LEAD_SPEC = { w: 414, h: 656, W: 1100, L: -343, T: -24 };
-const splashOf = name => { const m = mapInfo(name); return m && m.splash; };
+const splashOf = name => { const n = normName(name), m = mapInfo(name); return MAPS_LOCAL.has(n) ? `assets/maps/${n}.webp` : m && m.splash; };
 const portraitOf = name => { const a = agentInfo(name); return a && a.portrait; };
 function agentTag(name, spec, cls) {
   const u = portraitOf(name);
@@ -2224,13 +2226,35 @@ const ENGINE = {
 };
 
 /* ================= ÉTAT / SYNCHRO ================= */
-/* prépare les images de l'écran demandé (et les deux fonds les plus utilisés), pour qu'elles soient prêtes avant l'affichage.
-   Seulement l'écran en cours : tout précharger ferait tourner le cache et redécoder les grosses images à chaque modification */
+/* prépare d'abord les images de l'écran demandé (et les deux fonds les plus utilisés) ; PREP s'occupe ensuite des autres écrans */
 function preload() {
   const d = SCREENS[S.screen], bs = S.brand.bg === 'lineup' ? ['lineup', lineupSpec()] : S.brand.bg === 'agent' ? ['hero', heroSpec()] : null;
   const list = [bgA(CM().name)].concat(bs && bs[1] ? [bs] : [], d && d.assets ? d.assets() : []);
   list.forEach(([u, sp]) => { if (u) getCrop(u, sp); });
+  PREP.ask();
 }
+/* écrans suivants préparés en avance, quand rien ne bouge à l'image : leurs photos une par une, puis une répétition.
+   Chaque écran est monté et retiré dans la même tâche (jamais visible) : ses papiers restent en mémoire (MAT), il n'y a plus qu'à les recopier */
+const PREP = {
+  ORDER: ['soon', 'intro', 'veto', 'rosters', 'casters', 'winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'maps', 'series', 'next', 'pause'], t: 0, id: 0, key: '',
+  ask() { if (LITE || DEBUG) return; clearTimeout(this.t); const id = ++this.id; this.t = setTimeout(() => this.go(id), 1200); },
+  async go(id) {
+    const wait = ms => new Promise(f => setTimeout(f, ms)), moving = () => [ENGINE.tl, ENGINE.stgTl].some(t => t && t.progress() < 1);
+    const calm = async () => { while (id === this.id && moving()) await wait(250); return id === this.id; };
+    const at = this.ORDER.indexOf(S.screen) + 1, L = this.ORDER.slice(at).concat(this.ORDER.slice(0, at));
+    for (const n of L) {
+      let A = []; try { A = SCREENS[n].assets ? SCREENS[n].assets() : []; } catch (e) {}
+      for (const [u, sp] of A) if (u && !CDONE.has(cKey(u, sp))) { if (!await calm()) return; await getCrop(u, sp); await wait(40); }
+    }
+    const k = JSON.stringify([MAT.style, S.brand, S.teamA, S.teamB, S.maps.length]); if (k === this.key) return;
+    for (const n of L) {
+      await wait(200); if (!await calm()) return; const on = new Set(SCREEN.children);
+      try { ENGINE.mount(n); } catch (e) {}   // données pas encore remplies : l'écran sera préparé plus tard
+      [...SCREEN.children].filter(x => !on.has(x)).forEach(drop);
+    }
+    this.key = k;
+  }
+};
 /* again : même état, mais un logo attendu vient d'arriver : on remonte l'écran */
 function apply(ns, force, again) {
   // le même état arrive souvent deux fois (BroadcastChannel et stockage local) : on l'ignore

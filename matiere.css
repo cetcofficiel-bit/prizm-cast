@@ -14,7 +14,8 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 
 /* fond */
 [data-mat] .m-mv{position:absolute;inset:0}
-[data-mat] :is(.m-ground,.m-decor,.m-bande,.m-nappe){position:absolute;left:0;top:0;width:1920px;height:1080px}
+[data-mat] :is(.m-ground,.m-decor,.m-nappe){position:absolute;left:0;top:0;width:1920px;height:1080px}
+[data-mat] .m-bande{position:absolute;left:0;top:960px;width:1920px;height:120px;transform-origin:960px -420px}
 [data-mat] .bx-in{background:#14161c}
 [data-mat] .bx-gl{display:none}
 [data-mat] .bx-pt{width:9px;height:9px!important;border-radius:58% 42% 55% 45%;transform:none}
@@ -72,7 +73,6 @@ html[data-mat]{--bg:#14161c;--s1:#17191f;--s2:#20232b;--display:AntonM,"Saira Ex
 [data-mat] .card .rw b.sm{font-size:21px}
 [data-mat] .card .mvt{left:8px;top:44px;transform:rotate(-4deg);font-size:24px;padding:8px 10px 6px;clip-path:polygon(0 6%,97% 0,100% 92%,4% 100%)}
 [data-mat] .mp-tile .pk,[data-mat] .vt-tile .n{color:#f4f2ec;text-shadow:0 1px 6px rgba(0,0,0,.8)}
-[data-mat] .mp-tile.cur .m-rim{filter:none}
 [data-mat] .vt-tile .x{top:192px}
 [data-mat] .vt-tile .x::before,[data-mat] .vt-tile .x::after{background:#ff3b48}
 [data-mat] .vt-tile.ban .ac{color:#ff6b75}

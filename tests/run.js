@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const SCREENS = ['soon', 'casters', 'veto', 'intro', 'rosters', 'pause', 'winner', 'teamstats', 'scoreboard', 'mvp', 'leaders', 'maps', 'series', 'next'];
 let fails = 0, HEALTH = 200;
-const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+const ok = (c, m, d) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (!c && d ? ' : ' + d : '')); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* faux supabase-js : channel().on/subscribe/send/track/presenceState, messages relayés par node */
@@ -95,6 +95,20 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     // textures absentes : l'overlay reste à l'antenne, en sombre
     const q = await c.newPage(); await q.route('**/assets/matiere/**', r => r.abort()); await q.goto(BASE + 'overlay.html?preview=1&screen=mvp'); await q.waitForFunction(() => window.ready, null, { timeout: 15000 });
     ok(await q.evaluate(() => !MAT.on && !!document.querySelector('.scr[data-s=mvp]')), "textures introuvables : l'écran s'affiche en sombre");
+    await c.close();
+  }
+
+  // 1 quater. écrans préparés en avance, copies légères des maps
+  {
+    const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message)); await p.route('**/assets/maps/split.webp', r => r.abort());   // copie locale absente
+    await p.goto(BASE + 'overlay.html?preview=1&screen=winner'); await p.waitForFunction(() => window.ready);
+    await p.waitForFunction(() => PREP.key, null, { timeout: 60000 }).catch(() => {});
+    const r = await p.evaluate(() => ({ key: !!PREP.key, scr: [...document.querySelectorAll('.scr')].map(e => e.dataset.s).join(), nappe: !!document.querySelector('.scr[data-s=winner] .m-nappe'), op: document.querySelectorAll('#screen > *').length }));
+    ok(r.key && r.scr === 'winner' && r.nappe && r.op === 1 && !errs.length, "autres écrans préparés en avance, rien ne reste à l'image", JSON.stringify(r) + errs.join(' | '));
+    ok(await p.evaluate(async () => { const f = await Promise.all([...MAPS_LOCAL].filter(n => n !== 'split').map(n => fetch(`assets/maps/${n}.webp`).then(r => r.ok))); return f.length > 10 && f.every(Boolean) && splashOf('Haven') === 'assets/maps/haven.webp'; }), 'chaque map de la liste a sa copie légère');
+    const m = await p.evaluate(async () => { const i = mapInfo('Split'); if (!i) return 'valorant-api absent'; return !!(await getCrop(splashOf('Split'), { w: 200, h: 100 })); });
+    ok(m === true || m === 'valorant-api absent', "copie légère introuvable : l'image de valorant-api la remplace", String(m));
     await c.close();
   }
 
