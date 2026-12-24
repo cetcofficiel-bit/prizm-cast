@@ -15,6 +15,7 @@
 <script src="vendor/qrcode.js"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js"></script>
+<link rel="stylesheet" href="jeu.css">
 <style>
 /* Direction
    - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
@@ -2299,11 +2300,13 @@ addEventListener('resize', fitStage);
    ?screen=mvp : force un écran au chargement */
 (async function boot() {
   fitStage();
+  if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js est chargé après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
   preload();
   try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
-    if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
+    if (DEBUG === 'jeu') { HUD.set(HUD.demo(qp.get('cas')), true); await new Promise(f => setTimeout(f, 1500)); HUD.show(true, !qp.has('anim')); }
+    else if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
     else if (DEBUG === 'zoom' || DEBUG === 'tr') {
       const f = qp.get('from') || 'scoreboard', t = qp.get('to') || 'mvp';
       ENGINE.cur = f; const r = ENGINE.mount(f); await r._ready;
@@ -2324,5 +2327,6 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
+<script src="jeu.js"></script>
 </body>
 </html>
