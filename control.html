@@ -13,6 +13,7 @@
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js"></script>
 <script src="presets.js"></script>
+<script src="obs.js"></script>
 <style>
 .pill{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--t2)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -178,6 +179,7 @@ details.set>div{padding:4px 0 16px}
 .sw input[type=color]{height:40px}
 .sw small{color:var(--t2);font-size:14px}
 .bgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.steps{margin:12px 0 0;padding-left:20px;display:grid;gap:4px;font-size:15px}
 .code{font-size:28px;font-weight:700;letter-spacing:.08em}
 .row2{display:flex;gap:8px;align-items:end;margin-top:12px}
 .row2 label{flex:1}
@@ -388,14 +390,20 @@ details.set>div{padding:4px 0 16px}
         <p class="hint" id="linkHelp"></p>
         <div class="chk" id="linkChk" aria-live="polite"></div>
       </div></details>
-      <details class="set"><summary>Scènes OBS <small id="sumObs"></small></summary><div>
-        <div class="seg" id="obsSeg"><button data-obs="0">Ne pas changer de scène</button><button data-obs="1">Changer de scène</button></div>
+      <details class="set" id="obsFold"><summary>OBS <small id="sumObs"></small></summary><div>
+        <button class="btn pri" id="obsFile" style="width:100%">Télécharger le fichier OBS</button>
+        <ol class="steps">
+          <li>Dans OBS : Collection de scènes, Importer, choisis ce fichier</li>
+          <li>Dans le même menu, sélectionne « PRIZM Cast »</li>
+          <li>Double-clique sur chaque webcam pour choisir ta caméra</li>
+        </ol>
+        <p class="sub">Changer de scène tout seul</p>
+        <div class="seg" id="obsSeg"><button data-obs="0">Non</button><button data-obs="1">Oui</button></div>
         <div id="obsBox">
           <div class="grid g2" style="margin-top:12px">
             <label class="f"><span>Scène du jeu</span><input type="text" list="obsScenes" data-k="obs.game" maxlength="80" placeholder="Jeu"></label>
             <label class="f"><span>Scène des écrans</span><input type="text" list="obsScenes" data-k="obs.screens" maxlength="80" placeholder="Écrans"></label>
           </div>
-          <p class="hint">Dans OBS, source navigateur, « Permissions de la page » : Accès avancé</p>
           <p class="hint" id="obsInfo"></p>
         </div>
       </div></details>
@@ -509,7 +517,7 @@ function connect() {
       }
     },
     onHello: p => { if (!syncing) pushRemote(true); },
-    onObs: p => { if (p && Array.isArray(p.scenes)) { $('#obsScenes').innerHTML = p.scenes.slice(0, 60).map(n => `<option value="${esc(n)}">`).join(''); $('#obsInfo').textContent = p.level >= 3 ? 'OBS a donné l\u2019accès : l\u2019overlay peut changer de scène' : 'OBS n\u2019autorise pas encore le changement de scène : « Permissions de la page » sur « Accès avancé » dans la source navigateur'; } },
+    onObs: p => { if (p && Array.isArray(p.scenes)) { $('#obsScenes').innerHTML = p.scenes.slice(0, 60).map(n => `<option value="${esc(n)}">`).join(''); $('#obsInfo').textContent = p.level >= 4 ? 'OBS a donné l\u2019accès : l\u2019overlay peut changer de scène' : 'OBS n\u2019autorise pas encore le changement de scène : « Permissions de la page » sur « Accès avancé » dans la source navigateur'; } },
     onError: t => { $('#linkHelp').textContent = t; },
     onPeers: r => { pill.classList.toggle('on', !!r.overlay); pt.textContent = r.overlay ? 'Overlay connecté' : 'Overlay absent'; },
     onStatus: st => {
@@ -719,7 +727,7 @@ function renderLive() {
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
   $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? '1' : '0')));
   $$('#obsSeg button').forEach(b => b.classList.toggle('on', b.dataset.obs === (S.obs.on ? '1' : '0')));
-  $('#sumObs').textContent = S.obs.on ? 'activé' : 'désactivé';
+  $('#sumObs').textContent = S.obs.on ? 'changement de scène activé' : '';
   ['A', 'B'].forEach(k => document.documentElement.style.setProperty('--t' + k.toLowerCase(), teamOf(S, k).color));
   $$('.pl').forEach(el => {
     const i = +el.dataset.pl, p = S.players[tab][i];
@@ -857,6 +865,15 @@ $('#copyLink').addEventListener('click', async () => {
   const u = new URL('overlay.html', location.href); u.search = '?room=' + ROOM;
   try { await navigator.clipboard.writeText(u.href); toast('Lien copié'); } catch (e) { prompt('Lien de l\u2019overlay', u.href); }
 });
+/* fichier à importer dans OBS : l'overlay y est déjà lié à cette salle, et la régie connaît les noms des scènes */
+$('#obsFile').addEventListener('click', () => {
+  S.obs = { on: true, game: S.obs.game.trim() || 'Jeu', screens: S.obs.screens.trim() || 'Écrans' };
+  if (S.obs.game === S.obs.screens) S.obs.screens += ' 2';
+  commit(); fillBound();
+  const u = new URL('overlay.html', location.href); u.hash = ''; u.search = '?room=' + ROOM;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obsCollection({ url: u.href, game: S.obs.game, screens: S.obs.screens }), null, 2)], { type: 'application/json' }));
+  a.download = 'PRIZM Cast OBS.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('Fichier OBS téléchargé');
+});
 $('#roomGo').addEventListener('click', () => {
   const r = cleanRoom($('#roomIn').value); if (!r) return toast('Code invalide');
   localStorage.setItem(ROOM_KEY, r); location.href = location.pathname + '?room=' + r;
@@ -911,6 +928,7 @@ function setTab(t, scroll) {
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) setTab(b.dataset.go, true); });
 setTab(localStorage.getItem('prizm.tab') || 'ecrans');
+if (qp.get('ouvrir') === 'obs') { setTab('plus'); $('#obsFold').open = true; $('#obsFold').scrollIntoView({ block: 'center' }); history.replaceState(null, '', location.pathname); }
 WIDE.addEventListener('change', () => setTab(document.body.dataset.tab));
 
 /* ---------- stats depuis une photo du tableau de fin de partie ----------

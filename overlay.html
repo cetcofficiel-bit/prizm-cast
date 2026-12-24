@@ -2115,7 +2115,9 @@ const ENGINE = {
     // nouvel écran demandé pendant que le volet se ferme : il continue, seule la cible change
     if (name !== 'none' && !opts.fresh && !this.custom && this.stgTl && this.stgTl.isActive() && this.stgTl.time() < STG.limit) { this.cur = this.stgNext = name; return this.stgTl; }
     const old = [...SCREEN.children], wasNone = this.cur === 'none';
-    if (name !== 'none' && wasNone) obsScene(S.obs.screens);
+    // scène des écrans une fois l'image couverte (bgIn : .8 s) : plus tôt, les webcams passeraient par-dessus la partie
+    clearTimeout(this.obsT);
+    if (name !== 'none' && wasNone) this.obsT = setTimeout(() => obsScene(S.obs.screens), 850);
     if (name !== this.cur || opts.fresh) sfx('whoosh', name === 'none' ? .6 : 1);
     // transition sur mesure : seulement depuis un écran posé (entrée finie), jamais en plein milieu d'une autre
     // jamais vers « Retour au jeu » : ce n'est pas un écran (le prendre pour un écran au même fond plantait et laissait l'écran à l'antenne)
@@ -2134,10 +2136,11 @@ const ENGINE = {
       return this.stgTl;
     }
     if (name === 'none') {
-      if (!old.length) { obsScene(S.obs.game); return; }
+      // la scène du jeu (sans les webcams) tout de suite, pendant que l'écran couvre encore l'image
+      obsScene(S.obs.game);
+      if (!old.length) return;
       const o = old.pop(); old.forEach(drop);
-      // la scène du jeu (sans les webcams) une fois l'écran sorti
-      this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => { drop(o); if (this.cur === 'none') obsScene(S.obs.game); });
+      this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => drop(o));
       return this.tl;
     }
     if (!old.length || opts.fresh) {

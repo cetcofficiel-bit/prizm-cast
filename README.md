@@ -35,6 +35,8 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
+| `obs.js` | Fabrique le fichier à importer dans OBS |
+| `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 
 ## Les affiches
 
@@ -125,6 +127,18 @@ L'overlay marche aussi en local (double-clic sur le fichier), mais la liaison av
 
 ## Dans OBS
 
+### Tout installer d'un coup
+
+Dans la régie, « Réglages → OBS » (ou « Installer dans OBS » sur l'accueil), « Télécharger le fichier OBS ». Puis dans OBS :
+
+1. **Collection de scènes → Importer**, et choisis ce fichier. Tes scènes actuelles restent dans leur propre collection.
+2. Dans le même menu, sélectionne **PRIZM Cast**.
+3. Double-clique sur « Webcam caster 1 » et « Webcam caster 2 » pour choisir les caméras.
+
+Le fichier contient la scène « Jeu » (capture de Valorant et overlay), la scène « Écrans » (les deux webcams à leur place et le même overlay), le son du PC et le micro par défaut. L'overlay est déjà lié à ta salle, a le droit de changer de scène, et la régie retient les noms des scènes. Il est fait pour un canevas de 1920×1080 (Paramètres → Vidéo). Si tu changes de salle, change aussi l'adresse de la source « Overlay PRIZM », ou importe un nouveau fichier. Ne partage pas ce fichier : il contient ton code de salle.
+
+### À la main
+
 1. Ajoute une **source navigateur** : URL `…/overlay.html`, largeur `1920`, hauteur `1080`, 60 FPS.
 2. Le QR code de liaison s'affiche sur l'overlay. Scanne-le avec ton téléphone : la régie s'ouvre déjà liée.
 3. Une fois le téléphone connecté, le QR disparaît. Touche `P` (clic droit sur la source → Interagir) pour le réafficher.
@@ -139,9 +153,9 @@ Pendant le jeu, l'overlay est transparent : des webcams placées dessous se verr
 
 1. Fais deux scènes : « Jeu » (capture du jeu + overlay) et « Écrans » (webcams + overlay). Ajoute **la même** source navigateur dans les deux (« Ajouter une source existante »), et décoche « Arrêter la source quand elle n'est pas visible ».
 2. Dans les propriétés de la source navigateur : « Permissions de la page » sur **Accès avancé**.
-3. Dans la régie, « Réglages → OBS » : « Change de scène », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
+3. Dans la régie, « Réglages → OBS », « Changer de scène tout seul » : « Oui », puis le nom des deux scènes (la liste se remplit quand l'overlay tourne dans OBS).
 
-Dès qu'un écran s'affiche, OBS passe sur la scène des écrans ; au retour au jeu, une fois l'écran sorti, sur la scène du jeu.
+Le fichier OBS fait tout cela pour toi. OBS passe sur la scène des écrans dès que l'écran couvre l'image, et sur la scène du jeu dès le retour au jeu : les webcams ne passent jamais par-dessus la partie. Utilise la transition « Coupe » dans OBS.
 
 ### Si la liaison ne marche plus
 
@@ -180,6 +194,7 @@ python3 -m http.server 8765 &
 npm install --no-save playwright && npx playwright install chromium
 node tests/run.js
 node tests/affiches.js
+node tests/obs.js
 ```
 
 Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map et le bandeau en jeu. GitHub les lance à chaque push (onglet Actions).
