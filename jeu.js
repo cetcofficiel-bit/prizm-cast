@@ -3,7 +3,7 @@
    d = { left:'A', atk:'A'|'B'|null (équipe en attaque), round, time:'1:12', spike, score:{A,B},
          players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, hist:[{ k:'A'|'B', how:'e'|'d'|'t'|'x'|null }], event:{kind,team,name,n} } */
 const HUD = (() => {
-  const SPIKE = '<svg viewBox="0 0 58 54" fill="currentColor"><path fill-rule="evenodd" d="M0 0H58L29 54ZM29 10L17 17V30L29 38L41 30V17Z"/><path d="M29 17L35 21V27L29 31L23 27V21Z"/></svg>';
+  const SPIKE = '<svg viewBox="8 12 234 220" fill="currentColor"><path fill-rule="evenodd" d="M22 25H80L96 52 68 68V105H42L36 101 10 57V49L18 28ZM40.5 36 26 63H55ZM228 25H170L154 52 182 68V105H208L214 101 240 57V49L232 28ZM209.5 36 195 63H224ZM96 151 125 167 154 151 170 178 144 225 138 229H112L106 225 80 178ZM125 183 110 210H140Z"/><path opacity=".6" fill-rule="evenodd" d="M96 14H154L141 39H109ZM125 66 158 85V121L125 140 92 121V85ZM125 84 108.5 93.5V112.5L125 122 141.5 112.5V93.5ZM34 122H61L77 150 63.5 174ZM216 122H189L173 150 186.5 174Z"/></svg>';
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
   const RED = '#ee2f3c', INK = '#0b0c11';
   Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
