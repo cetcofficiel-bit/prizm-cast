@@ -3,122 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PRIZM Cast · Affiches</title>
+<title>Affiches, PRIZM Cast</title>
+<link rel="stylesheet" href="site.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Extra+Condensed:wght@700&family=Saira+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Semi+Condensed:wght@700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="core.js"></script>
 <script src="affiche.js"></script>
 <style>
-:root{--acc:#3a6cff;--acc-rgb:58,108,255;--acc-hi:#93adff;--on-acc:#fff;
-  --bg:#0a0c10;--p1:#11141a;--p2:#171b23;--p3:#1e232d;--line:#262b36;--t1:#f2f4f7;--t2:#b9bfcb;--t3:#8a92a1;--warn:#f0b429;
-  --disp:"Saira Extra Condensed","Arial Narrow",sans-serif;--lab:"Saira Semi Condensed",system-ui,sans-serif}
-*{box-sizing:border-box}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--t1);font:500 16px/1.4 var(--lab);padding-bottom:40px}
-h1,h2,p{margin:0}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-[hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--acc-hi);outline-offset:2px}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
-#hdLogo{display:block}
-#hdLogo svg{display:block;height:22px;width:auto;color:var(--t1)}
-h1{font:500 16px var(--lab);color:var(--t2)}
-header .go{margin-left:auto;color:var(--t2);text-decoration:none;padding:6px 0}
-header .go:hover{color:var(--t1)}
-main{max-width:1160px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){
-  main{grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:24px;align-items:start}
+body{padding-bottom:32px}
+main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
+/* largeur de l'affiche : la hauteur de la fenêtre moins l'en-tête et les boutons */
+.fr,.out{--w:min(100%,calc((100vh - 154px)*.5625))}
+@media(min-width:800px){
+  main{grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:24px;align-items:start}
   .view{position:sticky;top:64px}
-  .view .fr{width:min(100%,calc((100vh - 156px)*.8));margin:0 auto}
+  .fr,.out{width:var(--w);margin:0 auto}
 }
 /* téléphone : l'affiche reste visible, en plus petit, pendant les réglages */
-@media(max-width:899px){
+@media(max-width:799px){
   main{display:block}
   .view{display:contents}
-  .stage{position:sticky;top:55px;z-index:5;margin:-16px -16px 0;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .stage .fr{width:min(100%,calc(44vh*.8));margin:0 auto}
-  .col{margin-top:12px}
+  .stage{position:sticky;top:52px;z-index:5;margin:-12px -12px 0;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .stage .fr{width:calc(44vh*.5625);margin:0 auto}
 }
-.fr{position:relative;aspect-ratio:4/5;background:var(--p1);border:1px solid var(--line)}
+.fr{position:relative;aspect-ratio:9/16;background:var(--f2);border-radius:6px;overflow:hidden}
 .fr canvas{display:block;width:100%;height:100%}
 @media(hover:hover) and (pointer:fine){.fr canvas{cursor:grab}.fr.drag canvas{cursor:grabbing}}
 .fr .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--t2)}
 .fr .msg:empty{display:none}
-.out{display:flex;gap:8px;margin-top:10px}
-@media(min-width:900px){.out{width:min(100%,calc((100vh - 156px)*.8));margin:10px auto 0}}
-.out .btn{flex:1}
-.status{min-height:22px;margin-top:8px;font-size:14px;color:var(--t3);text-align:center}
-.status.warn{color:var(--warn)}
-.col{display:grid;gap:16px;min-width:0}
-.card{background:var(--p1);border:1px solid var(--line);padding:16px;min-width:0}
-.card h2{font:700 24px/1 var(--disp);margin-bottom:14px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;background:var(--p2);border:1px solid var(--line);font:600 15px var(--lab)}
-.btn:hover{background:var(--p3)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc);min-height:52px;font-size:17px}
-.btn:disabled{opacity:.5;cursor:default}
-.grid{display:grid;gap:12px}
-.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.from{margin-bottom:16px;gap:8px}
-label.f{display:flex;flex-direction:column;gap:6px;min-width:0}
-label.f>span,.lbl{font-size:14px;color:var(--t2)}
-input[type=text],input[type=date]{width:100%;min-width:0;height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:0;font-size:16px;color-scheme:dark}
-input[type=text]:focus,input[type=date]:focus{border-color:var(--acc);outline:none}
-.hint{color:var(--t3);font-size:14px;margin-top:10px}
-.hint.warn{color:var(--warn)}
+.out{display:flex;gap:8px;margin-top:10px!important}
+.out .btn{flex:1;min-height:48px}
+.status{margin-top:8px;font-size:14px;color:var(--t2);text-align:center}
+.status:empty{display:none}
+.status.warn,.hint.warn{color:var(--warn)}
+.col{display:grid;gap:12px;min-width:0}
+@media(max-width:799px){.col{margin-top:12px}}
+#kind button{min-height:48px;font-size:16px}
+.from{display:flex;gap:8px;margin-bottom:14px}
+.from .btn{flex:1}
+.gap{margin-top:12px}
 .logo{display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0}
-.drop{position:relative;flex:none;width:76px;height:76px;display:grid;place-items:center;background:#e4e2dc;color:#3b3f48;border:1px solid var(--line);font-size:14px;overflow:hidden}
-.drop img{max-width:62px;max-height:62px}
+.drop{position:relative;flex:none;width:72px;height:72px;display:grid;place-items:center;background:#e4e2dc;color:#3b3f48;border:1px solid var(--line);border-radius:8px;font-size:14px;overflow:hidden}
+.drop img{max-width:60px;max-height:60px}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
-.drop:focus-within{outline:2px solid var(--acc-hi);outline-offset:2px}
-.drop.over{outline:2px solid var(--acc)}
-.logo button{background:none;border:0;padding:8px 0;color:var(--t2);text-decoration:underline;text-underline-offset:3px;font-size:14px;text-align:left}
-.logo span{color:var(--t3);font-size:14px}
-.seg{display:flex;border:1px solid var(--line)}
-.seg button{flex:1;min-height:42px;background:var(--p2);border:0;border-right:1px solid var(--line);font:600 15px var(--lab)}
-.seg button:last-child{border-right:0}
-.seg button.on{background:var(--acc);color:var(--on-acc)}
-.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
-.agents button{position:relative;aspect-ratio:1;padding:0;background:var(--p2);border:1px solid var(--line);font-size:12px;overflow:hidden}
+.drop:focus-within,.drop.over{outline:2px solid var(--focus);outline-offset:2px}
+.logo button{background:none;border:0;padding:8px 0;color:var(--t2);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.score input{height:56px;font-size:28px;font-weight:700;text-align:center}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
+.agents button{aspect-ratio:1;padding:0;background:#3a3f49;border:0;border-radius:8px;color:#fff;font-size:12px;overflow:hidden}
 .agents img{display:block;width:100%;height:100%}
-.agents button:hover{background:var(--p3)}
-.agents button.on{background:var(--acc);border-color:var(--acc)}
-.sl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:16px}
-.sl input{width:100%;height:32px;accent-color:var(--acc);margin:0}
-.row{display:flex;gap:8px;margin-top:10px}
+.agents button.on{outline:3px solid var(--t1);outline-offset:1px}
+.sl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:14px;font-size:14px;color:var(--t2)}
+.sl input{width:100%;height:36px;accent-color:var(--ink);margin:0}
+.row{display:flex;gap:8px;margin-top:8px}
 .row .btn{flex:1}
-.btn[aria-pressed=true]{border-color:var(--acc-hi)}
-.sw{display:flex;flex-wrap:wrap;gap:8px}
-.sw button,.sw label{position:relative;width:48px;height:48px;padding:0;border:1px solid var(--line);background:var(--c)}
-.sw .on{outline:2px solid var(--t1);outline-offset:2px}
-.sw label{display:grid;place-items:center;width:auto;padding:0 14px;background:var(--p2);font-size:15px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button,.sw label{position:relative;width:48px;height:44px;padding:0;border:0;border-radius:8px;background:var(--c)}
+.sw .on{outline:3px solid var(--t1);outline-offset:2px}
+.sw label{display:grid;place-items:center;width:auto;padding:0 14px;background:var(--f);border:1px solid var(--line);font-size:15px;font-weight:600;cursor:pointer;overflow:hidden}
 .sw label i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--c)}
 .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.sw label:focus-within{outline:2px solid var(--acc-hi);outline-offset:2px}
+.sw label:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><a id="hdLogo" href="index.html" aria-label="Accueil PRIZM Cast"></a><h1>Affiches</h1><a class="go" href="control.html">Ouvrir la régie</a></header>
+<header><a id="hdLogo" href="index.html" aria-label="Accueil PRIZM Cast"></a><a class="pg" href="control.html">Régie</a><a class="pg" href="affiches.html" aria-current="page">Affiches</a></header>
 <main>
   <section class="view">
-    <div class="stage"><div class="fr" id="fr"><canvas id="cv" width="1080" height="1350" role="img" aria-label="Aperçu de l'affiche"></canvas><div class="msg" id="msg">Préparation de l'affiche…</div></div></div>
-    <div class="out"><button class="btn pri" id="dl" disabled>Télécharger l'image</button><button class="btn pri" id="share" hidden>Partager</button></div>
+    <div class="stage"><div class="fr" id="fr"><canvas id="cv" width="1080" height="1920" role="img" aria-label="Aperçu de l'affiche"></canvas><div class="msg" id="msg">Chargement…</div></div></div>
+    <div class="out"><button class="btn pri" id="dl" disabled>Télécharger</button><button class="btn pri" id="share" hidden>Partager</button></div>
     <p class="status" id="st" role="status"></p>
   </section>
   <div class="col">
+    <div class="seg" id="kind"></div>
     <section class="card">
       <h2>Match</h2>
-      <div class="grid g2 from"><button class="btn" data-from="next">Reprendre le match suivant</button><button class="btn" data-from="cur">Reprendre le match en cours</button></div>
+      <div class="from"><button class="btn" data-from="next" data-if="match">Reprendre le match suivant</button><button class="btn" data-from="cur">Reprendre le match en cours</button></div>
       <div class="grid g2" id="teams"></div>
-      <div class="grid g2" style="margin-top:16px">
+      <div class="score gap" data-if="score"><label class="f"><span id="la">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sa"></label><label class="f"><span id="lb">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sb"></label></div>
+      <label class="f gap" data-if="score"><span>Maps</span><input type="text" data-k="maps" maxlength="120" placeholder="Haven 13-9, Lotus 11-13, Bind 13-7"></label>
+      <div class="grid g2 gap" data-if="match">
         <label class="f"><span>Date</span><input type="date" data-k="date"></label>
         <label class="f"><span>Heure</span><input type="text" data-k="time" maxlength="12" placeholder="21:00"></label>
       </div>
-      <label class="f" style="margin-top:12px"><span>Tournoi et étape</span><input type="text" data-k="info" maxlength="80" placeholder="PRIZM Cup, demi-finale en BO3"></label>
-      <p class="lbl" style="margin:14px 0 6px">Langue de la date</p>
-      <div class="seg" id="lang"><button data-l="fr">Français</button><button data-l="en">Anglais</button></div>
+      <label class="f gap"><span>Tournoi et étape</span><input type="text" data-k="info" maxlength="80" placeholder="PRIZM Cup, demi-finale en BO3"></label>
+      <div data-if="match"><p class="lbl gap" style="margin-bottom:4px">Langue de la date</p>
+      <div class="seg" id="lang"><button data-l="fr">Français</button><button data-l="en">Anglais</button></div></div>
     </section>
     <section class="card">
       <h2>Agent</h2>
@@ -128,13 +102,12 @@ input[type=text]:focus,input[type=date]:focus{border-color:var(--acc);outline:no
         <label for="fx">Gauche, droite</label><input type="range" id="fx" data-fr="dx" min="-500" max="500">
         <label for="fy">Haut, bas</label><input type="range" id="fy" data-fr="dy" min="-500" max="500">
       </div>
-      <div class="row"><button class="btn" id="flip" aria-pressed="false">Retourner</button><button class="btn" id="reset">Cadrage d'origine</button></div>
-      <p class="hint">Sur ordinateur, tu peux aussi déplacer l'agent directement sur l'affiche. Le cadrage est retenu pour chaque agent.</p>
+      <div class="row"><button class="btn" id="flip" aria-pressed="false">Retourner</button><button class="btn" id="reset">Recentrer</button></div>
     </section>
     <section class="card">
-      <h2>Couleur de la peinture</h2>
+      <h2>Couleur</h2>
       <div class="sw" id="sw"></div>
-      <p class="hint warn" id="pale" hidden>Cette couleur est très claire : « DAY », en blanc, se lira moins bien.</p>
+      <p class="hint warn" id="pale" hidden>Couleur claire : le grand texte blanc se lira moins bien</p>
     </section>
   </div>
 </main>
@@ -145,10 +118,16 @@ const cast = () => prizmLoad();
 let A;
 try { A = JSON.parse(localStorage.getItem(AF_KEY)); } catch (e) {}
 A = afClean(A || afFromCast(cast(), 'next', 'fr'));
-if (new URLSearchParams(location.search).get('de') === 'suivant') { A = afClean(Object.assign(A, afFromCast(cast(), 'next', A.lang))); history.replaceState(null, '', location.pathname); }
+/* liens depuis la régie : ?de=suivant (match à venir) ou ?de=resultat (match terminé) */
+const de = new URLSearchParams(location.search).get('de');
+if (de) {
+  if (de === 'suivant') { A.kind = 'match'; take('next'); }
+  if (de === 'resultat') { if (A.kind === 'match') A.kind = 'victory'; take('cur'); }
+  history.replaceState(null, '', location.pathname);
+}
+function take(which) { A = afClean(Object.assign(A, afFromCast(cast(), which, A.lang, A.kind))); }
 
 $('#hdLogo').innerHTML = prizmLogo('', false);
-setAccent(document.documentElement, cast().brand.accent);
 
 /* ---------- dessin : une seule affiche à la fois, toujours la dernière demandée ---------- */
 let gen = 0, busy = false, again = false, timer = 0;
@@ -168,14 +147,14 @@ async function draw() {
 function commit() {
   let saved = true; try { localStorage.setItem(AF_KEY, JSON.stringify(A)); } catch (e) { saved = false; }
   cancelAnimationFrame(timer); timer = requestAnimationFrame(draw);
-  if (!saved) status("Ton navigateur n'a pas pu enregistrer l'affiche. Télécharge-la avant de fermer la page.", true);
+  if (!saved) status("Affiche non enregistrée dans ce navigateur : télécharge-la avant de fermer la page", true);
 }
 
 /* ---------- match ---------- */
 function renderTeams() {
   $('#teams').innerHTML = ['a', 'b'].map((k, i) => `<div><label class="f"><span>Équipe ${i + 1}</span><input type="text" data-t="${k}" maxlength="30" value="${esc(A[k].name)}"></label>
-    <div class="logo"><div class="drop" data-drop="${k}">${A[k].logo ? `<img src="${esc(A[k].logo)}" alt="">` : 'Logo'}<input type="file" accept="image/*" aria-label="Logo de l'équipe ${i + 1}"></div>${A[k].logo ? `<button data-un="${k}">Retirer le logo</button>` : '<span>Sans logo, le nom est écrit à la place</span>'}</div></div>`).join('');
-  $$('[data-t]').forEach(i => i.addEventListener('input', () => { A[i.dataset.t].name = i.value; commit(); }));
+    <div class="logo"><div class="drop" data-drop="${k}">${A[k].logo ? `<img src="${esc(A[k].logo)}" alt="">` : 'Logo'}<input type="file" accept="image/*" aria-label="Logo de l'équipe ${i + 1}"></div>${A[k].logo ? `<button data-un="${k}">Retirer</button>` : ''}</div></div>`).join('');
+  $$('[data-t]').forEach(i => i.addEventListener('input', () => { A[i.dataset.t].name = i.value; names(); commit(); }));
   $$('[data-un]').forEach(b => b.addEventListener('click', () => { A[b.dataset.un].logo = ''; renderTeams(); commit(); }));
   $$('[data-drop]').forEach(d => {
     d.querySelector('input').addEventListener('change', e => takeLogo(d.dataset.drop, e.target.files[0]));
@@ -193,13 +172,19 @@ async function takeLogo(k, file) {
   } catch (e) { status("Ce fichier n'est pas une image lisible. Essaie avec un PNG.", true); }
   URL.revokeObjectURL(url);
 }
+const names = () => { $('#la').textContent = A.a.name || 'Équipe 1'; $('#lb').textContent = A.b.name || 'Équipe 2'; };
 function fill() {
+  $('#kind').innerHTML = Object.keys(AF_KINDS).map(k => `<button data-kind="${k}" class="${k === A.kind ? 'on' : ''}" aria-pressed="${k === A.kind}">${AF_KINDS[k][0]}</button>`).join('');
+  $$('[data-if]').forEach(e => { e.hidden = (e.dataset.if === 'match') !== (A.kind === 'match'); });
+  $$('[data-n]').forEach(i => { i.value = A[i.dataset.n]; }); names();
   $$('[data-k]').forEach(i => { i.value = A[i.dataset.k]; });
   $$('#lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === A.lang); b.setAttribute('aria-pressed', b.dataset.l === A.lang); });
 }
 $$('[data-k]').forEach(i => i.addEventListener('input', () => { A[i.dataset.k] = i.value; commit(); }));
+$$('[data-n]').forEach(i => i.addEventListener('input', () => { A[i.dataset.n] = Math.max(0, Math.min(99, num(i.value))); commit(); }));
+$('#kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { A.kind = b.dataset.kind; fill(); commit(); } });
 $$('#lang button').forEach(b => b.addEventListener('click', () => { A.lang = b.dataset.l; fill(); commit(); }));
-$$('[data-from]').forEach(b => b.addEventListener('click', () => { A = afClean(Object.assign(A, afFromCast(cast(), b.dataset.from, A.lang))); renderTeams(); fill(); commit(); }));
+$$('[data-from]').forEach(b => b.addEventListener('click', () => { take(b.dataset.from); renderTeams(); fill(); commit(); }));
 
 /* ---------- agent ---------- */
 const frame = () => { const k = normName(A.agent); return A.frames[k] || (A.frames[k] = { dx: 0, dy: 0, z: 100, flip: false }); };
@@ -235,7 +220,7 @@ function renderColor() {
 /* ---------- export ---------- */
 const blob = async () => { await afDraw(work, A); return new Promise((ok, ko) => work.toBlob(b => b ? ok(b) : ko(new Error('vide')), 'image/png')); };
 async function exportTo(fn) { while (busy) await new Promise(r => setTimeout(r, 30)); busy = true; try { await fn(await blob()); } catch (e) { if (e.name !== 'AbortError') status("L'image n'a pas pu être créée. Recharge la page et réessaie.", true); } busy = false; if (again) { again = false; draw(); } }
-$('#dl').addEventListener('click', () => exportTo(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = afFile(A); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); status('Image téléchargée : ' + a.download); }));
+$('#dl').addEventListener('click', () => exportTo(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = afFile(A); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); status('Image téléchargée'); }));
 try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })) $('#share').hidden = false; } catch (e) {}
 $('#share').addEventListener('click', () => exportTo(b => navigator.share({ files: [new File([b], afFile(A), { type: 'image/png' })] })));
 

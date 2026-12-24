@@ -1,0 +1,53 @@
+/* Style commun de la régie, des affiches et de l'accueil (pas de l'overlay, qui a le sien).
+   Clair ou sombre selon l'appareil. Rouge = à l'antenne, noir (blanc en sombre) = choisi. */
+:root{color-scheme:light dark;
+  --bg:#eceef1;--p:#fff;--f:#f1f3f5;--f2:#e3e6ea;--line:#cdd2da;--t1:#14161b;--t2:#525967;--ink:#14161b;--on:#fff;
+  --live:#d01f2e;--ok:#0f7a42;--warn:#8f5200;--focus:#2457f5;--ta:#3fa2ff;--tb:#ff4655}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#121418;--p:#1b1e24;--f:#272b33;--f2:#333843;--line:#3d434f;--t1:#f3f4f6;--t2:#adb4c0;--ink:#f3f4f6;--on:#14161b;
+  --live:#d92b3a;--ok:#45d089;--warn:#f2b63c;--focus:#7fa0ff}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--t1);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* en-tête */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:52px;padding:0 16px;background:var(--p);border-bottom:1px solid var(--line)}
+#hdLogo{display:block;margin-right:12px;color:var(--t1)}
+#hdLogo svg{display:block;height:20px;width:auto}
+header a.pg{padding:8px 10px;border-radius:8px;color:var(--t2);text-decoration:none;font-weight:600}
+header a.pg:hover{color:var(--t1);background:var(--f)}
+header a.pg[aria-current]{color:var(--t1)}
+
+/* cartes et champs */
+.card{background:var(--p);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.card>h2{font-size:18px;line-height:1.2;font-weight:700;margin-bottom:12px;display:flex;align-items:baseline;gap:10px}
+.card>h2 small{margin-left:auto;font-size:15px;font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums}
+.sub{font-weight:600;font-size:15px;margin:16px 0 6px}
+.hint{color:var(--t2);font-size:14px;margin-top:8px}
+.hint:empty{display:none}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+label.f>span,.lbl{font-size:14px;color:var(--t2)}
+input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;min-width:0;height:44px;padding:0 12px;background:var(--p);border:1px solid var(--line);border-radius:8px;font-size:16px}
+input:focus-visible,select:focus-visible{outline-offset:-1px}
+input[type=number]{font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+input::placeholder{color:var(--t2);opacity:.7}
+
+/* boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;background:var(--f);border:1px solid var(--line);border-radius:8px;color:var(--t1);font-weight:600;font-size:15px;text-align:center;text-decoration:none}
+.btn:hover{background:var(--f2)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.btn.wide{width:100%;margin-top:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.seg{display:flex;gap:2px;padding:2px;background:var(--f);border:1px solid var(--line);border-radius:9px}
+.seg button{flex:1;min-width:0;min-height:40px;padding:4px 6px;background:none;border:0;border-radius:7px;font-weight:600;font-size:15px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
+.seg button:hover{color:var(--t1)}
+.seg button.on{background:var(--ink);color:var(--on)}
+@media(max-width:480px){header{gap:0;padding:0 12px}header a.pg{padding:8px 6px}#hdLogo{margin-right:6px}#hdLogo svg{height:17px}}

@@ -1,6 +1,6 @@
 /* Affiches : fabrique des textures (papier, déchirures, encre usée, peinture).
    Sert seulement à recalculer assets/affiche/*.webp avec « node outils/affiche/generer.js » ; le site n'en a pas besoin. */
-const W=1080,H=1350;
+const W=1080,H=1920;
 const cv=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true});return c;};
 const hash=(x,y,s)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 const sm=t=>t*t*(3-2*t);

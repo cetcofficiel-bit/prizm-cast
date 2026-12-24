@@ -9,7 +9,7 @@ const drawn = p => p.waitForFunction(() => document.body.dataset.drawn, null, { 
 /* attend que l'affiche ait été redessinée après une action */
 async function redraw(p, act) { const n = await p.evaluate(() => +document.body.dataset.drawn); await act(); await p.waitForFunction(n => +document.body.dataset.drawn > n, n, { timeout: 15000 }); await wait(150); }
 const px = (p, x, y) => p.evaluate(([x, y]) => [...document.getElementById('cv').getContext('2d').getImageData(x, y, 1, 1).data], [x, y]);
-const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getContext('2d').getImageData(0, 0, 1080, 1350).data; let h = 0; for (let i = 0; i < d.length; i += 404) h = (Math.imul(h, 31) + d[i]) | 0; return h; });
+const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getContext('2d').getImageData(0, 0, 1080, 1920).data; let h = 0; for (let i = 0; i < d.length; i += 404) h = (Math.imul(h, 31) + d[i]) | 0; return h; });
 const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 
 (async () => {
@@ -28,7 +28,7 @@ const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'
   ok(!(await p.isVisible('#share')), 'pas de bouton Partager sur ordinateur');
 
   // 2. couleur, agent, cadrage
-  const c0 = await px(p, 130, 830); await redraw(p, () => p.click('[data-c="#ee2f3c"]')); const c1 = await px(p, 130, 830);
+  const c0 = await px(p, 60, 1050); await redraw(p, () => p.click('[data-c="#ee2f3c"]')); const c1 = await px(p, 60, 1050);
   ok(c0[2] > c0[0] + 60 && c1[0] > c1[2] + 60, `la peinture change de couleur (${c0} → ${c1})`);
   let h = await sum(p); await redraw(p, () => p.click('[data-a="Omen"]')); ok(h !== await sum(p), 'l\'agent change');
   h = await sum(p); const box = await p.locator('#cv').boundingBox();
@@ -40,7 +40,19 @@ const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'
 
   // 3. export
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#dl')]), f = fs.readFileSync(await d.path());
-  ok(d.suggestedFilename() === 'affiche-vitality-zeta-2026-12-26.png' && f.readUInt32BE(16) === 1080 && f.readUInt32BE(20) === 1350, `PNG 1080×1350 : ${d.suggestedFilename()}`);
+  ok(d.suggestedFilename() === 'match-day-vitality-zeta-2026-12-26.png' && f.readUInt32BE(16) === 1080 && f.readUInt32BE(20) === 1920, `PNG 1080×1920 : ${d.suggestedFilename()}`);
+
+  // 3 bis. victoire et défaite, avec le résultat de la régie vu du bon côté
+  const fini = Object.assign({}, cast, { teamA: { name: 'Alpha', tag: 'ALP' }, teamB: { name: 'Bravo', tag: 'BRV' }, series: { format: 3 }, maps: [{ name: 'Haven', a: 13, b: 9 }, { name: 'Lotus', a: 11, b: 13 }, { name: 'Bind', a: 13, b: 7 }] });
+  const v = await page(null, { 'prizm.post.v1': fini }, 'affiches.html?de=resultat'); await drawn(v);
+  ok(await v.evaluate(() => A.kind === 'victory' && A.a.name === 'ALP' && A.sa === 2 && A.sb === 1 && A.maps === 'Haven 13-9, Lotus 11-13, Bind 13-7'), 'victoire : score et maps repris de la régie');
+  ok(await v.isVisible('[data-n="sa"]') && !(await v.isVisible('[data-k="date"]')), 'victoire : le score remplace la date');
+  h = await sum(v); await redraw(v, () => v.click('[data-kind="defeat"]')); ok(h !== await sum(v), 'l\'affiche de défaite est différente');
+  await redraw(v, () => v.click('[data-from="cur"]'));
+  ok(await v.evaluate(() => A.a.name === 'BRV' && A.sa === 1 && A.sb === 2 && A.maps === 'Haven 9-13, Lotus 13-11, Bind 7-13'), 'défaite : vue du perdant');
+  h = await sum(v); await redraw(v, () => v.fill('[data-n="sa"]', '0')); ok(h !== await sum(v), 'le score se modifie à la main');
+  const [dv] = await Promise.all([v.waitForEvent('download'), v.click('#dl')]); ok(dv.suggestedFilename() === 'defeat-brv-alp.png', 'nom du fichier : ' + dv.suggestedFilename());
+  await redraw(v, () => v.click('[data-kind="match"]')); ok(await v.isVisible('[data-k="date"]') && !(await v.isVisible('[data-n="sa"]')), 'retour au jour de match');
 
   // 4. lien depuis la régie, données douteuses
   const q = await page(null, { 'prizm.post.v1': cast, 'prizm.affiche.v1': { a: { name: '<img src=x onerror=alert(1)>', logo: 'javascript:alert(1)' }, agent: 'Inconnu', color: 'red', frames: { jett: { z: 9999 } } } });

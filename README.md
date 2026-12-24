@@ -4,7 +4,7 @@ Overlays de cast Valorant (sources navigateur OBS 1920×1080) avec une régie we
 
 Les écrans liés à une map (vainqueur de map, scoreboard, MVP, stats d'équipes, meilleurs joueurs, pause technique) posent l'image de cette map en fond, assombrie. Les autres (avant le match, résumé et vainqueur de série, match suivant) ont un fond au choix dans la régie (Réglages › Événement) : Prisme (faisceaux de lumière inclinés, par défaut), Tactique (grille et radar qui balaie), Typo (le nom de l'événement en très grand, qui défile), Agent (un agent au choix en grand), Line-up (sept agents en silhouette) ou Sobre. Tous gardent le logo PRIZM en filigrane et les trois traits d'accent du coin bas droit. Tant qu'un écran reste à l'antenne, le fond vit doucement : il dérive très lentement, un reflet le traverse toutes les dix secondes environ, de petites poussières montent le long de la pente, les traits du coin respirent et un trait court sur le filet du haut. Ces animations ne repartent pas de zéro quand on modifie une donnée dans la régie. L'équipe A est toujours en bleu, l'équipe B en rouge, et le vainqueur en vert. Tout reprend l'angle des lettres du logo (20°) : le fond entre et sort en biais avec un filet de la couleur d'accent, les dalles, cartes et stats s'ouvrent le long de cette coupe, et les noms montent lettre par lettre en suivant la même pente. Entre deux écrans, le volet « Liquide » : une vague blanche, bordée de la couleur d'accent, monte en biais et couvre l'écran ; cinq gouttes en sortent et chacune coule pour dessiner sa lettre du logo PRIZM, une par une, avant de se figer ; le mot se resserre d'un coup avec des éclaboussures, puis une seconde vague l'avale et découvre l'écran suivant. Il est dessiné par la carte graphique (WebGL 2 : l'accélération matérielle de la source navigateur OBS doit être activée, c'est le réglage par défaut) ; sans elle, un volet de lamelles prend le relais.
 
-Dans l'ordre de la régie (1 à 13), chaque écran s'enchaîne au suivant sans volet. Le volet ne passe que quand le fond change : entre les Compositions et le Vainqueur map (5 → 6, la partie se joue entre les deux) et entre les Meilleurs joueurs et le Résumé série (10 → 11).
+Dans l'ordre de la soirée (1 à 13 dans le tableau), chaque écran s'enchaîne au suivant sans volet. Le volet ne passe que quand le fond change : entre les Compositions et le Vainqueur map (5 → 6, la partie se joue entre les deux) et entre les Meilleurs joueurs et le Résumé série (10 → 11).
 
 | De → vers | Ce qui se passe |
 |---|---|
@@ -26,23 +26,25 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `index.html` | Page d'accueil avec les liens |
 | `overlay.html` | L'overlay à mettre dans OBS (fond transparent) |
 | `control.html` | La régie (PC ou téléphone) |
-| `affiches.html` | Les affiches de match pour les réseaux |
-| `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, textes) |
-| `assets/affiche/` | Les trois calques fixes de l'affiche (papier et MATCH, peinture, papier noir et DAY) |
+| `affiches.html` | Les affiches pour les réseaux : jour de match, victoire, défaite |
+| `site.css` | Le style de l'accueil, de la régie et des affiches (l'overlay a le sien) |
+| `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, score, textes) |
+| `assets/affiche/` | Les calques fixes des affiches (papier et grand mot, peinture, papier noir) |
 | `outils/affiche/` | Le programme qui a fabriqué ces calques : `node outils/affiche/generer.js` pour les refaire |
 | `core.js` | Code partagé : données, calcul du MVP, images des agents et des maps, liaison téléphone |
 | `vendor/` | GSAP 3.15.1, supabase-js 2.120.1 et qrcode-generator 1.4.4, copiés dans le dépôt : l'overlay ne dépend plus de jsDelivr (qui reste en secours) |
 | `tests/run.js` | Tests dans Chromium : chaque écran, le retour au jeu, la liaison téléphone (simulée), le garde-fou, les logos |
 | `tests/affiches.js` | Tests de la page Affiches |
 
-## Les affiches de match
+## Les affiches
 
-`affiches.html` crée l'affiche « Match day » à publier (1080×1350, format portrait d'Instagram et de X) :
+`affiches.html` crée trois images à publier, en 1080×1920 (story, Reels, TikTok, Shorts) : **Match day**, **Victory** et **Defeat**. Les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
 
-- **Match** : les deux équipes et leurs logos, la date, l'heure, le tournoi. « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Dans la régie, la carte « Match suivant » a aussi un bouton « Faire l'affiche de ce match ».
-- **Agent** : les 30 agents, déjà cadrés. On peut les agrandir, les déplacer (curseurs, ou à la souris sur l'affiche) et les retourner ; le cadrage est retenu pour chaque agent.
+- **Match** : les deux équipes, leurs logos et le tournoi, puis la date et l'heure (Match day) ou le score et le détail des maps (Victory, Defeat). « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Pour un résultat, l'équipe 1 est celle dont on parle : la gagnante pour Victory, la perdante pour Defeat. Dans un BO1, le score est celui de la map.
+- Dans la régie, « Faire l'affiche de ce match » (Préparer › Match suivant) et « Faire l'affiche du résultat » (Match › Série) ouvrent la page déjà remplie.
+- **Agent** : les 30 agents, déjà cadrés. On peut les agrandir, les déplacer (curseurs, ou à la souris sur l'affiche) et les retourner ; le cadrage est retenu pour chaque agent. Sur Defeat, l'agent est en noir et blanc.
 - **Couleur de la peinture** : bleu PRIZM par défaut, cinq autres couleurs prêtes, ou une couleur au choix.
-- **Télécharger l'image** donne un PNG. Sur téléphone, « Partager » ouvre le menu de partage si le navigateur le permet.
+- **Télécharger** donne un PNG. Sur téléphone, « Partager » ouvre le menu de partage si le navigateur le permet.
 
 Sans logo, le nom de l'équipe est écrit à la place. Un logo presque tout blanc passe en noir, sinon il disparaîtrait sur le papier clair. L'affiche est gardée dans le navigateur ; rien n'est envoyé sur Internet.
 
@@ -91,25 +93,24 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 
 ## La régie
 
-Sur téléphone et tablette, la régie n'est plus une longue liste : une barre en bas donne cinq onglets (Écrans, Avant, Match, Joueurs, Réglages) et n'affiche qu'une section à la fois. Au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. Sur ordinateur, tout reste sur une page en deux colonnes.
+Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en rouge. La régie suit le mode clair ou sombre de l'appareil.
 
-- **À l'écran** (onglet Écrans) : les écrans numérotés dans l'ordre de la soirée. Avant le match : 1 Attente, 2 Casters, 3 Veto, 4 Présentation, 5 Compositions (la pause technique, sans numéro, se lance à tout moment). Après chaque map : 6 Vainqueur map, 7 Stats d'équipes, 8 Scoreboard, 9 MVP, 10 Meilleurs joueurs. Fin de la série : 11 Résumé, 12 Vainqueur série, 13 Match suivant. Dans cet ordre, chaque écran a sa transition vers le suivant (voir plus haut). Sur ordinateur, la petite touche en haut à droite de chaque bouton est son raccourci clavier.
-- **Avant le match** (repliable une fois la partie lancée) : l'heure de début ou un raccourci « dans 5, 10, 15 min » pour le compte à rebours ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; les deux casters ; le message de pause.
+- **Antenne** : les écrans dans l'ordre de la soirée, par moment (avant le match, après chaque map, fin de la série). Dans cet ordre, chaque écran a sa transition vers le suivant (voir plus haut). La pause technique se lance à tout moment. Sur ordinateur, la lettre ou le chiffre dans le coin de chaque bouton est son raccourci clavier.
+- **Préparer** : les équipes (nom, tag, logo, couleur) ; l'heure de début ou un raccourci « 5, 10, 15 min » pour le compte à rebours ; les casters ; le veto (qui commence, une map par étape selon le BO) avec un bouton qui remplit la série avec les maps jouées et leurs picks ; le match suivant (équipes, logos facultatifs, phase, date, heure) pour l'écran « Up next ».
 - **Map en cours** : le numéro de la map, son nom et le score avec des boutons − / +. En dessous, « Mi-temps et pistols » (facultatif) : le score à la mi-temps, l'équipe en attaque en première mi-temps et les pistols gagnés, pour l'écran Stats d'équipes.
 - **Série** : le format (BO1, BO3, BO5) et une ligne par map (nom, score, pick). Une map compte dès qu'une équipe a 13 rounds ou plus : le score de la série se calcule tout seul. « Passer à la map suivante » remet les stats des joueurs à zéro en gardant pseudos et agents.
-- **Joueurs** : une ligne par joueur avec son résumé ; touche une ligne pour modifier. **« Remplir depuis une photo du tableau »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
+- **Joueurs** : un tableau par équipe sur ordinateur ; sur téléphone, une ligne par joueur à toucher pour modifier. **« Remplir depuis une photo »** lit le tableau de fin de partie (onglet Scoreboard du jeu) : prends une photo, choisis une image, ou colle une capture avec Ctrl+V sur ordinateur. La lecture se fait dans le navigateur (rien n'est envoyé à un serveur ; le moteur de lecture, quelques Mo, se télécharge à la première utilisation). Chaque ligne lue est rattachée au joueur dont le pseudo ressemble le plus, et tu vérifies avant d'appliquer : ACS, kills, morts, assists, first bloods, plants, defuses, avec les cases illisibles surlignées et un menu pour changer le joueur. Une capture d'écran se lit presque parfaitement ; une photo de l'écran marche si elle est nette, bien droite et cadrée sur le tableau, mais demande plus de corrections.
 - **Garde-fou** : « Vainqueur map » demande confirmation tant que la map n'est pas finie (13 rounds et pas d'égalité), « Vainqueur série » tant que la série n'est pas finie. Sinon l'écran annoncerait le mauvais vainqueur.
-- **Stats par map** : chaque map garde ses stats de joueurs. Changer de map (boutons Map 1, 2, 3… ou « Passer à la map suivante ») range celles de la map quittée et ramène celles de la map choisie. Dans « Joueurs », « MVP et meilleurs joueurs calculés sur » : la map en cours, ou toute la série (kills, morts, assists, first bloods additionnés ; ACS pondéré par les rounds joués). Les écrans MVP et Meilleurs joueurs suivent ce choix.
-- **Bandeau pendant le jeu** (onglet Écrans) : sur « Retour au jeu », un petit bandeau avec les logos, les tags, le score de la série, le format et la map en cours. Masqué par défaut ; position au choix dans les quatre coins.
+- **Stats par map** : chaque map garde ses stats de joueurs. Changer de map (boutons Map 1, 2, 3… ou « Passer à la map suivante ») range celles de la map quittée et ramène celles de la map choisie. Dans « Joueurs », « Stats calculées sur » : la map en cours, ou toute la série (kills, morts, assists, first bloods additionnés ; ACS pondéré par les rounds joués). Les écrans MVP et Meilleurs joueurs suivent ce choix.
+- **Bandeau en jeu** (sous les écrans) : sur « Retour au jeu », un petit bandeau avec les logos, les tags, le score de la série, le format et la map en cours. Masqué par défaut ; position au choix dans les quatre coins.
 - **Matchs de test** (Réglages) : trois vrais matchs de 2026 pour voir les écrans avec de vraies données : BO1 G2 Esports contre ZETA DIVISION (Red Bull Home Ground), BO3 Sentinels contre FNATIC (SEN City Classic), BO5 LOUD contre Team Vitality (grande finale des Champions). Équipes, logos, veto, scores, mi-temps, pistols et stats de la dernière map. Les casters, le match suivant et le compte à rebours restent tels quels.
-- **Match suivant** : les deux équipes, leurs logos (facultatifs), la phase, la date et l'heure, pour l'écran « Up next ».
-- **Réglages** (repliés) : équipes, logos et couleurs d'équipe ; événement, couleur d'accent, fond, langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
+- **Réglages** : événement, message de pause, couleur de l'overlay, fond, langue des écrans (anglais ou français) et son des transitions ; liaison téléphone (avec un QR code pour ouvrir la régie sur un téléphone) ; scènes OBS ; sauvegarde. Si le navigateur refuse d'enregistrer (mémoire pleine, navigation privée), la régie le signale : exporte alors tes données.
 
 Les portraits des agents et les images des maps viennent de valorant-api.com. Il suffit d'écrire le nom de l'agent ou de la map.
 
 ## Couleurs, langue et son
 
-La couleur d'accent se choisit dans « Réglages → Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation. Chaque équipe a aussi sa couleur (« Réglages → Équipes ») : bleu et rouge par défaut, à changer si une équipe porte d'autres couleurs.
+La couleur d'accent se choisit dans « Réglages → Événement » de la régie : Cobalt (par défaut), Glace, Volt, Ambre, Magenta, Blanc, ou n'importe quelle couleur avec le sélecteur. L'overlay change de couleur en direct, sans relancer l'animation. Chaque équipe a aussi sa couleur (« Préparer → Équipes ») : bleu et rouge par défaut, à changer si une équipe porte d'autres couleurs.
 
 Les textes des écrans sont en anglais par défaut, ou en français (« Réglages → Événement → Langue des écrans »).
 
@@ -160,7 +161,7 @@ Les limites affichées sont celles du plan gratuit, pour tout le projet Supabase
 
 Si la régie et OBS tournent sur le même PC (même navigateur), ils se synchronisent aussi sans internet.
 
-Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution sur ordinateur. **Sur téléphone et tablette, la régie ne fait jamais tourner l'overlay** : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent est survenu »), et l'overlay animé y suffisait. Le bouton « Ouvrir l'aperçu dans un nouvel onglet » l'ouvre à part, en mode léger (images au tiers, sans animations d'ambiance ni transitions à deux écrans) : il suit la régie en direct, et s'il plante, la régie continue.
+Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay décode chacune une seule fois, la recadre à la taille affichée, puis la libère, et vide la mémoire de chaque écran qu'il retire : il peut enchaîner les écrans sans s'alourdir, y compris sur téléphone. L'aperçu dans la régie tourne en demi-résolution sur ordinateur. **Sur téléphone et tablette, la régie ne fait jamais tourner l'overlay** : Safari ferme tout l'onglet quand la mémoire déborde (« Un problème récurrent est survenu »), et l'overlay animé y suffisait. Le bouton « Ouvrir l'aperçu » l'ouvre à part, dans un nouvel onglet, en mode léger (images au tiers, sans animations d'ambiance ni transitions à deux écrans) : il suit la régie en direct, et s'il plante, la régie continue.
 
 ## Options d'URL de l'overlay
 
@@ -178,6 +179,7 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 python3 -m http.server 8765 &
 npm install --no-save playwright && npx playwright install chromium
 node tests/run.js
+node tests/affiches.js
 ```
 
 Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map et le bandeau en jeu. GitHub les lance à chaque push (onglet Actions).
