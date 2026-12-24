@@ -16,7 +16,7 @@
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js?v=26943f41"></script>
-<link rel="stylesheet" href="jeu.css?v=e9ec5130">
+<link rel="stylesheet" href="jeu.css?v=88501824">
 <link rel="stylesheet" href="matiere.css?v=1b610f6c">
 <style>
 /* Direction
@@ -2441,18 +2441,18 @@ addEventListener('obsSceneListChanged', () => sendObs());
 const CTL = {
   /* overlay de jeu sur de vraies images de match : assets/apercu.json donne l'image (servie par YouTube, avec un lien vers la vidéo) et ce qu'on y lit,
      les noms sont ceux de la régie. Image introuvable : celle de la map. Le bouton « Ouvrir » fait lire une vidéo ou une capture du PC, qui n'est envoyée nulle part */
-  JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match']], cas: '',
+  JEU: [['duel', 'Round en cours'], ['achat', "Phase d'achat"], ['tab', "Phase d'achat, avec Tab"], ['cote', 'Changement de côté'], ['spike', 'Spike posé'], ['clutch', '1 contre 3'], ['round', 'Round gagné'], ['map', 'Balle de map'], ['match', 'Balle de match']], cas: '',
   el: null, height() { return this.el ? this.el.offsetHeight : 0; },
   async jeu(k) {
     const was = this.cas; this.cas = k; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; apply(n);
     if (was === 'film') this.ferme(); this.sync();
-    const vrai = await (this.vrai = this.vrai || fetch('assets/apercu.json').then(r => r.json()).catch(() => ({}))), sc = vrai[k]; if (this.cas !== k) return;
+    const vrai = await (this.vrai = this.vrai || fetch('assets/apercu.json').then(r => r.json()).catch(() => ({}))), sc = vrai[k === 'cote' ? 'achat' : k]; if (this.cas !== k) return;
     const i = new Image(), map = () => { i.onerror = null; i.src = splashOf(CM().name) || 'assets/maps/ascent.webp'; this.credit(null); }; i.onerror = map; i.referrerPolicy = 'no-referrer'; if (sc) { i.src = `https://i.ytimg.com/vi/${sc.v}/maxres${sc.n}.jpg`; this.credit(sc); } else map();
     await i.decode().catch(() => {}); if (this.cas !== k) return; this.fond(i);
     await HUD.ready(); if (this.cas !== k) return;
     const d = HUD.demo(k), on = was && was !== 'film';
-    if (sc) { Object.assign(d, sc.d); for (const t of ['A', 'B']) d.players[t] = sc.d.players[t].map((p, n) => ({ name: S.players[t][n].name, kda: ['k', 'd', 'a'].map(f => num(S.players[t][n][f])), hp: 1, ...p })); if (d.event && d.event.i >= 0) d.event = { ...d.event, name: d.players[d.event.team][d.event.i].name }; }
-    HUD.set({ ...d, event: null }, !on || was === k); if (!on || was === k) HUD.show(true);
+    if (sc) { Object.assign(d, sc.d, d.cote && { round: d.round, score: d.score, time: d.time, hist: d.hist, atk: d.cote }); for (const t of ['A', 'B']) d.players[t] = sc.d.players[t].map((p, n) => ({ name: S.players[t][n].name, kda: ['k', 'd', 'a'].map(f => num(S.players[t][n][f])), hp: 1, ...p })); if (d.event && d.event.i >= 0) d.event = { ...d.event, name: d.players[d.event.team][d.event.i].name }; }
+    HUD.set({ ...d, event: null, cote: null }, !on || was === k); if (!on || was === k) HUD.show(true);
     clearTimeout(this.t); this.t = setTimeout(() => { if (this.cas === k) HUD.set(d); }, on && was !== k ? 0 : 900);   // l'événement arrive une fois l'overlay posé
   },
   /* ce qu'il y a derrière l'overlay : <img> ou <video>, toute l'image */
@@ -2540,7 +2540,7 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=9ff65d70"></script>
-<script src="auto.js?v=1ea68253"></script>
+<script src="jeu.js?v=19316f1a"></script>
+<script src="auto.js?v=7f6c6f47"></script>
 </body>
 </html>

@@ -183,6 +183,14 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
     ok(v.lu === v.vrai, 'rounds précédents lus dans le tableau : ' + v.lu); ok(!v.faux, 'lecture qui contredit le score : ignorée');
     ok(v.direct === 'le ld rx re lt', 'rounds vus en direct : élimination, désamorcé, explosion, élimination, temps écoulé : ' + v.direct); }
 
+  // changement de côté : au round 13 tout de suite, en prolongation dès que la barre change de couleur, jamais ailleurs, et seulement pendant les achats
+  { const v = await P.evaluate(() => {
+      const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze', 'Neon', 'Viper', 'Fade', 'Sage', 'Yoru'], X = Suivi(); let t = 0; const vu = [''];
+      const jeu = (s, l, r, from, atk) => { for (let i = 0; i < s * 10; i++) { const c = Math.max(0, Math.ceil(from - i / 10)); X.push({ l: [l, 1], r: [r, 1], time: [(c / 60 | 0) + ':' + String(c % 60).padStart(2, '0'), 1], planted: false, side: 0, atk, slots: A.map(a => ({ agent: a, near: a, sim: .9, ok: true, alive: true, bar: 25, cross: 0, hp: 1, col: 'blanc', ult: false, on: false, spike: false })) }, t += 100); const k = X.T.cote ? X.T.round + X.T.cote : ''; if (k !== vu[vu.length - 1]) vu.push(k); } };
+      const round = (l, r, atk, fin) => { jeu(10, l, r, 30, atk); jeu(12, l, r, 100, atk); jeu(5, l + (fin === 'l'), r + (fin === 'r'), 6, atk); };
+      round(6, 4, 'r', 'r'); round(6, 5, 'r', 'l'); jeu(1, 7, 5, 45, 'r'); const tot = X.T.cote; round(7, 5, 'l', 'l'); round(8, 5, 'l', 'l'); jeu(4, 12, 11, 100, 'l'); round(12, 11, 'l', 'r'); round(12, 12, 'r', 'l'); round(13, 12, 'l', 'r'); return { tot, vu: vu.filter(Boolean).join() }; });
+    ok(v.tot === 'l' && v.vu === '13l,25r,26l', 'changement de côté annoncé au round 13 puis en prolongation : ' + v.vu); }
+
   // une image toute blanche ne change rien
   const avant = JSON.stringify((await T()).slots.map(s => s.alive)); go({ blanc: true }); await wait(700); ok(await shown() && JSON.stringify((await T()).slots.map(s => s.alive)) === avant && (await T()).score.l === 0, 'éblouissement : rien ne bouge'); go({ blanc: false });
 
@@ -191,8 +199,9 @@ const A = ['Jett', 'Omen', 'Sova', 'Cypher', 'Raze'], B = ['Neon', 'Viper', 'Fad
   await wait(1700); G.p.forEach(p => { delete p.dead; delete p.hp; delete p.ult; }); go({ time: 29 }); ok(await until(async () => /^Round 2/.test(await tx('.jx-mid .rd'))), 'round suivant');
 
   // score pris en route, mi-temps, balle de map
-  go({ score: [5, 6], time: 60 }); ok(await until(async () => (await map()).m.a === 6), 'saut de score accepté s\'il dure'); go({ score: [6, 6], atk: 'l', time: 29 });
+  go({ score: [5, 6], time: 60 }); ok(await until(async () => (await map()).m.a === 6), 'saut de score accepté s\'il dure'); go({ score: [6, 6], time: 6 }); await until(async () => (await map()).m.b === 6); await wait(1700); go({ atk: 'l', time: 29 });
   ok(await until(async () => { const { m } = await map(); return m.h1a === 6 && m.h1b === 6; }), 'score de mi-temps'); ok(await until(async () => await tx('.jx-tm.l [data-ro]') === 'Attack'), 'changement de côté');
+  { const x = () => P.evaluate(() => { const b = document.querySelector('.jx-cote'); return getComputedStyle(b).visibility === 'visible' ? [...b.querySelectorAll('.et')].map(e => e.textContent.trim()).join() : ''; }); ok(await until(async () => await x() === 'Attack,Defense'), 'changement de côté en grand pendant les achats : ' + await x()); go({ time: 100 }); ok(await until(async () => await x() === ''), 'il disparaît au début du round'); }
   go({ score: [6, 11], time: 50 }); await until(async () => (await map()).m.a === 11); go({ score: [6, 12], time: 5 }); await until(async () => (await map()).m.a === 12); await wait(1700); go({ time: 29 });
   ok(await until(async () => { const e = await ev(); return e && e.kind === 'map' && e.team === 'A'; }), 'balle de map');
 

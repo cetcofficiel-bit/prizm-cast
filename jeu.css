@@ -33,6 +33,18 @@
 
 .jx-ev{position:absolute;left:960px;top:86px;width:0;height:0;visibility:hidden}
 
+/* ---------- changement de côté : une affiche où les deux camps s'échangent, puis leurs étiquettes restent sous les équipes jusqu'à la fin des achats ---------- */
+.jx-cote{position:absolute;inset:0;visibility:hidden}
+.jx-cote .af{position:absolute;left:560px;top:92px;width:800px;height:206px}
+.jx-cote .af canvas{left:0;top:0}
+.jx-cote .af h2{position:absolute;left:0;right:0;top:17px;margin:0;text-align:center;font:400 54px/1.1 var(--big);text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.jx-cote .af b{position:absolute;top:89px;width:356px;text-align:center;font:400 25px/1.2 var(--big);text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.jx-cote .af b.l{left:34px}.jx-cote .af b.r{right:34px}.jx-cote .af b.dk{color:var(--ink);text-shadow:none}
+.jx-cote .et{position:absolute;isolation:isolate;left:0;top:0;width:250px;height:66px;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:12px;font:400 40px/1 var(--big);text-transform:uppercase;white-space:nowrap}
+.jx-cote .et canvas{left:-10px;top:-8px;z-index:-1}
+.jx-cote .et svg{width:36px;height:36px;flex:none}
+.jx-cote .et.at svg{color:#ee2f3c}.jx-cote .et.de svg{color:#0f9468}
+
 /* ---------- coins du haut : maps de la série à gauche, tournoi à droite, sponsor dessous ----------
    Une ligne de 25 px au ras du bord : la minimap et le fil des kills de Valorant restent visibles */
 .jx-ser,.jx-evt{position:absolute;top:0;height:25px;display:flex;align-items:center;white-space:nowrap;font:600 17px/1 var(--label);color:rgba(255,255,255,.86);isolation:isolate}

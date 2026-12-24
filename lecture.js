@@ -1,22 +1,28 @@
 'use strict';
 /* PRIZM Cast : lit l'écran d'observateur de Valorant sur l'image de la source « Valorant » d'OBS : la barre du haut, le joueur observé en bas, et le tableau (Tab) quand il est ouvert.
    Tourne à part (Worker) pour ne pas ralentir les animations. L'image vient d'OBS (serveur WebSocket) en 1280×720, sans l'overlay.
-   Lecture.read(px) → { l:[score,sûreté], r:[…], time:[texte,sûreté], planted, atk:'l'|'r'|null, slots:[10 × { agent, ok, alive, hp, ult, on, spike }] } */
+   Lecture.read(px) → { l:[score, sûreté, sûreté de chaque score], r:[…], time:[texte, sûreté, sûreté de chaque seconde], planted, atk:'l'|'r'|null, slots:[10 × { agent, ok, alive, hp, ult, on, spike }] } */
 const Lecture = (() => {
   const W = 1280, H = 80;   // seules les 80 premières lignes servent
   const X = [310, 354, 398, 442, 486, 794, 838, 882, 926, 970];   // centre des portraits, équipe de gauche puis de droite
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-  /* ---------- chiffres : petit réseau appris sur des images publiques (165 pixels → 0 à 9, ou rien) ---------- */
+  /* ---------- chiffres : petits réseaux appris sur des images publiques (165 pixels → 0 à 9, ou rien) ----------
+     HAUT : score et chrono, y compris sur un décor très clair ; NET : vie, argent et tableau */
+  const HAUT = {"h": 48, "s": [0.01148605439811945, 0.014312133193016052], "w": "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"};
   const NET = {"h": 40, "s": [0.00821986049413681, 0.0165940560400486], "w": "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"};
-  const w = new Int8Array(b64(NET.w).buffer), PW = 11, PH = 15, IN = PW * PH, HID = NET.h, OUT = 11, O1 = IN * HID, O2 = O1 + HID, O3 = O2 + HID * OUT;
-  function digit(x) {
-    const h = new Float32Array(HID), o = new Float32Array(OUT); let s = 0, m = -1e9;
-    for (let j = 0; j < HID; j++) { let v = w[O1 + j]; for (let i = 0; i < IN; i++) v += x[i] * w[i * HID + j]; h[j] = Math.max(0, v * NET.s[0]); }
-    for (let k = 0; k < OUT; k++) { let v = w[O3 + k]; for (let j = 0; j < HID; j++) v += h[j] * w[O2 + j * OUT + k]; o[k] = v * NET.s[1]; m = Math.max(m, o[k]); }
-    for (let k = 0; k < OUT; k++) s += o[k] = Math.exp(o[k] - m);
-    return o.map(v => v / s);
-  }
+  const PW = 11, PH = 15, IN = PW * PH, OUT = 11;
+  const reseau = net => {
+    const w = new Int8Array(b64(net.w).buffer), HID = net.h, O1 = IN * HID, O2 = O1 + HID, O3 = O2 + HID * OUT, h = new Float32Array(HID);
+    return x => {
+      const o = new Float32Array(OUT); let s = 0, m = -1e9;
+      for (let j = 0; j < HID; j++) h[j] = w[O1 + j]; for (let i = 0; i < IN; i++) { const v = x[i]; if (v) for (let j = 0, q = i * HID; j < HID; j++) h[j] += v * w[q + j]; } for (let j = 0; j < HID; j++) h[j] = Math.max(0, h[j] * net.s[0]);
+      for (let k = 0; k < OUT; k++) { let v = w[O3 + k]; for (let j = 0; j < HID; j++) v += h[j] * w[O2 + j * OUT + k]; o[k] = v * net.s[1]; m = Math.max(m, o[k]); }
+      for (let k = 0; k < OUT; k++) s += o[k] = Math.exp(o[k] - m);
+      for (let k = 0; k < OUT; k++) o[k] /= s; return o;
+    };
+  };
+  const digit = reseau(NET), haut = reseau(HAUT);
   const best = (p, a, b) => { let k = a; for (let i = a + 1; i <= b; i++) if (p[i] > p[k]) k = i; return k; };
   function patch(g, cx, cy, pw, ph) {   // le blanc du texte est ramené entre 0 et 1, quel que soit le décor derrière
     const o = new Float32Array(IN); let lo = 255, hi = 0;
@@ -26,24 +32,32 @@ const Lecture = (() => {
     }
     for (let n = 0; n < IN; n++) o[n] = (o[n] - lo) / (hi - lo + 6); return o;
   }
-  function score(g, u, t, o, y) {   // un chiffre au centre, ou deux
-    const U = digit(patch(g, u, y, 14, 18)), D = digit(patch(g, t, y, 14, 18)), N = digit(patch(g, o, y, 14, 18));
-    const iu = best(U, 0, 9), id = best(D, 1, 2), io = best(N, 0, 9), two = D[id] * N[io], one = U[iu] * (1 - Math.min(D[id], N[io]));
-    return one >= two ? [iu, one] : [id * 10 + io, two];
+  function score(g, u, t, o, y) {   // un chiffre au centre, ou deux → [score, sûreté, sûreté de chaque score de 0 à 29]
+    const U = haut(patch(g, u, y, 14, 18)), D = haut(patch(g, t, y, 14, 18)), N = haut(patch(g, o, y, 14, 18)), iu = best(U, 0, 9), id = best(D, 1, 2), io = best(N, 0, 9), non = 1 - Math.min(D[id], N[io]);
+    const p = Array.from({ length: 30 }, (_, n) => n < 10 ? U[n] * non : D[n / 10 | 0] * N[n % 10]), one = U[iu] * non, two = D[id] * N[io];
+    return one >= two ? [iu, one, p] : [id * 10 + io, two, p];
   }
+  /* « 1:23 », ou « 23.45 » en fin de round sur les versions récentes du jeu → [texte, sûreté, sûreté de chaque seconde de 0 à 100] */
   function timer(g) {
-    const [m, d, s] = [623.5, 641.5, 653.5].map(x => digit(patch(g, x, 31, 15, 21.5))), a = best(m, 0, 1), b = best(d, 0, 5), c = best(s, 0, 9);
-    return [`${a}:${b}${c}`, m[a] * d[b] * s[c]];
+    const [m, d, s] = [623.5, 641.5, 653.5].map(x => haut(patch(g, x, 31, 15, 21.5))), [t, u, v, w] = [619.7, 631.6, 648, 660.4].map(x => haut(patch(g, x, 31.5, 15, 21.5))), c = v[best(v, 0, 9)] * w[best(w, 0, 9)];
+    const p = Array.from({ length: 101 }, (_, n) => Math.max(m[n / 60 | 0] * d[(n % 60) / 10 | 0] * s[n % 10], n < 60 ? t[n / 10 | 0] * u[n % 10] * c : 0)); let b = 0; p.forEach((x, n) => { if (x > p[b]) b = n; });
+    return [`${b / 60 | 0}:${String(b % 60).padStart(2, '0')}`, p[b], p];
   }
 
   /* ---------- losange du joueur observé et spike sous le porteur ---------- */
   const TPL = {"on": {"y": 5, "h": 14, "w": 26, "d": "AwUHCgsMCwwMCwkTGiQeEAkJBgoGBgYJCAgDBAUJCw0MCggNEzqArIQ4GQgICwcFBggIBwYGBgsMDw4LDBIjl7e5tHxDEQ4OCwkICwoLBQcHDRMRCw4WQYq/dC5zuJlEJxEZGxUMBw0HCw0iV2o4IkGNtnI2ESV7tpBDMVhxRR4RDg8RHnfC2J54pMCOLR8jEDCCwKWdzd+pUCsZXmNz0/T/79zozINmZGNpaHfM7O38/+icdGIfHy+d1d61lLi9czIoLigyYLbKudnZuWA1JxMUGUiIjVUvXLWtRSMXDUOfr2ZPfpBjKxoXDA4PFionEgYOW6SkVyBAq7RbHBUmKx8QDhAKDA0UEhQICAweWLydaqC1ZBweBRQVDwkLDAwMCwwKDAgIAgUSU5q8tFQaCgoGBgkABwYEDw0NDA0MDQoLCwsPMkdGIAkOEAkJBQcBAAgODAwQDxEYGBMRFQIGBw8SDA8PCwAIBQICBw=="}, "sp": {"y": 59, "h": 18, "w": 32, "d": "FBkhHyElISQjIyIiHyAfIykqGx4nJyQjIyQbFRAPDQoYHSAnPlJVWFdXW1lWWFZSVldNTlpaWVhUVE45IBYMDBwgIEFXUz85NzY8PTo7OiElODAwOzs8Pj49SU0zHhIRHB8wVWGm3tzp6uvp5OHMeorX4uTq6evj3dSgXEskEhEcH0dcjdfy2vH///r28tZygdXx9/v68eXs8s13TjAPDxUcVmTX6Mhyp/j668SGQSlCVILI7PTRc47r6cBPRBMSDhVNaMrkklKM5vCyXSUfNjQqJGC/77ZYZdHruFBLERAOFkpZldiemsXuulQ5THeXkWwsIGfK06uV1eWHUzoNDRQYOFZsv+31++hsOmWZhl1pk4hUO4v2+u3zr1ZRKA8RExYoWGuG7fn6zjxGm28yHyo4iZA3WvL69ORxWz8dDxASFB84XWTC9Pe6OEKhXBwiHxtxnjBS4fTspFBYKRoQDxETGyxEWoHd7rs6Q6BTGCggHGuXLkjc88ZmTz0dFREPEBIZHzZbXLrkwUBHoFgdJiMic5g2SOHulVRTKxwTDw8NFBkeMj1pctXKSjd9kWE5QniWazxa3cBaXy8hGBMQDg8UGhsnNl1llpJRMjxThIqYhUktN2Wme1pRJBoSDQoJERUaGx4oPFpNeLGEPSU3bGAiGT2fxHRNXDUVEAsHBAEUFhcaHBwkTViC4NOIVzk7Mi9lt+7eaFtKHgwGAwIAARQTFBgcHB0yWGe+6ObOwrGs0On397JTVyQRDQcFAwID"}};
-  for (const k in TPL) { const t = TPL[k], d = Float32Array.from(b64(t.d)), m = d.reduce((a, b) => a + b) / d.length; let s = 0; for (let i = 0; i < d.length; i++) { d[i] -= m; s += d[i] * d[i]; } t.v = d; t.n = Math.sqrt(s); }
+  /* on : chaque ligne perd sa moyenne, le filet blanc horizontal de la barre ne compte donc plus. sp : sans le centre, qui laisse voir le décor */
+  const MASK = { on: () => true, sp: (i, j) => Math.hypot(i - 15.5, j - 8.5) > 5.5 };
+  for (const k in TPL) {
+    const t = TPL[k], d = b64(t.d); t.L = []; t.s = 0; let all = [];
+    for (let j = 0; j < t.h; j++) { const l = []; for (let i = 0; i < t.w; i++) if (MASK[k](i, j)) l.push([j * W + i, d[j * t.w + i]]); if (k === 'on') t.L.push(l); else all = all.concat(l); }
+    if (all.length) t.L.push(all);
+    t.L = t.L.map(l => { const m = l.reduce((s, p) => s + p[1], 0) / l.length; l.forEach(p => { p[1] -= m; t.s += p[1] * p[1]; }); return { at: Int32Array.from(l, p => p[0]), v: Float32Array.from(l, p => p[1]) }; });
+  }
   function like(g, t, x) {
-    let m = 0, s = 0, c = 0; const n = t.w * t.h, x0 = x - t.w / 2;
-    for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) m += g[(t.y + j) * W + x0 + i]; m /= n;
-    for (let j = 0, k = 0; j < t.h; j++) for (let i = 0; i < t.w; i++, k++) { const v = g[(t.y + j) * W + x0 + i] - m; s += v * v; c += v * t.v[k]; }
-    return s / n < 16 ? 0 : c / (Math.sqrt(s) * t.n);
+    let s = 0, c = 0; const o = t.y * W + x - t.w / 2;
+    for (const l of t.L) { const n = l.at.length; let m = 0; for (let i = 0; i < n; i++) m += g[o + l.at[i]]; m /= n; for (let i = 0; i < n; i++) { const v = g[o + l.at[i]] - m; s += v * v; c += v * l.v[i]; } }
+    return s / (t.w * t.h) < 8 ? 0 : c / Math.sqrt(s * t.s);
   }
 
   const grey = (px, h) => { const g = new Uint8Array(W * h); for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = Math.min(px[p], px[p + 1], px[p + 2]); return g; };
@@ -56,57 +70,74 @@ const Lecture = (() => {
     const mean = v.reduce((a, b) => a + b, 0) / v.length; let s = 0; for (let i = 0; i < v.length; i++) { v[i] -= mean; s += v[i] * v[i]; }
     return { at: Int32Array.from(c), v: Float32Array.from(v), s };
   }
-  const agents = list => { AG = list.map(a => ({ name: a.name, l: prep(a.px, A, false), r: prep(a.px, A, true), t: a.small ? prep(a.small, 21, false, 19) : null })); };
+  const agents = list => { DERN.fill(null); AG = list.map(a => ({ name: a.name, l: prep(a.px, A, false), r: prep(a.px, A, true), t: a.small ? prep(a.small, 21, false, 19) : null })); };
   function match(px, t, o) {   // [ressemblance, force] : la force tombe quand le portrait n'est plus qu'un fantôme
     let m = 0, s = 0, c = 0; const n = t.at.length * 3;
     for (let i = 0; i < t.at.length; i++) { const p = (o + t.at[i]) * 4; m += px[p] + px[p + 1] + px[p + 2]; } m /= n;
     for (let i = 0, k = 0; i < t.at.length; i++) { const p = (o + t.at[i]) * 4; for (let j = 0; j < 3; j++, k++) { const v = px[p + j] - m; s += v * v; c += v * t.v[k]; } }
     return [c / Math.sqrt(s * t.s + 1), c / (t.s + 1)];
   }
+  const DERN = new Array(10).fill(null);   // dernier agent reconnu à chaque place : s'il est toujours là, inutile de comparer aux autres
   function face(px, k) {
     const right = k > 4, x = X[k] + (right ? 0 : 1) - 13; let b = null;
-    for (const a of AG) for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, 20 * W + x + dx); if (!b || r > b.r) b = { name: a.name, r, f }; }
-    return b || { name: '', r: 0, f: 0 };
+    const essai = a => { for (const dx of [-1, 0, 1]) { const [r, f] = match(px, right ? a.r : a.l, 20 * W + x + dx); if (!b || r > b.r) b = { name: a.name, r, f, a }; } };
+    if (DERN[k]) { essai(DERN[k]); if (b.r > .8) return b; }
+    for (const a of AG) if (a !== DERN[k]) essai(a);
+    DERN[k] = b && b.r > .8 ? b.a : null; return b || { name: '', r: 0, f: 0 };
   }
 
   /* ---------- barre de vie ----------
      Blanche ; rouge quand il reste peu de vie ; verte pendant un soin. La partie vide laisse voir le décor à travers un voile blanc (65 %).
      hp = null : décor trop clair pour voir où la barre s'arrête, on garde la dernière valeur sûre. */
-  function barre(px, x) {
-    const at = (y, i, c) => px[(y * W + x + i) * 4 + c], N = 27, V = [];
-    for (let i = -12; i <= 14; i++) V.push([0, 1, 2].map(c => (at(52, i, c) + at(53, i, c)) / 2));
-    const avg = (f, a, b) => { let s = 0; for (let i = a; i < b; i++) s += f(V[i]); return s / (b - a); };
-    let n = 0; for (let i = 0; i < 25; i++) { const m = Math.min(...V[i]), o = Math.max(...[47, 48, 57, 58].map(y => Math.min(at(y, i - 12, 0), at(y, i - 12, 1), at(y, i - 12, 2)))); if (m > 190 && m - o > 18) n++; }
+  const BL = 26.9, BN = 27, BF = [252, 249, 246];   // longueur en pixels ; couleur de la partie pleine
+  const bv = new Float32Array(BN * 3), bd = new Float32Array(BN * 3), be = new Float32Array(BN * 3), bh = new Float32Array(BN * 3);
+  function barre(px, k) {
+    const x0 = X[k] + (k > 4 ? -14.1 : -13.32), a0 = Math.floor(x0), u = x0 - a0, at = (y, i, c) => { const p = (y * W + a0 + i) * 4 + c; return px[p] * (1 - u) + px[p + 4] * u; };   // bord gauche mesuré sur des captures : il n'est pas le même des deux côtés
+    let pn = 0, pd = 300, sn = 0, sd = 300;   // présence : 1 sur une barre blanche, 0 sans barre ; s : même mesure contre le plus clair du dessus et du dessous (un bord de décor clair ne passe pas)
+    for (let i = 0; i < BN; i++) {
+      for (let c = 0; c < 3; c++) {
+        const v = bv[i * 3 + c] = (at(52, i, c) + at(53, i, c)) / 2, d = bd[i * 3 + c] = (at(58, i, c) + at(59, i, c)) / 2, h = (at(47, i, c) + 2 * d) / 3; bh[i * 3 + c] = h;
+        be[i * 3 + c] = 164 + 4 * (2 - c) + (.31 + .01 * c) * d; if (i > 1 && i < 25) { pn += (v - h) * (BF[c] - h); pd += (BF[c] - h) ** 2; const m = Math.max(at(47, i, c), d); sn += (v - m) * (BF[c] - m); sd += (BF[c] - m) ** 2; }
+      }
+    }
+    const p = pn / pd, s2 = sn / sd, n = p > .5 ? 25 : 0;
+    const V = i => [bv[i * 3], bv[i * 3 + 1], bv[i * 3 + 2]], avg = (f, a, b) => { let s = 0; for (let i = a; i < b; i++) s += f(V(i)); return s / (b - a); };
     // couleur : on cherche où la teinte de gauche s'arrête
     const edge = (f, min) => {
-      const base = Math.min(avg(f, 15, 20), avg(f, 18, 24)), peak = Math.max(avg(f, 1, 3), avg(f, 2, 4), avg(f, 0, 2)); if (peak - base < min) return 0;
-      const half = base + (peak - base) * .5; let k = 1; while (k < 24 && f(V[k]) > half) k++; if (k >= 24) return 1;
-      const u = f(V[k - 1]), w = f(V[k]); return Math.max(.02, Math.min(1, (k - .5 + (u - half) / Math.max(1, u - w)) / 25));
+      const base = Math.min(avg(f, 16, 21), avg(f, 20, 25)), peak = Math.max(avg(f, 1, 3), avg(f, 2, 4), avg(f, 3, 5)); if (peak - base < min) return 0;
+      const half = base + (peak - base) * .5; let k = 2; while (k < 25 && f(V(k)) > half) k++; if (k >= 25) return 1;
+      const u = f(V(k - 1)), w = f(V(k)); return Math.max(.02, Math.min(1, (k - 1 + (u - half) / Math.max(1, u - w) - .6) / BL));
     };
-    const r = edge(v => v[0] - (v[1] + v[2]) / 2, 30); if (r && r < .72 && avg(v => v[0] - v[1], 1, 3) > 35) return { hp: r, col: 'rouge', n: Math.max(n, 20) };
-    const rr = v => v[0] - (v[1] + v[2]) / 2; if (n < 6 && Math.max(rr(V[0]), rr(V[1]), rr(V[2])) - avg(rr, 6, 20) > 18) return { hp: .06, col: 'rouge', n: 20 };
-    const green = v => v[1] - v[0], gl = avg(green, 1, 4), gb = [47, 58].reduce((s, y) => s + at(y, -8, 1) - at(y, -8, 0) + at(y, 0, 1) - at(y, 0, 0), 0) / 4;
-    if (gl > 70 && gl - gb > 55 && avg(v => v[1], 1, 4) > 170) { const e = edge(green, 35); return { hp: e || 1, col: 'vert', n: Math.max(n, 20) }; }
+    const red = v => v[0] - (v[1] + v[2]) / 2, green = v => v[1] - v[0];
+    const rb = red([bh[6], bh[7], bh[8]]), r = edge(red, 30); if (r && r < .72 && Math.max(avg(red, 1, 4), avg(red, 2, 5)) - rb > 25 && Math.max(avg(v => v[0] - v[1], 1, 4), avg(v => v[0] - v[1], 2, 5)) > 35) return { hp: r, col: 'rouge', n: 25, p: 1, s: 1, q: 9 };
+    if (!n && p > .2 && Math.max(red(V(0)), red(V(1)), red(V(2)), red(V(3))) - Math.max(rb, avg(red, 7, 21)) > 18) return { hp: .06, col: 'rouge', n: 25, p: 1, s: 1, q: 2 };
+    const gl = avg(green, 2, 5), gb = (bd[7] - bd[6] + bd[19] - bd[18]) / 2;
+    if (gl > 70 && gl - gb > 55 && avg(v => v[1], 2, 5) > 170) return { hp: edge(green, 35) || 1, col: 'vert', n: 25, p: 1, s: 1, q: 9 };
     // blanche : la longueur qui explique le mieux l'image, colonne par colonne
-    const E = V.map((_, i) => [0, 1, 2].map(c => 166 + .35 * (at(58, i - 12, c) + at(59, i - 12, c)) / 2)), F = [252, 249, 243];
-    const err = (v, T) => Math.abs(v[0] - T[0]) + Math.abs(v[1] - T[1]) + Math.abs(v[2] - T[2]);
-    if (n < 6 || err([0, 1, 2].map(c => avg(v => v[c], 1, 6)), F) > 70) return { hp: null, col: 'blanc', n };
-    let s = 0, b = -1e9, k = 0; V.forEach((v, i) => { s += err(v, E[i]) - err(v, F); if (i > 2 && i < N && s > b) { b = s; k = i + 1; } });
-    const z = E.slice(Math.min(k, 21), Math.min(k, 21) + 5); if (z.reduce((a, e) => a + err(e, F), 0) / z.length < 45) return { hp: null, col: 'blanc', n };
-    const p = k < N ? err(V[k], E[k]) / Math.max(1, err(V[k], E[k]) + err(V[k], F)) : 0, hp = (k + p - 1.4) / 25;   // p : part de blanc dans la colonne de la limite ; calé sur la vie écrite en bas de l'écran
-    return { hp: hp > .945 ? 1 : hp, col: 'blanc', n };
+    let s = 0, tot = 0, w = 0; const D = [], T = [0], C = [];
+    for (let i = 0; i < BN; i++) { let d = 0, c = 0, f = 0; for (let j = 0; j < 3; j++) { const v = bv[i * 3 + j], e = be[i * 3 + j]; d += Math.max(-60, Math.min(60, Math.abs(v - e) - Math.abs(v - BF[j]))); c += Math.abs(e - BF[j]); f += Math.abs(v - BF[j]); } D.push(d); C.push(c); T.push(s += d); if (i > 0 && i < 7) w += f / 6; }
+    let b = 1; for (let i = 2; i <= BN; i++) if (T[i] > T[b]) b = i;
+    let alt = -1e9; for (let i = 1; i <= BN; i++) if (Math.abs(i - b) > 2 && T[i] > alt) alt = T[i];
+    const q = (T[b] - alt) / 30; if (!n || w > 70 || b < 3) return { hp: null, col: 'blanc', n, p, s: s2, q: 0 };
+    const part = i => i < 0 || i >= BN ? 0 : Math.max(0, Math.min(1, .5 + D[i] / 2 / Math.max(8, C[i]))), hp = (b - 1 + part(b - 1) + part(b) - .5) / (BL - .5);
+    return { hp: q < 1.5 ? null : hp > .945 ? 1 : Math.max(.02, hp), col: 'blanc', n, p, s: s2, q };
   }
 
+  const YE = [237, 246, 155], GR = [75, 165, 125];
   function slot(px, g, k) {
     const x = X[k], f = face(px, k), at = (y, i, c) => px[(y * W + x + i) * 4 + c];
-    const v = barre(px, x), bar = v.n;
+    const v = barre(px, k), bar = v.n;
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
-    const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45;
-    // fond jaune au-dessus du portrait : ultime prêt
-    let ult = 0; for (let y = 14; y < 18; y++) for (let i = -12; i <= 12; i += 2) ult += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 52;
-    let side = 0; for (let y = 14; y < 18; y++) for (const i of [-20, -19, -18, 18, 19, 20]) side += ((at(y, i, 0) + at(y, i, 1)) / 2 - at(y, i, 2)) / 24;
-    return { agent: f.r > .7 ? f.name : '', near: f.name, sim: f.r, ok, alive: !dead && (ok || bar >= 20), bar, cross, hp: v.hp, col: v.col, ultv: ult - side, ult: ult - side > 28, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
+    const dead = cross > 90 && bar < 12, ok = f.r > .7 && f.f > .45, alive = !dead && (ok || bar >= 20 && v.s > .35);
+    // boîte jaune derrière le portrait : ultime prêt. À chaque bord on compare le dedans à ce que donnerait la boîte jaune, la boîte verte ou rien
+    let ult = 0;
+    for (const sd of [-1, 1]) {
+      const inn = [0, 0, 0], out = [0, 0, 0]; for (let y = 15; y < 21; y++) for (let c = 0; c < 3; c++) { inn[c] += (at(y, sd * 11, c) + at(y, sd * 12, c)) / 12; out[c] += (at(y, sd * 18, c) + at(y, sd * 19, c) + at(y, sd * 20, c)) / 18; }
+      const e = (a, h) => { let s = 0; for (let c = 0; c < 3; c++) s += Math.min(60, Math.abs(inn[c] - a * out[c] - (1 - a) * h[c])); return s; }; ult += Math.min(e(1, YE), e(.45, GR)) - e(.43, YE);
+    }
+    // sur : la lecture « en vie » ou « mort » ne fait aucun doute
+    return { agent: f.r > .7 ? f.name : '', near: f.name, sim: f.r, ok, alive, sur: alive ? f.r > .8 && bar >= 20 : cross > 90 || f.r < .6 && Math.abs(v.p) < .15, bar, cross, hp: v.hp, col: v.col, q: v.q, ultv: ult, ult: ult > 35, ultn: ult < -15, on: like(g, TPL.on, x), spike: like(g, TPL.sp, x) };
   }
 
 
@@ -243,7 +274,7 @@ const Lecture = (() => {
     const tint = x0 => { let s = 0; for (let y = 23; y < 43; y++) for (let x = x0; x < x0 + 12; x++) { const p = (y * W + x) * 4; s += px[p] - px[p + 1]; } return s / 240; }, side = tint(500) - tint(768);
     const slots = X.map((_, k) => slot(px, g, k)), pick = k => { const b = Math.max(...slots.map(s => s[k])), at = slots.findIndex(s => s[k] === b), two = Math.max(...slots.filter((_, i) => i !== at).map(s => s[k])); return [at, b, two]; };
     const on = pick('on'), sp = pick('spike');
-    slots.forEach((s, i) => { s.on = i === on[0] && on[1] > .55 && on[1] - on[2] > .08; s.spike = !planted && i === sp[0] && sp[1] > .6; });
+    slots.forEach((s, i) => { s.onv = s.on; s.spv = s.spike; s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
     return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
   return { read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
@@ -252,7 +283,9 @@ const Lecture = (() => {
 /* ================= LIAISON AVEC OBS =================
    Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { st, d } ou { lu, bas, tab, hist } */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
-  const EVERY = 200;   // une lecture toutes les 200 ms
+  /* 10 lectures par seconde. Si OBS met du temps à donner l'image (PC chargé), on espace pour ne jamais lui prendre plus d'un tiers du temps ; hors match, 3 par seconde suffisent */
+  const VITE = 100, LENT = 400, REPOS = 300; let cout = 20, sans = 0, tabT = -1e9;
+  const pas = () => Math.max(sans > 30 ? REPOS : VITE, Math.min(LENT, cout * 3));
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
   const cv = new OffscreenCanvas(Lecture.W, 720), g = cv.getContext('2d', { willReadFrequently: true });
   const st = (s, d) => { if (last !== s + d) { last = s + d; postMessage({ st: s, d: d || '' }); } };
@@ -283,7 +316,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   async function image(b, t) {
     g.drawImage(b, 0, 0, Lecture.W, 720); b.close();
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
-    const tb = px(204, Lecture.TH), tab = Lecture.board(tb);
+    sans = lu.planted || lu.time[1] > .8 || lu.slots.filter(s => s.ok).length > 1 ? 0 : sans + 1;
+    /* le tableau ouvert est long à lire (40 ms) : 4 fois par seconde suffisent */
+    const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.board(tb); if (tab) tabT = m;
     postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t });
   }
   function open() {
@@ -300,9 +335,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
         if (m.d.requestType === 'GetInputList') return choose(ok ? r.inputs || [] : []);
         if (!ok) { st('source'); src = ''; clearTimeout(timer); timer = setTimeout(() => ask('GetInputList'), 2000); return; }
-        let bad = false; try { await image(await createImageBitmap(await (await fetch(r.imageData)).blob()), performance.now()); } catch (x) { bad = true; }
+        cout += (Math.min(500, Date.now() - busy) - cout) * .2; let bad = false; try { await image(await createImageBitmap(await (await fetch(r.imageData)).blob()), performance.now()); } catch (x) { bad = true; }
         if (s !== ws) return; bad ? st('source') : st('ok', src);
-        next(Math.max(20, EVERY - (Date.now() - busy)));
+        next(Math.max(15, pas() - (Date.now() - busy)));
       }
     };
   }

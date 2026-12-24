@@ -175,7 +175,7 @@ Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déj
 
 ### Overlay de jeu automatique
 
-Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant sur l'image d'OBS, cinq fois par seconde. Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
+Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant sur l'image d'OBS, jusqu'à dix fois par seconde (moins si OBS met du temps à donner l'image, pour ne pas charger le PC). Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
 
 1. Dans OBS : **Outils → Paramètres du serveur WebSocket**, coche « Activer le serveur WebSocket » (OBS 28 ou plus récent).
 2. « Afficher les informations de connexion », copie le mot de passe et colle-le dans la régie, « Réglages → OBS ».
@@ -203,6 +203,7 @@ La régie se remplit aussi : score de la map, mi-temps, pistols, première équi
 - **Ultimes** : un rond à côté du portrait, un segment par point, tout jaune quand il est prêt. Tab les donne pour les dix joueurs ; entre deux Tab, seul le joueur observé est mis à jour.
 - **Rounds précédents** : en bas du panneau « Phase d'achat », une ligne par équipe. L'icône dit comment le round a été gagné : crâne (élimination), éclat (explosion), pince (désamorcé), sablier (temps écoulé). Tab les donne tous, même si l'overlay est lancé en cours de map ; case sans icône : pas pu lire. Pas de lecture en prolongation, seulement les rounds vus en direct.
 - **Compétences** : lues sur le joueur observé, puis retenues. Passe d'un joueur à l'autre pendant l'achat pour les avoir toutes.
+- **Changement de côté** : au round 13 et à chaque round de prolongation, une affiche montre les deux camps s'échanger au début des achats ; « Attaque » et « Défense » restent ensuite sous chaque équipe jusqu'au début du round.
 - **Alt+Tab, menu, OBS qui perd le jeu** : l'overlay garde la dernière image, 2 minutes au plus. Il part tout de suite si tu lances un écran, et 5 secondes après la fin d'une map.
 - Le mot de passe d'OBS reste sur ton PC : dans ce navigateur, dans le fichier OBS et dans l'adresse de la source. Il n'est jamais envoyé dans la salle. Ne partage pas le fichier ni cette adresse.
 

@@ -1,12 +1,13 @@
 'use strict';
 /* PRIZM Cast : overlay de jeu. HUD.set(d) reçoit l'état lu sur l'image du jeu et n'anime que ce qui change.
    d = { left:'A', atk:'A'|'B'|null (équipe en attaque), round, time:'1:12', spike, score:{A,B},
-         players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, hist:[{ k:'A'|'B', how:'e'|'d'|'t'|'x'|null }], event:{kind,team,name,n} } */
+         cote:'A'|'B'|null (les camps viennent de changer, cette équipe attaque), players:{A:[{agent,name,hp:0..1,dead,spike,on,ult}],B:[…]}, hist:[{ k:'A'|'B', how:'e'|'d'|'t'|'x'|null }], event:{kind,team,name,n} } */
 const HUD = (() => {
   const SPIKE = '<svg viewBox="8 12 234 220" fill="currentColor"><path fill-rule="evenodd" d="M22 25H80L96 52 68 68V105H42L36 101 10 57V49L18 28ZM40.5 36 26 63H55ZM228 25H170L154 52 182 68V105H208L214 101 240 57V49L232 28ZM209.5 36 195 63H224ZM96 151 125 167 154 151 170 178 144 225 138 229H112L106 225 80 178ZM125 183 110 210H140Z"/><path opacity=".6" fill-rule="evenodd" d="M96 14H154L141 39H109ZM125 66 158 85V121L125 140 92 121V85ZM125 84 108.5 93.5V112.5L125 122 141.5 112.5V93.5ZM34 122H61L77 150 63.5 174ZM216 122H189L173 150 186.5 174Z"/></svg>';
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
+  const ECU = '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1 21.5 4.3v7.2c0 5.6-3.9 9.3-9.5 11.5-5.6-2.2-9.5-5.9-9.5-11.5V4.3ZM12 4.5v15c3.7-1.7 6.2-4.3 6.2-8V6.6Z"/></svg>';
   const RED = '#ee2f3c', INK = '#0b0c11';
-  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
+  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'Switching sides': 'Changement de côté', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
   let el, cur = null, evKey = '', evTl = null, ready = null;
   const q = s => el.querySelector(s);
   const other = k => k === 'A' ? 'B' : 'A';
@@ -63,10 +64,10 @@ const HUD = (() => {
       return `<div class="jx-tm ${c} ${onDark(t.color) ? '' : 'dk'}">${lg ? `<div class="lg">${logo(t)}</div>` : ''}<div class="tx"><div class="nm">${esc(t.name || t.tag)}</div>
         <div class="rl"><span data-ro="${k}"></span>${ss.format > 1 ? `<i>${wins[k]} ${T(wins[k] > 1 ? 'maps won' : 'map won')}</i>` : ''}</div></div></div>`; };
     coin.key = null;
-    el.innerHTML = `<div class="jx-ser"></div><div class="jx-evt"></div><div class="jx-spo"></div><div class="jx-ev"></div>
+    el.innerHTML = `<div class="jx-ser"></div><div class="jx-evt"></div><div class="jx-spo"></div><div class="jx-ev"></div><div class="jx-cote"></div>
       <div class="jx-top">${team(left, 'l')}${team(right, 'r')}<div class="jx-mid"><div class="rd"></div><div class="tm n"></div><div class="sp">${SPIKE}</div></div>
         ${[left, right].map((k, i) => `<div class="jx-sc ${i ? 'r' : 'l'}" data-sc="${k}"></div>`).join('')}</div>
-      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 106}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left);
+      ${[left, right].map((k, i) => `<div class="jx-col ${i ? 'r' : 'l'}" style="--c:var(--t${k.toLowerCase()})">${[0, 1, 2, 3, 4].map(n => `<div class="jx-p" data-p="${k}${n}" style="top:${n * 106}px"></div>`).join('')}</div>`).join('')}<div class="jx-eco"></div>`; ecoOn = false; ecoBuild(left); coteKey = ''; coteFin = 0; if (coteTl) coteTl.kill(); coteTl = null;
     // barre : papier noir, puis la couleur de chaque équipe. Au plus juste : les vies de Valorant vont jusqu'à y 82, son triangle du spike posé jusqu'à y 90 au centre
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 85], [716, 85], [690, 93], [470, 93], [444, 85], [18, 84]], 'dark', 5, .3, 6);
@@ -225,7 +226,30 @@ const HUD = (() => {
     if (sub) { z.font = '600 22px "Saira Semi Condensed",sans-serif'; z.fillText(sub, 350 - (bw + sw) / 2 + bw + 18, cy + 2, 640 - bw - 80); }
     g.drawImage(m, 0, 0); c.style.left = '-350px'; c.style.top = '0'; return c;
   }
+  /* ---------- changement de côté, au début des achats ----------
+     Chaque camp part de son ancienne équipe et traverse vers la nouvelle. COTE secondes plus tard, l'affiche tombe et les deux étiquettes vont se poser sous le nom des équipes, jusqu'au début du round */
+  const COTE = 6; let coteKey = '', coteTl = null, coteFin = 0;
+  function cote(d, still) {
+    const key = d.cote ? d.round + d.cote : '', bx = q('.jx-cote'); if (key === coteKey) return; coteKey = key; if (coteTl) coteTl.kill(); coteFin = 0;
+    const vide = () => { bx.innerHTML = ''; gsap.set(bx, { visibility: 'hidden' }); };
+    if (!d.cote) { if (still || !bx.firstChild) return vide(); coteTl = gsap.timeline({ onComplete: vide }).to($$(bx, '.af,.et'), { y: '-=170', opacity: 0, duration: .3, ease: 'power2.in', stagger: .04 }); return; }
+    vide(); if (evKey) event(null, still); const L = [d.left, other(d.left)], c = mk(800, 206), g = c.getContext('2d');
+    sheet(g, [[12, 8], [790, 5], [782, 194], [18, 198]], 'light', 233, .35, 6);
+    L.forEach((k, i) => { const h = mk(356, 100), z = h.getContext('2d'); coulee(z, teamOf(S, k).color, 420, 356, 100, 330 + i * 9, 0, .5); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[5, 6], [351, 4], [347, 92], [8, 95]], 330 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 410 : 34, 82); });
+    bx.innerHTML = `<div class="af"><h2>${T('Switching sides')}</h2>${L.map((k, i) => { const t = teamOf(S, k); return `<b class="${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}">${esc(t.name || t.tag)}</b>`; }).join('')}</div>` +
+      L.map(k => `<div class="et ${k === d.cote ? 'at' : 'de'}">${k === d.cote ? SPIKE : ECU}<span>${T(k === d.cote ? 'Attack' : 'Defense')}</span></div>`).join('');
+    const af = q('.jx-cote .af'), E = $$(bx, '.et'); af.prepend(c); $$(af, 'b').forEach(n => fit(n, 330, 25, 15)); fit(q('.jx-cote h2'), 730, 54, 34);
+    E.forEach((e, i) => { const s = mk(270, 84); sheet(s.getContext('2d'), [[11, 9], [259, 7], [255, 72], [14, 75]], 'light', 341 + i, .35, 4); e.prepend(s); });
+    const X0 = [560 + 34 + 53, 560 + 410 + 53], Y0 = 92 + 122, bas = [[470, 91], [1200, 91]];   // sur l'affiche ; puis sous chaque équipe
+    gsap.set(bx, { visibility: 'inherit' }); if (still) { E.forEach((e, i) => gsap.set(e, { x: X0[i], y: Y0, rotation: i ? 1 : -1 })); return; }
+    coteFin = performance.now() + COTE * 1000; E.forEach((e, i) => gsap.set(e, { x: X0[1 - i], y: Y0, rotation: i ? -1 : 1, opacity: 0, scale: 1.5 }));
+    coteTl = gsap.timeline().fromTo(af, { scale: 1.45, rotation: -7, opacity: 0 }, { scale: 1, rotation: -.4, opacity: 1, duration: .28, ease: 'power3.in' }, 0).to(E, { scale: 1, opacity: 1, duration: .22, ease: 'power3.in', stagger: .08 }, .3)
+      .to(E, { x: i => X0[i], duration: .8, ease: 'power3.inOut' }, 1.25).to(E, { y: i => Y0 + (i ? 44 : -44), scale: i => i ? 1.14 : 1.06, rotation: i => i ? 5 : -5, duration: .4, ease: 'sine.out' }, 1.25).to(E, { y: Y0, scale: 1, rotation: i => i ? 1 : -1, duration: .4, ease: 'power3.in' }, 1.65)
+      .fromTo(af, { y: 0 }, { y: 5, duration: .06, yoyo: true, repeat: 1, immediateRender: false }, 2.05)
+      .to(af, { y: 110, x: 30, rotation: 8, opacity: 0, duration: .3, ease: 'power2.in' }, COTE - .6).to(E, { x: i => bas[i][0], y: i => bas[i][1], scale: .82, duration: .5, ease: 'power3.inOut' }, COTE - .55);
+  }
   function event(ev, still) {   // l'ancien papier est arraché avant le suivant
+    if (ev && !still && performance.now() < coteFin) return;   // après le changement de côté
     const key = ev ? JSON.stringify(ev) : ''; if (key === evKey) return; evKey = key; if (evTl) evTl.kill();
     const bx = q('.jx-ev'), old = $$(bx, 'canvas'); evTl = gsap.timeline();
     if (old.length) evTl.to(old, { y: 90, x: 30, rotation: 9, opacity: 0, duration: still ? 0 : .28, ease: OUT, onComplete: () => old.forEach(o => { o.width = 0; o.remove(); }) });
@@ -267,7 +291,7 @@ const HUD = (() => {
       });
     }
     for (const k of ['A', 'B']) q(`[data-ro="${k}"]`).textContent = d.atk ? T(k === d.atk ? 'Attack' : 'Defense') : '';
-    q('.jx-mid .rd').textContent = d.spike ? T('Spike planted') : `Round ${d.round}${d.achat ? T(', buy phase') : ''}`; eco(d, still);
+    q('.jx-mid .rd').textContent = d.spike ? T('Spike planted') : `Round ${d.round}${d.achat ? T(', buy phase') : ''}`; eco(d, still); cote(d, still);
     const tm = q('.jx-mid .tm'), sp = q('.jx-mid .sp');
     tm.textContent = d.spike ? '' : d.time; tm.classList.toggle('low', !d.spike && /^0:0\d$/.test(d.time || ''));
     if (!!d.spike !== !!(was && was.spike)) d.spike ? gsap.fromTo(sp, { autoAlpha: 0, scale: 1.8, rotation: -14 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: .3 * z, ease: 'power3.in' }) : gsap.set(sp, { autoAlpha: 0 });
@@ -283,7 +307,7 @@ const HUD = (() => {
     [['l', -1], ['r', 1]].forEach(([c, s]) => { tl.fromTo(q(`.jx-col.${c}`), { x: s * 320 }, { x: 0, duration: .5, ease: IN }, .15); $$(el, `.jx-col.${c} .jx-p`).forEach((b, i) => tl.from(b, { x: s * 90, duration: .45, ease: IN }, .2 + i * .05)); });
     return tl;
   }
-  /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|duel|spike|clutch|map|match|round|tab */
+  /* exemples pour régler le design : overlay.html?debug=jeu&cas=achat|cote|duel|spike|clutch|map|match|round|tab */
   function demo(cas) {
     const pl = k => S.players[k].map(p => ({ agent: p.agent, name: p.name, hp: 1, dead: false, spike: false, on: false, ult: false, kda: num(p.k) + num(p.d) + num(p.a) ? [p.k, p.d, p.a].map(num) : null }));
     const A = pl('A'), B = pl('B'), d = { left: 'A', atk: 'B', round: 12, time: '1:12', spike: false, achat: false, tab: false, score: { A: 6, B: 5 }, players: { A, B }, event: null, hist: [...'AABBABBAABA'].map((k, i) => ({ k, how: 'edextxeedxe'[i] })) };
@@ -291,6 +315,7 @@ const HUD = (() => {
     [...A, ...B].forEach((p, i) => { const G = ['operator', 'vandal', 'phantom', 'vandal', 'spectre', 'phantom', 'vandal', 'sheriff', 'vandal', 'ghost'];
       Object.assign(p, { cr: [4300, 3800, 350, 950, 600, 3300, 5100, 2700, 9000, 1050][i], ab: [[i % 3, 2], [1, 1], [i % 4 ? 1 : 0, 1]], pts: [[8, 2, 7, 5, 3, 4, 6, 1, 0, 6][i], [8, 7, 7, 8, 6, 8, 6, 8, 7, 7][i]], arme: G[i], sh: i % 4 ? 2 : 1 }); });
     if (cas === 'achat' || cas === 'tab') { d.time = '0:16'; d.achat = true; d.tab = cas === 'tab'; B[0].spike = B[4].on = A[2].ult = true; }
+    if (cas === 'cote') { d.time = '0:41'; d.round = 13; d.achat = true; d.atk = d.cote = 'B'; d.score = { A: 7, B: 5 }; B[1].spike = B[4].on = A[2].ult = true; d.hist.push({ k: 'A', how: 'e' }); }
     if (cas === 'duel') { d.time = '0:41'; A[0].ult = A[2].ult = B[3].ult = true; ko(A, 3); ko(B, 1); A[0].on = true; A[0].hp = .62; A[4].hp = .35; B[2].hp = .8; B[0].spike = true; }
     if (cas === 'spike') { d.spike = true; ko(A, 1, 3); ko(B, 1, 4); B[0].on = true; B[0].hp = .45; A[2].hp = .7; d.event = { kind: 'spike' }; }
     if (cas === 'clutch') { d.spike = true; ko(A, 1, 2, 3, 4); ko(B, 1, 4); A[0].on = true; A[0].hp = .81; d.event = { kind: 'clutch', team: 'A', name: A[0].name, n: 3 }; }
@@ -298,5 +323,5 @@ const HUD = (() => {
     if (cas === 'round') { d.time = '0:07'; d.score = { A: 7, B: 5 }; ko(B, 0, 1, 2, 3, 4); ko(A, 4); A[0].on = true; A[1].hp = .3; d.event = { kind: 'round', team: 'A' }; }
     return d;
   }
-  return { set, show, stale, demo, ready: load, coins: () => { if (cur) infos(); } };
+  return { set, show, stale, demo, COTE, ready: load, coins: () => { if (cur) infos(); } };
 })();
