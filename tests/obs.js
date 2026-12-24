@@ -59,7 +59,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await clear(); await go('casters'); ok(await arrive('Casters') && await q.evaluate(() => __sc[0][3]), 'Pause → Casters : montrées sous le volet');
   await clear(); await go('none'); ok(await until(async () => await sc() === 'Jeu', 1000), 'retour au jeu : scène Jeu tout de suite');
   await wait(1500); await clear(); await go('scoreboard'); await wait(400); const s0 = await sc(); ok(s0 === '' && await arrive('Résultats'), 'jeu → Scoreboard : scène Résultats une fois l\'image couverte');
-  await go('none'); await wait(1500); await clear(); await go('casters'); await wait(300); await go('none'); await wait(1300); ok(!/Casters/.test(await sc()), 'Casters annulé aussitôt : webcams jamais montrées');
+  await go('none'); await wait(1500); await clear(); await q.evaluate(() => new Promise(f => {   // annulé dès les premières images de la vague, quelle que soit la vitesse de la machine
+    const to = s => { const n = JSON.parse(JSON.stringify(PRIZM.S)); n.screen = s; n.ts = Date.now() + Math.random(); PRIZM.apply(n); }; to('casters');
+    const t = () => ENGINE.stgTl && ENGINE.stgTl.time() > 0 ? (to('none'), f()) : requestAnimationFrame(t); t(); }));
+  await wait(1300); ok(!/Casters/.test(await sc()), 'Casters annulé aussitôt : webcams jamais montrées');
 
   ok(!errs.length, 'pas d\'erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon'); process.exit(fails ? 1 : 0);
