@@ -27,6 +27,11 @@ const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'
   ok(!(await p.evaluate(async () => { const c = await afLogo(A.a.logo), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) m = Math.max(m, d[i]); return m < 40; })), 'un logo en couleur ne change pas');
   ok(!(await p.isVisible('#share')), 'pas de bouton Partager sur ordinateur');
 
+  // 1 bis. style : papier par défaut, cristal au choix, gardé après rechargement
+  { const h = await sum(p); ok(await p.evaluate(() => A.style === 'papier'), 'style Papier par défaut');
+    await redraw(p, () => p.click('[data-st="cristal"]')); const k = await sum(p); ok(h !== k, 'le style Cristal change l\'affiche');
+    await p.reload(); await drawn(p); ok(await p.evaluate(() => A.style === 'cristal' && document.querySelector('[data-st=cristal]').classList.contains('on')), 'le style est gardé après rechargement');
+    await redraw(p, () => p.click('[data-st="papier"]')); ok(h === await sum(p), 'retour au papier : la même affiche'); }
   // 2. couleur, agent, cadrage
   const c0 = await px(p, 60, 1050); await redraw(p, () => p.click('[data-c="#ee2f3c"]')); const c1 = await px(p, 60, 1050);
   ok(c0[2] > c0[0] + 60 && c1[0] > c1[2] + 60, `la peinture change de couleur (${c0} → ${c1})`);

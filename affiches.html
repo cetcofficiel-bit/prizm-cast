@@ -105,7 +105,9 @@ main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
       <div class="row"><button class="btn" id="flip" aria-pressed="false">Retourner</button><button class="btn" id="reset">Recentrer</button></div>
     </section>
     <section class="card">
-      <h2>Couleur</h2>
+      <h2>Style</h2>
+      <div class="seg" id="style"><button data-st="papier">Papier</button><button data-st="cristal">Cristal</button></div>
+      <p class="sub">Couleur</p>
       <div class="sw" id="sw"></div>
       <p class="hint warn" id="pale" hidden>Couleur claire : le grand texte blanc se lira moins bien</p>
     </section>
@@ -178,10 +180,12 @@ function fill() {
   $$('[data-if]').forEach(e => { e.hidden = (e.dataset.if === 'match') !== (A.kind === 'match'); });
   $$('[data-n]').forEach(i => { i.value = A[i.dataset.n]; }); names();
   $$('[data-k]').forEach(i => { i.value = A[i.dataset.k]; });
+  $$('#style button').forEach(b => { b.classList.toggle('on', b.dataset.st === A.style); b.setAttribute('aria-pressed', b.dataset.st === A.style); });
   $$('#lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === A.lang); b.setAttribute('aria-pressed', b.dataset.l === A.lang); });
 }
 $$('[data-k]').forEach(i => i.addEventListener('input', () => { A[i.dataset.k] = i.value; commit(); }));
 $$('[data-n]').forEach(i => i.addEventListener('input', () => { A[i.dataset.n] = Math.max(0, Math.min(99, num(i.value))); commit(); }));
+$$('#style button').forEach(b => b.addEventListener('click', () => { A.style = b.dataset.st; fill(); commit(); }));
 $('#kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { A.kind = b.dataset.kind; fill(); commit(); } });
 $$('#lang button').forEach(b => b.addEventListener('click', () => { A.lang = b.dataset.l; fill(); commit(); }));
 $$('[data-from]').forEach(b => b.addEventListener('click', () => { take(b.dataset.from); renderTeams(); fill(); commit(); }));

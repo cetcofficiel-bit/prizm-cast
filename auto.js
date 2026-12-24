@@ -152,7 +152,7 @@ const Auto = (() => {
   let look = '';
   /* appelé à chaque changement d'état de la régie */
   function sync() {
-    const w = want(), l = JSON.stringify([S.teamA.name, S.teamA.tag, S.teamA.color, logoId(S.teamA.logo || ''), S.teamB.name, S.teamB.tag, S.teamB.color, logoId(S.teamB.logo || ''), S.brand.lang, seriesScore(S)]);
+    const w = want(), l = JSON.stringify([S.teamA.name, S.teamA.tag, S.teamA.color, logoId(S.teamA.logo || ''), S.teamB.name, S.teamB.tag, S.teamB.color, logoId(S.teamB.logo || ''), S.brand.lang, MAT.style, seriesScore(S)]);
     if (l !== look) { look = l; HUD.stale(); }
     if (w && !run) start(); else if (!w && run) { run = false; suivi.T.vu = suivi.T.sur = false; if (wk) wk.postMessage({ stop: true }); info = { st: 'arret', d: '' }; }
     show(); report();

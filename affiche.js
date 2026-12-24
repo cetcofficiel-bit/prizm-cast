@@ -52,6 +52,19 @@ function afPaint(hex, kind, carte) {
   g.putImageData(d, 0, 0); AF.paint = { hex, kind, c }; return c;
 }
 
+/* pierre taillée (cristaux, logo) : même carte que la peinture, dessinée une fois par couleur */
+function afPierre(nom, hex, carte) {
+  const o = AF.pierre || (AF.pierre = {}); if (o[nom] && o[nom].hex === hex) return o[nom].c; for (const k in o) if (k.slice(0, 2) === nom.slice(0, 2)) delete o[k];
+  const w = carte.width / 3, h = carte.height, m = afCv(carte.width, h), z = afCtx(m); z.drawImage(carte, 0, 0); const src = z.getImageData(0, 0, carte.width, h).data; m.width = 0;
+  const C = hexRgb(hex), c = afCv(w, h), g = afCtx(c), d = g.createImageData(w, h), p = d.data;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const j = (y * w * 3 + x) * 4, a = src[j + w * 8]; if (a < 6) continue;
+    const k = src[j] / 170, s = Math.max(Math.max(0, src[j + w * 4] - 4) / 251 * .85, Math.min(1, Math.max(0, k - 1)) * .55);
+    for (let q = 0; q < 3; q++) { const v = Math.min(255, C[q] * k + 6); p[i + q] = v + (255 - v) * s; } p[i + 3] = a > 249 ? 255 : a;
+  }
+  g.putImageData(d, 0, 0); o[nom] = { hex, c }; return c;
+}
+
 /* image de l'agent, un peu plus contrastée (en noir et blanc pour une défaite) ; on garde les trois dernières */
 async function afAgent(name, gray) {
   const k = normName(name) + (gray ? '-g' : ''); if (AF.agents[k]) return AF.agents[k];
@@ -127,22 +140,32 @@ function afTeam(g, im, name, [x, y, a, w, h, nk = 1.1]) {
 /* déchirure de DEFEAT : elle descend vers la droite et coupe l'agent en deux */
 const AF_CUT = x => 1130 + (x - 540) * Math.tan(7 * Math.PI / 180);
 
+/* l'ancien logo est imprimé dans le fond : on repose dessus le papier d'à côté */
+function afEfface(g, fond) {
+  const c = afCv(300, 130), q = c.getContext('2d'); q.drawImage(fond, 300, 165, 300, 130, 0, 0, 300, 130); q.globalCompositeOperation = 'destination-in'; q.filter = 'blur(9px)'; q.fillRect(22, 18, 256, 94); g.drawImage(c, 20, 165);
+}
+
 /* dessine l'affiche dans un canvas ; renvoie ce qui n'a pas pu être chargé */
 async function afDraw(canvas, P, alive) {
   const kind = AF_KINDS[P.kind] ? P.kind : 'match', lost = kind === 'defeat', won = kind === 'victory';
-  await afLoad(); const [fond, carte, haut] = await Promise.all(['fond-', 'peinture-', 'haut-'].map(n => afLayer(n + kind)));
+  const taille = P.style === 'cristal';
+  await afLoad(); const [fond, haut, ...mat] = await Promise.all([...['fond-', 'haut-'], ...(taille ? ['cristal-ar-', 'cristal-av-'] : ['peinture-'])].map(n => afLayer(n + kind)).concat(taille ? afLayer('logo-taille') : []));
   const miss = [], grab = (pr, what) => pr.catch(() => { miss.push(what); return null; });
   const [agent, la, lb] = await Promise.all([grab(afAgent(P.agent, lost), 'agent'), grab(afLogo(P.a.logo), 'logo 1'), grab(afLogo(P.b.logo), 'logo 2')]);
   if (!agent && !miss.includes('agent')) miss.push('agent');
   if (alive && !alive()) return null;
   canvas.width = AF_W; canvas.height = AF_H;
   const g = canvas.getContext('2d'), f = afFrame({ ...P, kind }); g.imageSmoothingQuality = 'high';
-  const paint = () => { g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color, kind, carte), 0, 0); g.restore(); };
+  const paint = () => { g.save(); g.shadowColor = 'rgba(8,12,30,.38)'; g.shadowBlur = 22; g.shadowOffsetY = 12; g.drawImage(afPaint(P.color, kind, mat[0]), 0, 0); g.restore(); };
   const hero = (dx = 0, dy = 0) => { if (!agent) return; g.save(); g.shadowColor = 'rgba(6,10,30,.55)'; g.shadowBlur = 36; g.shadowOffsetX = 7; g.shadowOffsetY = 18; g.translate(f.x + dx, f.y + dy); g.scale(f.flip ? -f.k : f.k, f.k); g.drawImage(agent, -f.hx, -f.hy); g.restore(); };
   const half = (y, dx, dy) => { g.save(); g.beginPath(); g.moveTo(0, AF_CUT(0)); g.lineTo(AF_W, AF_CUT(AF_W)); g.lineTo(AF_W, y); g.lineTo(0, y); g.closePath(); g.clip(); hero(dx, dy); g.restore(); };
+  const pierre = (im, nom, hex) => { g.save(); g.shadowColor = 'rgba(4,7,24,.7)'; g.shadowBlur = 30; g.shadowOffsetX = 5; g.shadowOffsetY = 12; g.drawImage(afPierre(nom + kind, hex, im), 0, 0); g.restore(); };
   g.drawImage(fond, 0, 0);
-  if (lost) { paint(); half(0, 0, 0); half(AF_H, 130, 60); } else { paint(); hero(); }
+  if (taille) { afEfface(g, fond); pierre(mat[0], 'ar', lost ? '#5b6377' : P.color); } else paint();
+  if (lost) { half(0, 0, 0); half(AF_H, 130, 60); } else hero();
+  if (taille) pierre(mat[1], 'av', P.color);
   g.drawImage(haut, 0, 0);
+  if (taille) { const l = afPierre('logo', lost ? '#d5dbe8' : P.color, mat[2]), w = 470; g.save(); g.shadowColor = 'rgba(4,7,18,.5)'; g.shadowBlur = 14; g.shadowOffsetX = 3; g.shadowOffsetY = 7; g.drawImage(l, 36, 118, w, w * l.height / l.width); g.restore(); }
 
   const F = "700 $px 'Saira Semi Condensed'", main = kind === 'match' ? afDate(P) : String(P.maps || ''), sub = String(P.info || ''), sc = [num(P.sa), num(P.sb)];
   if (won) {
@@ -183,7 +206,7 @@ function afClean(o) {
   return {
     a: team(o.a), b: team(o.b), date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : '', time: String(o.time || '').slice(0, 12), info: String(o.info || '').slice(0, 80),
     kind: AF_KINDS[o.kind] ? o.kind : 'match', sa: Math.max(0, Math.min(99, num(o.sa))), sb: Math.max(0, Math.min(99, num(o.sb))), maps: String(o.maps || '').slice(0, 120),
-    agent: AGENT_NAMES.includes(o.agent) ? o.agent : 'Waylay', color: safeHex(o.color, AF_BLUE), lang: o.lang === 'en' ? 'en' : 'fr', frames
+    agent: AGENT_NAMES.includes(o.agent) ? o.agent : 'Waylay', color: safeHex(o.color, AF_BLUE), style: o.style === 'cristal' ? 'cristal' : 'papier', lang: o.lang === 'en' ? 'en' : 'fr', frames
   };
 }
 /* « match-day-vitality-g2.png » */

@@ -15,9 +15,7 @@ const HUD = (() => {
 
   /* ---------- matière : papier, déchirures, peinture ---------- */
   const X = { light: null, dark: null, relief: null, wear: '', paint: {}, faces: {} };
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const hash = (x, s) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const vn = (x, s) => { const i = Math.floor(x), t = x - i, u = t * t * (3 - 2 * t); return hash(i, s) * (1 - u) + hash(i + 1, s) * u; };
+  const { mk, hash, vn, tear } = MAT, stone = () => MAT.style === 'cristal';   // style cristal : des lames de pierre à la place de la peinture
   function load() {
     if (ready) return ready;
     const im = n => loadImg(`assets/affiche/${n}.webp`);
@@ -42,19 +40,6 @@ const HUD = (() => {
     const o = mk(620, 520), og = o.getContext('2d'); og.translate(310, 260); og.rotate(.3); og.drawImage(c, -270, -560); c.width = 0;
     return X.paint[hex] = o;
   }
-  /* contour déchiré : bord du papier (o) et bord de l'impression (i) */
-  function tear(P, seed, amp, rim) {
-    const O = [], I = []; let area = 0, s = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; }); const sg = area > 0 ? 1 : -1;
-    P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * sg, ny = -(b[0] - a[0]) / l * sg;
-      for (let t = 0; t < l; t += 2, s += 2) {
-        const x = a[0] + (b[0] - a[0]) * t / l, y = a[1] + (b[1] - a[1]) * t / l, e = Math.min(1, t / 14, (l - t) / 14);
-        const d = e * amp * ((vn(s * .02, seed) - .5) * 26 + (vn(s * .09, seed + 1) - .5) * 11 + (vn(s * .4, seed + 2) - .5) * 5);
-        const r = Math.max(1.5, rim * (.2 + 1.5 * Math.pow(vn(s * .045, seed + 3), 1.6)) + (vn(s * .4, seed + 4) - .5) * rim * .5);
-        O.push([x + nx * d, y + ny * d]); I.push([x + nx * (d - r), y + ny * (d - r)]);
-      } });
-    const p = Q => { const z = new Path2D(); Q.forEach((v, i) => i ? z.lineTo(v[0], v[1]) : z.moveTo(v[0], v[1])); z.closePath(); return z; };
-    return { o: p(O), i: p(I) };
-  }
   function sheet(g, P, tone, seed, amp, rim, over) {
     const t = tear(P, seed, amp, rim), ox = -hash(seed, 91) * 90, oy = -hash(seed, 92) * 300;
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 11; g.shadowOffsetY = 5; g.fillStyle = '#e6e4de'; g.fill(t.o); g.restore();
@@ -62,6 +47,11 @@ const HUD = (() => {
     if (tone === 'dark') { g.fillStyle = 'rgba(8,9,14,.28)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); }
     if (over) over(g); g.restore();
     g.save(); g.clip(t.o); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.stroke(t.i); g.restore(); return t;
+  }
+  /* faisceau de lames taillées qui part du bord gauche ; y1 : hauteur couverte */
+  function lames(z, hex, x, y1, len) {
+    const h = y1 + 4, dk = onDark(hex) ? .82 : 1; z.save(); z.beginPath(); z.rect(0, -40, 9999, y1 + 40); z.clip();
+    [[.9, .16, .5], [1, .8, .52], [.97, .47, .74]].forEach(([l, y, t]) => MAT.stroke(z, hex, x - 40, h * y, len * l + 40, h * t, 1, { whole: 1, k: dk })); z.restore();
   }
   /* coulée de peinture : bord droit en langues irrégulières (long = longueur des langues) */
   function splash(x0, y0, x1, y1, long, seed) {
@@ -88,7 +78,9 @@ const HUD = (() => {
     // barre : papier noir, puis la peinture de chaque équipe
     const bar = mk(1160, 120), g = bar.getContext('2d');
     sheet(g, [[10, -40], [1150, -40], [1142, 91], [18, 89]], 'dark', 5, .3, 6);
-    [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d'); z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 430, 100);   // couche pleine sous le nom
+    [left, right].forEach((k, i) => { const c = mk(430, 120), z = c.getContext('2d');
+      if (stone()) { lames(z, col(k), 12, 88, 400); g.drawImage(flip(c, i), i ? 730 : 0, 0); return; }
+      z.drawImage(paintOf(col(k)), 150, 210, 300, 60, 0, -8, 430, 100);   // couche pleine sous le nom
       z.drawImage(paintOf(col(k)), i ? -46 : -30, i ? -232 : -238, 540, 400);
       if (onDark(col(k))) { const sh = z.createLinearGradient(0, 30, 0, 88); sh.addColorStop(0, 'rgba(6,8,14,0)'); sh.addColorStop(1, 'rgba(6,8,14,.34)'); z.globalCompositeOperation = 'source-atop'; z.fillStyle = sh; z.fillRect(0, 0, 430, 120); z.fillStyle = '#000'; }
       z.globalCompositeOperation = 'destination-in'; const t = tear([[8, -30], [430, -30], [424, 96], [16, 88]], 40 + i, .7, 2); z.fill(t.o);
@@ -130,8 +122,11 @@ const HUD = (() => {
     const r = !!box.closest('.jx-col.r'), k = box.dataset.p[0], n = +box.dataset.p[1], seed = 100 + n * 11 + (r ? 60 : 0);
     box.innerHTML = '';
     ['dark', 'light'].forEach(tone => { const c = mk(300, 72), w = tone === 'light' ? 292 : 262; sheet(c.getContext('2d'), [[-30, 7], [w, 6], [w - 10, 63], [-30, 64]], tone, seed, .22, 4); put(box, flip(c, r), 'pl ' + tone.slice(0, 2)); });
-    const pt = mk(150, 72), z = pt.getContext('2d'); z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 400, 240, 0, 2, 150, 66);
-    z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 9, 84, 62, 16, seed)); put(box, flip(pt, r), 'pt');
+    const pt = mk(150, 72), z = pt.getContext('2d');
+    if (stone()) { z.translate(0, 8); lames(z, teamOf(S, k).color, 0, 54, 118 + hash(seed, 3) * 16); }
+    else { z.drawImage(paintOf(teamOf(S, k).color), 30 + n * 22, 84 + n * 8, 400, 240, 0, 2, 150, 66);
+    z.globalCompositeOperation = 'destination-in'; z.fill(splash(-10, 9, 84, 62, 16, seed)); }
+    put(box, flip(pt, r), 'pt');
     const slot = put(box, mk(104, 64), 'ag');
     agentCut(p.agent).then(a => { if (a && slot.isConnected) slot.getContext('2d').drawImage(a, 0, 0); });
     put(box, flip(cross(seed), r), 'xx');
@@ -146,7 +141,8 @@ const HUD = (() => {
     const c = mk(700, 170), g = c.getContext('2d'), fs = thin ? 26 : 42, B = big.toUpperCase();
     g.font = `400 ${fs}px Anton`; const bw = g.measureText(B).width; g.font = '600 22px "Saira Semi Condensed",sans-serif'; const sw = sub ? g.measureText(sub).width + 18 : 0;
     const w = Math.min(640, Math.max(thin ? 240 : 280, bw + sw + 48)), h = thin ? 38 : 66, x0 = 350 - w / 2, y0 = thin ? 6 : 16, cy = y0 + h / 2;
-    if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 50, -10, w + 100, 130);
+    if (!thin && stone()) MAT.burst(g, ev.kind === 'spike' ? RED : t.color, 350, cy, (w + 60) * 1.24, 184);
+    else if (!thin) { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; const pc = mk(700, 170), pz = pc.getContext('2d'); pz.drawImage(paintOf(ev.kind === 'spike' ? RED : t.color), 60, 90, 480, 300, x0 - 50, -10, w + 100, 130);
       pz.globalCompositeOperation = 'destination-in'; const mm = mk(700, 170), mz = mm.getContext('2d'); mz.fill(splash(350, 8, x0 + w + 4, 92, 30, 31)); mz.save(); mz.translate(700, 0); mz.scale(-1, 1); mz.fill(splash(340, 8, 350 + w / 2 + 4, 92, 30, 47)); mz.restore(); pz.drawImage(mm, 0, 0); g.drawImage(pc, 0, 0); g.restore(); }
     sheet(g, [[x0, y0 + 3], [x0 + w, y0], [x0 + w - 5, y0 + h - 2], [x0 + 6, y0 + h]], 'light', 200 + B.length, .35, 5);
     const m = mk(700, 170), z = m.getContext('2d'); z.fillStyle = INK; z.textBaseline = 'middle'; z.font = `400 ${fs}px Anton`; z.fillText(B, 350 - (bw + sw) / 2, cy + 2);

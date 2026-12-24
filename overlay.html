@@ -16,6 +16,7 @@
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js"></script>
 <link rel="stylesheet" href="jeu.css">
+<link rel="stylesheet" href="matiere.css">
 <style>
 /* Direction
    - Produit : l'habillage avant et après match du tournoi PRIZM, vu en stream
@@ -516,6 +517,7 @@ svg{display:block}
   </div>
 </div>
 
+<script src="matiere.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -724,6 +726,11 @@ function brandBg() {
   return panels;
 }
 function bgHTML(name) {
+  if (MAT.on) {
+    const map = name !== null, dots = PTS.map(([x, y, h, a]) => `<i class="bx-pt" style="left:${x}px;top:${y}px;height:${h}px;background:${a ? 'var(--acc)' : 'rgba(242,244,247,.7)'}"></i>`).join('');
+    const crop = map ? cropTag(splashOf(name === undefined ? CM().name : name), bgSpec(), 'bx-map') : '';
+    return `<div class="bgx"><div class="bx-win"><div class="bx-in"><div class="bx-dr">${MAT.groundHTML(map, crop)}</div>${dots}</div><i class="bx-e bx-e1"></i><i class="bx-e bx-e2"></i></div></div>`;
+  }
   const inner = name === null ? `<div class="bx-brand">${brandBg()}${prizmLogo('', false)}<i class="bb-s bb-s1"></i><i class="bb-s bb-s2"></i><i class="bb-s bb-s3"></i></div>`
     : `${cropTag(splashOf(name === undefined ? CM().name : name), BG_SPEC, 'bx-map')}<div class="bx-shade"></div>`;
   const pts = PTS.map(([x, y, h, a]) => `<i class="bx-pt" style="left:${x}px;top:${y}px;height:${h}px;background:${a ? 'var(--acc)' : 'rgba(242,244,247,.7)'}"></i>`).join('');
@@ -763,7 +770,7 @@ function chromeHTML(right) {
 const BW = 2330;
 function bgIn(tl, r, o) {
   if (o && o.still) return 0;
-  const cv = $$(r, '.bx-map, .bx-lu, .bx-hero, .bx-brand svg');
+  const cv = $$(r, '.bx-map, .bx-lu, .bx-hero, .bx-brand svg, .m-decor, .m-bande');
   if (cv.length) tl.fromTo(cv, { scale: 1.05 }, { scale: 1, duration: 1.6, ease: IN }, 0);
   if (o && o.cut) return 0;
   const w = $(r, '.bx-win'), n = $(r, '.bx-in');
@@ -1085,7 +1092,7 @@ const TX = {
   enter(tl, o, n, E, at, keep, swapBg) {
     tl.call(() => {
       n.classList.remove('tz-hide');
-      if (swapBg) { $$(o, '.bgx').forEach(e => e.classList.add('tz-hide')); }
+      if (swapBg) { $$(o, '.bgx').forEach(e => e.classList.add('tz-hide')); const m = MAT.follow(o, n); if (m) this.extra.push(m); }
       const t = E.start(n);
       tl.call(() => { this.show(keep.flatMap(sel => $$(n, sel))); E.drop(); }, null, tl.time() + t.duration());
     }, null, at);
@@ -1100,7 +1107,7 @@ const ZOOM = {
   run(o, E) {
     const card = $(o, '.card.mvp'), sb = $(o, '.sb'), cx = parseFloat(card.style.left) + CARD_W / 2, cy = 300 + 190, M = this.MOUNT;
     const half = Math.round(CARD_W * this.S / 2), L = this.X - half, R = 1920 - this.X - half;
-    card.insertAdjacentHTML('beforeend', '<i class="zm-fl"></i>');
+    ($(card, '.m-in') || card).insertAdjacentHTML('beforeend', '<i class="zm-fl"></i>');
     const tl = gsap.timeline();
     tl.to($$(o, '.sb-head,.sb-rule,.sb-map,.chr'), { autoAlpha: 0, duration: .25, ease: OUT }, 0)
       .to($$(card, '.inf,.mvt'), { autoAlpha: 0, duration: .2, ease: OUT }, 0)
@@ -1155,9 +1162,11 @@ const winToBoard = (o, E) => {
   TX.fly(tl, sa, $(n, '.sb-score .sa'), .1, .85, 'h');
   TX.fly(tl, sbb, $(n, '.sb-score .sbb'), .1, .85, 'h');
   tl.set(strip, { clipPath: 'none' }, 0)
-    .to($$(o, '.wn-txt > :not(.wn-strip), .wn-strip .tm, .wn-strip .dash, .chr-tr'), { autoAlpha: 0, x: 24, duration: .25, ease: OUT, stagger: .03 }, 0)
+    .to($$(o, '.wn-txt > :not(.wn-strip), .wn-strip .tm, .wn-strip .dash, .wn-strip > .m-pl, .chr-tr'), { autoAlpha: 0, x: 24, duration: .25, ease: OUT, stagger: .03 }, 0)
     .to(strip, { backgroundColor: 'rgba(17,20,26,0)', borderColor: 'rgba(0,0,0,0)', duration: .3, ease: OUT }, .05)
     .to($(o, '.wn-slab'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .4, ease: 'power3.in' }, .02);
+  // le score passe de la feuille au fond : il prend l'encre de sa place d'arrivée
+  [[sa, '.sb-score .sa'], [sbb, '.sb-score .sbb'], [$(lg, '.mono'), `.sb-team.${kk} .lg .mono`]].filter(x => x[0] && $(n, x[1])).forEach(([e, t]) => tl.to(e, { color: getComputedStyle($(n, t)).color, duration: .2 }, .05));
   TX.enter(tl, o, n, E, .15, KEEP_CHR, true);
   // à l'arrivée, le vrai score et le vrai logo prennent le relais (le compteur du scoreboard a fini)
   tl.call(() => TX.show([$(n, '.sb-score'), $(n, `.sb-team.${kk} .lg`)]), null, 1.02)
@@ -1172,6 +1181,7 @@ const introToRosters = (o, E) => {
   const keep = KEEP_CHR.concat(pairs.map(x => x[1]));
   TX.under(o, n, keep);
   pairs.forEach(([f, t, by], i) => TX.fly(tl, $(o, f), $(n, t), .08 + (i % 2) * .06, 1, by));
+  if (MAT.on) tl.to($$(o, '.in-logo .mono'), { color: '#0b0c11', duration: .2 }, .1);   // le tag quitte sa feuille noire pour le papier clair
   tl.to($$(o, '.nx-top, .in-vs, .chr-tr'), { autoAlpha: 0, y: -16, duration: .25, ease: OUT, stagger: .03 }, 0)
     .to($(o, '.in-slab.a'), { clipPath: 'inset(0% 100% 0% 0%)', duration: .45, ease: 'power3.in' }, 0)
     .to($(o, '.in-slab.b'), { clipPath: 'inset(0% 0% 0% 100%)', duration: .45, ease: 'power3.in' }, 0);
@@ -1216,7 +1226,7 @@ const mvpToLeaders = (o, E) => {
       .to(ag, { autoAlpha: 0, duration: .15, ease: 'none' }, land);
   }
   tl.to($$(o, '.mv-r > *, .chr-tr'), { autoAlpha: 0, x: 32, duration: .25, ease: OUT, stagger: .03 }, 0)
-    .to($$(o, '.mv-fade, .mv-top'), { autoAlpha: 0, duration: .35, ease: OUT }, .05);
+    .to($$(o, '.mv-fade, .mv-top, .mv-art .m-fond'), { autoAlpha: 0, duration: .35, ease: OUT }, .05);
   tl.call(() => {
     n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
     // la carte du MVP s'ouvre sous le portrait juste avant qu'il s'y pose, son texte arrive avec lui
@@ -1229,7 +1239,7 @@ const mvpToLeaders = (o, E) => {
 /* Même fond : quand les deux écrans ont exactement le même fond (celui de la map, ou celui de PRIZM), le fond et le cadre
    ne bougent pas ; l'ancien contenu sort comme d'habitude, le nouveau entre. Les trous des webcams s'ouvrent ou se ferment */
 const MAP_BG = new Set(['winner', 'scoreboard', 'mvp', 'teamstats', 'leaders', 'pause']);
-const sameBg = (a, b) => MAP_BG.has(a) === MAP_BG.has(b);
+const sameBg = (a, b) => MAP_BG.has(a) === MAP_BG.has(b) && !(MAT.on && (a === 'series') !== (b === 'series'));   // papier : la série est sur papier noir, les autres écrans PRIZM sur papier clair
 const fondRun = (o, E) => {
   const n = E.mount(), tl = gsap.timeline(), from = o.dataset.s, to = n.dataset.s, M = .24;
   TX.under(o, n, KEEP_CHR);
@@ -1240,6 +1250,7 @@ const fondRun = (o, E) => {
     TX.extra.push(gsap.to(h, { p: b, duration: d, ease: 'power3.inOut', onUpdate: () => { bg.style.clipPath = camHoles(h.p); }, onComplete: () => { bg.style.clipPath = b ? camHoles() : ''; if (!b) obsGo(to); } })); };
   tl.call(() => {
     n.classList.remove('tz-hide'); $$(o, '.bgx').forEach(e => e.classList.add('tz-hide'));
+    const mv = MAT.follow(o, n); if (mv) TX.extra.push(mv);
     if (to === 'casters') holes($(n, '.bgx'), 0, 1, .8);
     else if (from === 'casters') holes($(n, '.bgx'), 1, 0, .6);
     const t = E.start(n);
@@ -1774,7 +1785,8 @@ SCREENS.next = {
 };
 
 /* ================= AVANT LE MATCH ================= */
-const bgA = n => [splashOf(n), BG_SPEC];
+const bgSpec = () => MAT.on ? MAT.bgSpec : BG_SPEC;
+const bgA = n => [splashOf(n), bgSpec()];
 const matchKick = () => esc([S.brand.stage, bestOf(seriesScore(S).format)].filter(Boolean).join(' · '));
 
 /* ---------- Attente (compte à rebours) et pause technique : même mise en page ---------- */
@@ -1977,7 +1989,7 @@ SCREENS.casters = {
     const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline();
     fadeUp(c, $(r, '.ld-head .kick'), 0, { y: 12 });
     riseChars(c, $(r, '.ld-title'), .06);
-    $$(r, '.cs-frame').forEach((f, i) => slantIn(c, f, .2 + i * .1, { w: 802, h: 455, d: .8 }));
+    $$(r, '.cs-frame').forEach((f, i) => slantIn(c, f, .2 + i * .1, { d: .8 }));
     $$(r, '.cs-plate').forEach((p, i) => { slantIn(c, p, .42 + i * .1, { d: .6 }); fadeUp(c, $$(p, '.nm,.hn'), .54 + i * .1, { y: 10, d: .5, s: .05 }); });
     chromeIn(c, r, .1);
     return tl.add(c, D);
@@ -2088,11 +2100,11 @@ function bugHTML() {
 /* auto.js est chargé après ce script : un message peut arriver avant lui */
 const auto = () => typeof Auto === 'undefined' ? null : Auto;
 function updateBug(delay) {
-  const want = !!S.bug.on && S.screen === 'none' && !(auto() && auto().shown), el = BUG.el, html = bugHTML(), key = S.bug.pos + '|' + html;
+  const want = !!S.bug.on && S.screen === 'none' && !(auto() && auto().shown), el = BUG.el, html = bugHTML(), key = [S.bug.pos, MAT.style, S.teamA.color, S.teamB.color, html].join('|');
   if (want) {
     if (BUG.on && BUG.key === key) return;
-    if (BUG.on) { el.className = S.bug.pos; el.innerHTML = html; BUG.key = key; return; }
-    BUG.on = true; BUG.key = key; el.className = S.bug.pos; el.innerHTML = html;
+    if (BUG.on) { el.className = S.bug.pos; el.innerHTML = html; MAT.bug(el); BUG.key = key; return; }
+    BUG.on = true; BUG.key = key; el.className = S.bug.pos; el.innerHTML = html; MAT.bug(el);
     if (BUG.tl) BUG.tl.kill();
     BUG.tl = gsap.timeline({ delay: delay || 0 }).set(el, { visibility: 'visible' })
       .fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .6, ease: IN })
@@ -2117,7 +2129,7 @@ const ENGINE = {
   },
   mount(name) {
     const r = document.createElement('div'); r.className = 'scr'; r.dataset.s = name;
-    SCREEN.appendChild(r); SCREENS[name].build(r); r._amb = ambient(r); return r;
+    SCREEN.appendChild(r); SCREENS[name].build(r); MAT.dress(r); r._amb = ambient(r); return r;
   },
   startLoop(r) { const d = SCREENS[r.dataset.s]; if (d && d.loop && r.isConnected) this.loopTl = d.loop(r); if (this.dirty) { this.dirty = false; this.refresh(); } },
   show(name, opts) {
@@ -2202,6 +2214,8 @@ function apply(ns, force, again) {
   if (!force && !again && ns && ns.ts && ns.ts === S.ts && ns.screen === S.screen && ns.replay === S.replay) return;
   const prev = S; S = prizmMerge(ns);
   setAccent(document.documentElement, S.brand.accent); setTeamColors();
+  // style changé : l'écran est remonté dans la nouvelle matière dès qu'elle est chargée
+  MAT.sync(() => { ENGINE.refresh(); updateBug(0); if (auto()) auto().sync(); });
   preload();
   const toGame = S.screen === 'none' && ENGINE.cur !== 'none';
   if (S.screen !== ENGINE.cur) ENGINE.show(S.screen);
@@ -2305,8 +2319,9 @@ addEventListener('resize', fitStage);
   fitStage();
   if (document.readyState === 'loading') await new Promise(f => addEventListener('DOMContentLoaded', f, { once: true }));   // jeu.js et auto.js sont chargés après ce script
   await Promise.race([vapiLoad(), new Promise(r => setTimeout(r, 2500))]);
+  await Promise.race([MAT.sync(() => { if (window.ready) { ENGINE.refresh(); updateBug(0); } }), new Promise(r => setTimeout(r, 4000))]);
   preload();
-  try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"', '400 60px Anton'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
+  try { await Promise.all(['700 100px "Saira Extra Condensed"', '600 100px "Saira Extra Condensed"', '600 30px "Saira Semi Condensed"', '500 30px "Saira Semi Condensed"', '400 60px Anton'].concat(MAT.on ? ['700 100px AntonM'] : []).map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   if (DEBUG) {
     if (DEBUG === 'jeu') { await HUD.ready(); HUD.set(HUD.demo(qp.get('cas')), true); await new Promise(f => setTimeout(f, 1500)); HUD.show(true, !qp.has('anim')); }
     else if (DEBUG === 'stinger') { window.tl = STG.build().pause(); }
