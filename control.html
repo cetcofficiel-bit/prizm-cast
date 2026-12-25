@@ -296,7 +296,7 @@ details.set>div{padding:4px 0 16px}
         <button class="sbtn" data-s="arbre">Arbre du tournoi<kbd>9</kbd></button>
       </div>
       <div class="line">Overlay de jeu<div class="seg" id="jeuSeg"><button data-jeu="0">Masqué</button><button data-jeu="1">Affiché</button></div></div>
-      <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
+      <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><p class="hint" id="jeuCad"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
     </section>
   </div>
 
@@ -680,6 +680,7 @@ function obsInfo() {
 /* ---------- overlay de jeu : ce que l'overlay lit dans OBS ---------- */
 let JEU = null, JEUFIN = false, KDALU = ''; // dernier message de l'overlay ; map en cours déjà finie
 function onJeu(p) {
+  if (p && p.cad) { if (JEU && JEU.from === p.from) { CAD = { ...p.cad, from: p.from, at: Date.now() }; cadInfo(); } return; }
   if (!p || typeof p.st !== 'string') return;
   // plusieurs overlays dans la salle : celui qui lit le jeu l'emporte
   if (JEU && JEU.from !== p.from && JEU.st === 'ok' && p.st !== 'ok' && Date.now() - JEU.at < 60000) return;
@@ -690,6 +691,16 @@ function onJeu(p) {
     if (r === 'ok' || k) { commit(true); render(); return; } }
   jeuInfo();
 }
+/* cadence réelle et freins. Sans nouvelles depuis 12 s, ou pendant un écran : seulement le compte des freins */
+let CAD = null;
+function cadInfo() {
+  const c = CAD && JEU && JEU.from === CAD.from ? CAD : null, t = c ? Date.now() - c.at : 0, vif = c && t < 12000 && JEU.st !== 'arret', L = [], duree = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
+  if (vif && c.lps) L.push(`${c.lps.toFixed(1).replace('.', ',')} lectures/s, OBS répond en ${c.obs} ms en moyenne`);
+  if (vif && c.reste > t) L.push(`Frein actif (${c.cause}), encore ${duree(c.reste - t)}`);
+  if (c && c.su) L.push(c.n ? `${c.n} ${c.n > 1 ? 'freins' : 'frein'} depuis le lancement, ${duree(c.total)} au total` : 'Aucun frein depuis le lancement');
+  const s = L.join('. '), e = $('#jeuCad'); if (e.textContent !== s) e.textContent = s;
+}
+setInterval(cadInfo, 1000);
 function jeuInfo() {
   $('#jeuBox').hidden = !S.jeu.on; if (!S.jeu.on) return;
   const p = JEU, n = num(p && p.agents), miss = 10 - num(p && p.noms);

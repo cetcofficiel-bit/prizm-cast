@@ -289,10 +289,18 @@ const Auto = (() => {
     clearTimeout(sentT); if (now - sentAt < 1000) { sentT = setTimeout(report, 1000 - (now - sentAt)); return; }
     sent = k; sentAt = now; LNK.send('jeu', o);
   }
+  /* cadence réelle et freins, pour la régie : toutes les 5 s environ, toutes les 2 s pendant un frein. Pas dans status() : la régie y reprend le score lu, et effacerait une correction faite à la main */
+  let freins = { n: 0, total: 0 }, cadAt = 0, cadF = false;
+  function cadence(c, deja) {
+    freins = { n: deja.n + c.n, total: deja.total + c.total }; const f = c.reste > 0, now = Date.now();
+    if (film || !run || !LNK || !S.jeu.on || !f && !cadF && now - cadAt < 4500) return; cadAt = now; cadF = f; LNK.send('jeu', { cad: { ...c, ...freins } });
+  }
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=c2447a30'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=fc203c17'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      /* cadence et freins : message à part, qui ne dit rien de l'état. Un Worker relancé repart de zéro, pas les totaux */
+      const deja = freins; wk.addEventListener('message', e => { if (e.data.cad) { e.stopImmediatePropagation(); cadence(e.data.cad, deja); } });
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       if (!veilleT) veilleT = setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

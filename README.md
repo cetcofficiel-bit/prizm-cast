@@ -52,7 +52,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 | `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
-| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
+| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
 | `outils/banc/` | Banc d'essai de la lecture : rejoue une vidéo de match annotée et mesure les retards et les erreurs |
 
 ## Les affiches
@@ -207,6 +207,12 @@ Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant su
 | Jeu hors de l'écran | Alt+Tab ou jeu réduit : l'overlay garde la dernière image |
 | Pas lu en ce moment : … | Une partie de l'écran n'est pas lue, le reste continue |
 | La lecture a planté | Un bug : elle redémarre seule. Si ça dure, actualise la source dans OBS |
+
+Juste en dessous, la régie donne la cadence réelle, par exemple « 10,0 lectures/s, OBS répond en 32 ms en moyenne. Frein actif (rendu), encore 24 s. 2 freins depuis le lancement, 36 s au total » :
+
+- la cadence et le temps de réponse d'OBS sont mesurés sur les 5 dernières secondes ;
+- le frein s'active quand OBS saute des images, au **rendu** (carte graphique chargée) ou à l'**encodage** : la lecture reprend alors l'ancienne cadence pendant le temps indiqué ;
+- un frein prolongé compte pour un seul. Le compte repart de zéro quand la source est actualisée dans OBS. Avec `&cadence=ancienne`, les freins sont comptés mais ne changent rien, la cadence est déjà réduite.
 
 **Revenir à l'ancienne cadence** (si OBS saute des images) : dans OBS, propriétés de la source « Overlay PRIZM », ajoute `&cadence=ancienne` à la fin de l'adresse. Enlève-le pour revenir à la cadence normale.
 

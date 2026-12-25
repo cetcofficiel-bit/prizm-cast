@@ -340,14 +340,24 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   const pas = () => vif && !doux() ? 0 : Math.max(sans > 30 ? REPOS : VITE, Math.min(LENT, cout * (doux() ? 3 : 1.5)));
   /* une lecture vient d'être faite : la suivante doit-elle être immédiate ? Jamais deux fois de suite, et seulement si la barre est à l'écran */
   let vif = false, avant = '';
-  const juge = lu => { const z = Lecture.signe(lu); vif = !vif && !sans && avant !== '' && z !== avant; avant = z; if (Date.now() - statT > 2000) { statT = Date.now(); ask('GetStats'); } };
+  const juge = lu => { const z = Lecture.signe(lu); vif = !vif && !sans && avant !== '' && z !== avant; avant = z; compte(); if (Date.now() - statT > 2000) { statT = Date.now(); ask('GetStats'); } };
   /* frein : toutes les 2 s, OBS dit combien d'images il a sautées (rendu et encodage). Une sur cent ou plus : ancienne cadence pendant 30 s, puis 1, 2, 4 et 5 min si ça recommence. On repart de 30 s après 2 min sans souci */
   let freinT = 0, freinD = 0, statT = 0, stat = null;
   const frein = r => {
     const p = stat, t = Date.now(), part = (s, n) => { const d = r[n] - p[n]; return d > 0 && r[s] - p[s] > 1 ? (r[s] - p[s]) / d : 0; }; stat = { ...r, t };
-    if (!p || t - p.t > 5000 || Math.max(part('renderSkippedFrames', 'renderTotalFrames'), part('outputSkippedFrames', 'outputTotalFrames')) < .01) return;
-    if (t > freinT) freinD = t > freinT + 120000 ? 30000 : Math.min(300000, freinD * 2); freinT = t + freinD;
+    if (!p || t - p.t > 5000) return;
+    const c = [['rendu', part('renderSkippedFrames', 'renderTotalFrames')], ['encodage', part('outputSkippedFrames', 'outputTotalFrames')]].filter(x => x[1] >= .01).map(x => x[0]); if (!c.length) return;
+    if (t > freinT) { freinD = t > freinT + 120000 ? 30000 : Math.min(300000, freinD * 2); freinS += freinT - freinA; freinA = t; freinN++; } freinT = t + freinD; freinC = c.join(' et ');
   };
+  /* pour la régie, message { cad } toutes les 2 s : cadence et temps de réponse d'OBS sur les 5 dernières secondes ; frein : nombre, temps total, raison, temps restant. Rien ici ne décide de la cadence.
+     lus : [heure, temps de réponse d'OBS] de chaque lecture ; freinA : début du dernier frein ; freinS : durée des freins d'avant. Un frein prolongé compte pour un */
+  let rep = 0, freinN = 0, freinS = 0, freinA = 0, freinC = ''; const lus = [];
+  const compte = () => { const t = Date.now(); lus.push([t, rep]); while (lus[0][0] < t - 5000) lus.shift(); };
+  const mesure = () => {
+    const t = Date.now(), L = lus.filter(x => x[0] > t - 5000), k = L.length, f = k && L[k - 1][0];
+    return { lps: k > 1 ? Math.round(10000 * (k - 1) / ((t - f > 1000 ? t : f) - L[0][0])) / 10 : 0, obs: k ? Math.round(L.reduce((s, x) => s + x[1], 0) / k) : 0, su: !!stat, n: freinN, total: freinS + Math.max(0, Math.min(t, freinT) - freinA), cause: freinC, reste: Math.max(0, freinT - t) };
+  };
+  setInterval(() => { if (cfg) postMessage({ cad: mesure() }); }, 2000);
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
   const cv = new OffscreenCanvas(Lecture.W, 720), g = cv.getContext('2d', { willReadFrequently: true });
   /* l'état est redit toutes les 2 s, même sans changement : sans nouvelles, auto.js sait que ce Worker est planté et en lance un neuf */
@@ -430,6 +440,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       } else if (m.op === 2) { garde(9000, open); await ready; if (s === ws) liste(); }
       else if (m.op === 7) {
         if (m.d.requestType === 'GetStats') return m.d.responseData && frein(m.d.responseData);
+        if (m.d.requestId === voulu) rep = Date.now() - busy;
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
         if (m.d.requestType === 'GetInputList') { clearTimeout(chien); if (ok) return choose(r.inputs || []); st('charge'); timer = setTimeout(liste, 1000); return; }   // OBS démarre ou change de collection de scènes
         if (m.d.requestId !== voulu) return; voulu = ''; garde(6000, open); muet = 0;   // réponse arrivée trop tard : une autre image a déjà été demandée
