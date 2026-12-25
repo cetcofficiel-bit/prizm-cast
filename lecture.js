@@ -440,7 +440,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       } else if (m.op === 2) { garde(9000, open); await ready; if (s === ws) liste(); }
       else if (m.op === 7) {
         if (m.d.requestType === 'GetStats') return m.d.responseData && frein(m.d.responseData);
-        if (m.d.requestId === voulu) rep = Date.now() - busy;
+        if (m.d.requestType === 'GetSourceScreenshot') rep = Date.now() - busy;
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
         if (m.d.requestType === 'GetInputList') { clearTimeout(chien); if (ok) return choose(r.inputs || []); st('charge'); timer = setTimeout(liste, 1000); return; }   // OBS démarre ou change de collection de scènes
         if (m.d.requestId !== voulu) return; voulu = ''; garde(6000, open); muet = 0;   // réponse arrivée trop tard : une autre image a déjà été demandée

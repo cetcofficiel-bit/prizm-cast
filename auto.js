@@ -298,7 +298,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=fc203c17'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=d7e2fc7f'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       /* cadence et freins : message à part, qui ne dit rien de l'état. Un Worker relancé repart de zéro, pas les totaux */
       const deja = freins; wk.addEventListener('message', e => { if (e.data.cad) { e.stopImmediatePropagation(); cadence(e.data.cad, deja); } });
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
