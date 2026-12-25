@@ -148,7 +148,9 @@ La couleur d'accent se choisit dans « Réglages → Événement » de la régie
 
 Les textes des écrans sont en anglais par défaut, ou en français (« Réglages → Événement → Langue des écrans »).
 
-« Son des transitions » ajoute un souffle aux volets et aux entrées d'écran, et un impact sur la victoire de série. Le son est synthétisé dans le navigateur (aucun fichier). Il est coupé dans l'aperçu de la régie. Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume.
+« Réglages → Événement → Son » : **Coupé**, **Écrans** (volet, entrées et sorties, victoire de map et de série, MVP, bans, chiffres) ou **Écrans et jeu** (en plus : arrivée de l'overlay de jeu, changement de côté, score, joueur éliminé, 1 contre X, round gagné, balle de map et de match). Le spike n'a pas de son, le jeu a déjà le sien. Le son est coupé dans l'aperçu de la régie. Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume.
+
+Les sons sont dans `assets/sons/` (`volet.ogg`, `score.ogg`…). Pour en changer un, remplace le fichier en gardant son nom ; s'il manque, un son simple fabriqué par le navigateur prend sa place. Dans `volet`, l'impact tombe à 1,18 s et la vague repart à 1,76 s ; dans `victoire-serie`, l'impact est à 2,1 s.
 
 ## Mise en ligne (GitHub Pages)
 

@@ -11,7 +11,7 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=6f01afa4"></script>
+<script src="core.js?v=34341958"></script>
 <script src="obs.js?v=342a575f"></script>
 <style>
 .undo{margin-left:auto;min-height:36px;padding:0 14px;margin-right:10px}
@@ -405,8 +405,8 @@ details.set>div{padding:4px 0 16px}
         <label class="f" id="bgAgentF" style="margin-top:10px"><span>Agent du fond</span><input type="text" list="agents" data-k="brand.bgAgent" placeholder="Jett"></label>
         <p class="sub">Langue des écrans</p>
         <div class="seg" id="langSeg"><button data-lang="en">Anglais</button><button data-lang="fr">Français</button></div>
-        <p class="sub">Son des transitions</p>
-        <div class="seg" id="sndSeg"><button data-snd="0">Coupé</button><button data-snd="1">Activé</button></div>
+        <p class="sub">Son</p>
+        <div class="seg" id="sndSeg"><button data-snd="0">Coupé</button><button data-snd="1">Écrans</button><button data-snd="2">Écrans et jeu</button></div>
       </div></details>
       <details class="set"><summary>Liaison téléphone <small id="sumRoom"></small></summary><div>
         <div class="code" id="roomCode">——</div>
@@ -897,7 +897,7 @@ function renderLive() {
   $$('#jeuSeg button').forEach(b => b.classList.toggle('on', b.dataset.jeu === (S.jeu.on ? '1' : '0')));
   $('#jeuSwap').classList.toggle('on', S.jeu.swap); jeuInfo();
   $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.brand.lang));
-  $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? '1' : '0')));
+  $$('#sndSeg button').forEach(b => b.classList.toggle('on', b.dataset.snd === (S.brand.sound ? S.brand.soundJeu ? '2' : '1' : '0')));
   $$('#obsSeg button').forEach(b => b.classList.toggle('on', b.dataset.obs === (S.obs.on ? '1' : '0')));
   obsInfo();
   $('#sumObs').textContent = S.obs.on ? 'scènes automatiques' : '';
@@ -962,7 +962,7 @@ document.addEventListener('click', e => {
   if (t.dataset.eqs) { saveEq(t.dataset.eqs); return; }
   if (t.dataset.eqx) { const e = EQ[+t.dataset.eqx]; if (e && confirm(`Supprimer ${e.name} des équipes enregistrées, sur tous tes appareils ?`)) setEq([], e); return; }
   if (t.dataset.lang) { S.brand.lang = t.dataset.lang; commit(); return; }
-  if (t.dataset.snd) { S.brand.sound = t.dataset.snd === '1'; commit(); return; }
+  if (t.dataset.snd) { S.brand.sound = t.dataset.snd !== '0'; S.brand.soundJeu = t.dataset.snd !== '1'; commit(); return; }
   if (t.dataset.obs) { S.obs.on = t.dataset.obs === '1'; commit(); return; }
   if (t.dataset.tcol) { const tm = teamOf(S, t.dataset.tcol); tm.color = DEFAULT_STATE['team' + t.dataset.tcol].color; commit(); fillBound(); return; }
   if (t.dataset.f) { S.series.format = +t.dataset.f; if (S.map.num > S.series.format) S.map.num = S.series.format; commit(); renderMap(); renderSheet(); renderVeto(); return; }

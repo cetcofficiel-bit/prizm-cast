@@ -1,6 +1,6 @@
 /* Tests de PRIZM Cast dans Chromium (Playwright).
    Lancer depuis la racine du dépôt : python3 -m http.server 8765 & node tests/run.js
-   PART=en|fr|retour|styles|apercu|regie|liaison : une seule partie (elles sont indépendantes, on peut en lancer deux à la fois). Sans PART : tout.
+   PART=en|fr|retour|sons|styles|apercu|regie|liaison : une seule partie (elles sont indépendantes, on peut en lancer deux à la fois). Sans PART : tout.
    La liaison Supabase est remplacée par un faux relais (même API) qui passe les messages entre les pages. */
 'use strict';
 const { chromium } = require('playwright');
@@ -69,6 +69,38 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
       ok(n === 0 && !errs.length, `retour au jeu depuis ${s}${errs.length ? ' : ' + errs.join(' | ') : ''}`); errs.length = 0;
     }
     await c.close();
+  }
+
+  // 1 bis b. sons : un fichier par moment, rien si le réglage est coupé, un son simple si un fichier manque
+  if (part('sons')) {
+    const b2 = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    const sons = async (brand, sans) => {
+      const c = await b2.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+      if (sans) await c.route('**/assets/sons/*', r => r.fulfill({ status: 404, body: '' }));
+      await p.addInitScript(br => localStorage.setItem('prizm.post.v1', JSON.stringify({ ts: 2, teamA: { name: 'A' }, brand: br, series: { bestOf: 3 }, maps: [{ name: 'Ascent', a: 13, b: 7 }, { name: 'Bind', a: 13, b: 9 }] })), brand);
+      await p.goto(BASE + 'overlay.html?preview=1'); await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
+      return p.evaluate(async () => { await sonsPrets(); const L = window.__L = [], j = joue; joue = (k, o) => { L.push(k); j(k, o); }; }).then(() => p);
+    };
+    const joues = (p, f, ms) => p.evaluate(async ([f, ms]) => { __L.length = 0; (0, eval)(f); await new Promise(r => setTimeout(r, ms)); return __L.join(' '); }, [f, ms]);
+    let p = await sons({ sound: true });
+    const durees = await p.evaluate(() => SONS.map(k => SON[k] ? SON[k].duration : 0));
+    ok(durees.length === 15 && durees.every(d => d > .15 && d < 6), 'sons : les 15 fichiers se chargent', durees.join(' '));
+    let l = await joues(p, "ENGINE.show('winner')", 2500); ok(l === 'entree victoire-map', "sons : entrée d'un écran, puis victoire de map", l);
+    l = await joues(p, "ENGINE.show('mvp')", 4500); ok(/ mvp$/.test(l), 'sons : MVP', l);
+    l = await joues(p, "ENGINE.show('series')", 6000); ok(/victoire-serie$/.test(l), 'sons : victoire de série', l);
+    l = await joues(p, "ENGINE.show('none')", 1500); ok(l === 'sortie', 'sons : retour au jeu', l);
+    await p.evaluate(async () => { await HUD.ready(); HUD.set(HUD.demo('duel'), true); });
+    l = await joues(p, 'HUD.show(true)', 300); ok(l === 'jeu-entree', "sons : arrivée de l'overlay de jeu", l);
+    l = await joues(p, "{ const d = HUD.demo('duel'); d.players.A[0].dead = d.players.A[1].dead = true; HUD.set(d); }", 300); ok(l === 'elimine', 'sons : deux joueurs tombent ensemble, un seul bruit', l);
+    l = await joues(p, "{ const d = HUD.demo('duel'); d.score.A++; d.event = { kind: 'round', team: 'A' }; HUD.set(d); }", 300); ok(l === 'score round-gagne', 'sons : round gagné', l);
+    l = await joues(p, "{ const d = HUD.demo('duel'); d.score.A++; d.event = { kind: 'match', team: 'A' }; HUD.set(d); }", 300); ok(l === 'balle-de-match', 'sons : balle de match', l);
+    l = await joues(p, "{ const d = HUD.demo('spike'); HUD.set(d); }", 300); ok(!/balle|round|clutch/.test(l), 'sons : rien pour le spike', l);
+    ok(!p.errs.length, 'sons : aucune erreur', p.errs.join(' | '));
+    p = await sons({ sound: true, soundJeu: false }); await p.evaluate(async () => { await HUD.ready(); HUD.set(HUD.demo('duel'), true); });
+    l = await joues(p, 'HUD.show(true)', 300); ok(l === '', 'sons : « Écrans » laisse le jeu muet', l);
+    p = await sons({ sound: false }); l = await joues(p, "ENGINE.show('winner')", 1500); ok(l === '', 'sons : « Coupé » ne joue rien', l);
+    p = await sons({ sound: true }, true); l = await joues(p, "ENGINE.show('winner')", 2500); ok(l === 'entree victoire-map' && !p.errs.length, 'sons : fichiers absents, son simple sans erreur', l + p.errs.join(' | '));
+    await b2.close();
   }
 
   // 1 ter. les deux styles de l'overlay : chaque écran monté, puis le style change à l'antenne

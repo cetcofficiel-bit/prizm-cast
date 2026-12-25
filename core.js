@@ -19,8 +19,8 @@ const DEFAULT_STATE = {
   ts: 0,
   screen: 'none',          // avant : soon | intro | veto | rosters | casters | pause · après : winner | scoreboard | mvp | teamstats | leaders | maps | series | next | arbre
   replay: 0,
-  /* bg : fond des écrans sans map · lang : langue des écrans (en, fr) · sound : son des transitions · scope : stats du MVP et des meilleurs joueurs (map, series) */
-  brand: { event: '', stage: '', tagline: '', accent: '#3a6cff', style: 'papier', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, scope: 'map' },
+  /* bg : fond des écrans sans map · lang : langue des écrans (en, fr) · sound : sons des écrans, soundJeu : et de l'overlay de jeu · scope : stats du MVP et des meilleurs joueurs (map, series) */
+  brand: { event: '', stage: '', tagline: '', accent: '#3a6cff', style: 'papier', bg: 'prism', bgAgent: 'Jett', lang: 'en', sound: false, soundJeu: true, scope: 'map' },
   teamA: { name: '', tag: '', logo: '', color: '#3fa2ff' },
   teamB: { name: '', tag: '', logo: '', color: '#ff4655' },
   series: { format: 3 },
@@ -115,7 +115,7 @@ function prizmMerge(s) {
   out.brand.style = out.brand.style === 'nuit' ? 'nuit' : 'papier';
   out.brand.lang = out.brand.lang === 'fr' ? 'fr' : 'en';
   out.brand.scope = out.brand.scope === 'series' ? 'series' : 'map';
-  out.brand.sound = !!out.brand.sound;
+  out.brand.sound = !!out.brand.sound; out.brand.soundJeu = out.brand.soundJeu !== false;
   out.jeu = { on: !!out.jeu.on, swap: !!out.jeu.swap };
   out.sponsor.on = !!out.sponsor.on;
   const ar = out.arbre; ar.size = num(ar.size) === 4 ? 4 : 8; for (let i = 0; i < 8; i++) ar['n' + i] = String(ar['n' + i] || '').slice(0, 40);
