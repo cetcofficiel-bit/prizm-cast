@@ -9,7 +9,7 @@ const drawn = p => p.waitForFunction(() => document.body.dataset.drawn, null, { 
 /* attend que l'affiche ait été redessinée après une action */
 async function redraw(p, act) { const n = await p.evaluate(() => +document.body.dataset.drawn); await act(); await p.waitForFunction(n => +document.body.dataset.drawn > n, n, { timeout: 15000 }); await wait(150); }
 const px = (p, x, y) => p.evaluate(([x, y]) => [...document.getElementById('cv').getContext('2d').getImageData(x, y, 1, 1).data], [x, y]);
-const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getContext('2d').getImageData(0, 0, 1080, 1920).data; let h = 0; for (let i = 0; i < d.length; i += 404) h = (Math.imul(h, 31) + d[i]) | 0; return h; });
+const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getContext('2d').getImageData(0, 0, document.getElementById('cv').width, document.getElementById('cv').height).data; let h = 0; for (let i = 0; i < d.length; i += 404) h = (Math.imul(h, 31) + d[i]) | 0; return h; });
 
 (async () => {
   const b = await chromium.launch(), all = [];
@@ -56,9 +56,34 @@ const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getC
   const [dv] = await Promise.all([v.waitForEvent('download'), v.click('#dl')]); ok(dv.suggestedFilename() === 'defeat-brv-alp.png', 'nom du fichier : ' + dv.suggestedFilename());
   await redraw(v, () => v.click('[data-kind="match"]')); ok(await v.isVisible('[data-k="date"]') && !(await v.isVisible('[data-n="sa"]')), 'retour au jour de match');
 
+  // 3 ter. MVP, line-up, programme du jour, et les quatre formats
+  const J = (n, x) => n.map((name, i) => ({ name, agent: x[i], k: 20 - i, d: 12, a: 5, acs: 290 - i * 20 }));
+  const jeu = Object.assign({}, fini, { players: { A: J(['Kyzen', 'Vaporeon', 'Mira', 'Tolk', 'Ash'], ['Neon', 'Omen', 'Sova', 'Raze', 'Killjoy']), B: J(['b1', 'b2', 'b3', 'b4', 'b5'], ['Jett', 'Sage', 'Viper', 'Fade', 'Breach']) } });
+  const connue = [{ name: 'Gamma', tag: 'GAM', logo: cast.next.logoA, color: '#ffffff', at: 1, players: J(['g1', 'g2', 'g3', 'g4', 'g5'], ['Cypher', 'Iso', 'Skye', 'Yoru', 'Vyse']) }];
+  const w = await page(null, { 'prizm.post.v1': jeu, 'prizm.equipes.v1': connue }, 'affiches.html?de=mvp'); await drawn(w);
+  ok(await w.evaluate(() => A.kind === 'mvp' && A.mvp.name === 'Kyzen' && A.mvp.acs === 290 && A.mvp.k === 20 && A.agent === 'Neon' && A.a.name === 'ALP') && !(await w.isVisible('[data-t="b"]')), 'MVP repris de la régie, une seule équipe demandée');
+  h = await sum(w); await redraw(w, () => w.fill('[data-m="acs"]', '301')); ok(h !== await sum(w), 'les stats du MVP se modifient');
+  for (const [k, l, H, fin] of [['p45', 1080, 1350, '-4x5'], ['carre', 1080, 1080, '-carre'], ['large', 1920, 1080, '-16x9']]) {
+    await redraw(w, () => w.click(`[data-fmt="${k}"]`)); const [x] = await Promise.all([w.waitForEvent('download'), w.click('#dl')]), g = fs.readFileSync(await x.path());
+    ok(x.suggestedFilename() === `mvp-kyzen${fin}.png` && g.readUInt32BE(16) === l && g.readUInt32BE(20) === H, `format ${l}×${H} : ${x.suggestedFilename()}`);
+  }
+  ok(await w.evaluate(() => { const r = document.getElementById('fr').getBoundingClientRect(); return Math.abs(r.width / r.height - 16 / 9) < .02; }), 'l\'aperçu prend la forme du format');
+  const cadre = await w.locator('#cv').boundingBox(), dx = await w.evaluate(() => afFrame(A).x);
+  await redraw(w, async () => { await w.mouse.move(cadre.x + 300, cadre.y + 100); await w.mouse.down(); await w.mouse.move(cadre.x + 340, cadre.y + 100, { steps: 4 }); await w.mouse.up(); });
+  ok(Math.abs((await w.evaluate(() => afFrame(A).x) - dx) * cadre.width / 1920 - 40) < 2, 'l\'agent suit la souris aussi en 16:9'); await redraw(w, () => w.click('#reset'));
+  await redraw(w, () => w.click('[data-kind="lineup"]')); ok(!(await w.isVisible('#agents')), 'line-up : pas d\'agent principal à choisir');
+  await redraw(w, () => w.selectOption('#eq', { label: 'Gamma' })); ok(await w.evaluate(() => A.a.name === 'GAM' && !!A.a.logo && A.five.map(p => p.agent).join() === 'Cypher,Iso,Skye,Yoru,Vyse'), 'line-up : une équipe enregistrée est reprise');
+  h = await sum(w); await redraw(w, () => w.selectOption('[data-g="2"]', 'Sage')); ok(h !== await sum(w) && await w.evaluate(() => A.five[2].agent === 'Sage'), 'line-up : l\'agent d\'un joueur change');
+  await redraw(w, () => w.click('[data-kind="schedule"]')); ok(await w.evaluate(() => A.prog.length === 1 && A.prog[0].a.name === 'Vitality' && !!A.prog[0].a.logo && A.date === '2026-12-26' && A.info === 'PRIZM Cup'), 'programme : commence par le match suivant de la régie');
+  h = await sum(w); await redraw(w, () => w.click('#add')); await redraw(w, () => w.fill('[data-w="1a"]', 'gamma')); ok(h !== await sum(w) && await w.evaluate(() => !!A.prog[1].a.logo), 'programme : une équipe connue apporte son logo');
+  for (let i = 0; i < 4; i++) await redraw(w, () => w.click('#add')); ok(await w.isDisabled('#add') && await w.isDisabled('#addNext'), 'programme : six matchs au plus');
+  await redraw(w, () => w.click('[data-rm="5"]')); ok(await w.evaluate(() => A.prog.length === 5) && await w.isEnabled('#add'), 'programme : un match se retire');
+  await w.reload(); await drawn(w); ok(await w.evaluate(() => A.kind === 'schedule' && A.fmt === 'large' && A.prog.length === 5 && A.five[2].agent === 'Sage'), 'tout est retrouvé après rechargement');
+  await w.goto(BASE + 'affiches.html?de=equipeB'); await drawn(w); ok(await w.evaluate(() => A.kind === 'lineup' && A.a.name === 'BRV' && A.five[0].name === 'b1'), 'lien « Faire l\'affiche de l\'équipe »');
+
   // 4. lien depuis la régie, données douteuses
-  const q = await page(null, { 'prizm.post.v1': cast, 'prizm.affiche.v1': { a: { name: '<img src=x onerror=alert(1)>', logo: 'javascript:alert(1)' }, agent: 'Inconnu', color: 'red', frames: { jett: { z: 9999 } } } });
-  await drawn(q); ok(await q.evaluate(() => A.a.logo === '' && A.agent === 'Waylay' && A.color === AF_BLUE && A.frames.jett.z === 160 && !document.querySelector('#teams img[src="x"]')), 'une sauvegarde abîmée est nettoyée');
+  const q = await page(null, { 'prizm.post.v1': cast, 'prizm.affiche.v1': { a: { name: '<img src=x onerror=alert(1)>', logo: 'javascript:alert(1)' }, agent: 'Inconnu', color: 'red', frames: { jett: { z: 9999 } }, kind: 'constructor', fmt: 'toString', prog: [null, { a: { name: '<b>x', logo: 'javascript:1' } }], five: [{ agent: 'Zzz' }], mvp: 4 } });
+  await drawn(q); ok(await q.evaluate(() => A.a.logo === '' && A.agent === 'Waylay' && A.color === AF_BLUE && A.frames.jett.z === 160 && A.kind === 'match' && A.fmt === 'story' && A.prog[1].a.logo === '' && A.five[0].agent === 'Jett' && A.mvp.name === '' && !document.querySelector('#teams img[src="x"]')), 'une sauvegarde abîmée est nettoyée');
   await q.goto(BASE + 'affiches.html?de=suivant'); await drawn(q); ok(await q.evaluate(() => A.a.name === 'Vitality' && !location.search), 'lien « Faire l\'affiche de ce match »');
 
   // 5. image de l'agent injoignable : message clair, l'affiche reste téléchargeable
@@ -71,6 +96,8 @@ const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getC
   ok(await m.evaluate(() => document.documentElement.scrollWidth <= 360), 'pas de débordement sur téléphone');
   await m.evaluate(() => document.querySelector('#fy').scrollIntoView({ block: 'end' })); await wait(200);
   ok(await m.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight * .65; }), 'l\'affiche reste visible pendant les réglages');
+
+  for (const k of ['lineup', 'schedule', 'mvp']) { await redraw(m, () => m.click(`[data-kind="${k}"]`)); ok(await m.evaluate(() => document.documentElement.scrollWidth <= 360), `téléphone, ${k} : pas de débordement`); }
 
   all.forEach(x => ok(!x.errs.length, 'pas d\'erreur JS' + (x.errs.length ? ' : ' + x.errs.join(' | ') : '')));
   await b.close(); console.log(fails ? `\n${fails} échec(s)` : '\nTout est bon'); process.exit(fails ? 1 : 0);

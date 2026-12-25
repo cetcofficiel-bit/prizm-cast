@@ -26,7 +26,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `index.html` | Page d'accueil avec les liens |
 | `overlay.html` | L'overlay à mettre dans OBS (fond transparent) |
 | `control.html` | La régie (PC ou téléphone) |
-| `affiches.html` | Les affiches pour les réseaux : jour de match, victoire, défaite |
+| `affiches.html` | Les affiches pour les réseaux : jour de match, victoire, défaite, MVP, line-up, programme du jour |
 | `site.css` | Le style de l'accueil, de la régie et des affiches (l'overlay a le sien) |
 | `affiche.js` | Le dessin de l'affiche (couleur, agent, logos, score, textes) |
 | `assets/affiche/` | Les calques fixes de chaque affiche : `fond-` (derrière l'agent), `peinture-`, `haut-` (devant) |
@@ -55,15 +55,24 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 
 ## Les affiches
 
-`affiches.html` crée trois images à publier, en 1080×1920 (story, Reels, TikTok, Shorts) : **Match day** (papier clair, le mot derrière l'agent), **Victory** (la peinture envahit tout, le mot monte devant l'agent) et **Defeat** (affiche noire déchirée en deux, le mot dans la déchirure). Les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
+`affiches.html` crée six affiches à publier. Même matière (papier froissé, papier déchiré, peinture, grand mot usé), construction différente :
+
+- **Match day** : papier clair, le mot derrière l'agent. **Victory** : la peinture envahit tout, le mot monte devant l'agent. **Defeat** : affiche noire déchirée en deux, le mot dans la déchirure.
+- **MVP** : tout le papier prend la couleur, peinture noire derrière l'agent, pseudo, ACS et K/D/A. « Reprendre le MVP de la régie » remplit tout (c'est le MVP de l'écran MVP).
+- **Line-up** : cinq bandes de papier déchiré, un agent et un pseudo par bande. L'équipe se reprend depuis la régie ou les équipes enregistrées.
+- **Schedule** : le programme du jour, jusqu'à six matchs, un ticket de papier par match. Une équipe connue de la régie apporte son logo.
+
+Chacune existe en quatre **formats**, avec sa propre mise en page : story 1080×1920, 4:5 1080×1350, carré 1080×1080 et 16:9 1920×1080. Dans une story, les textes restent hors des bandes du haut et du bas, que les applis recouvrent.
 
 - **Match** : les deux équipes, leurs logos et le tournoi, puis la date et l'heure (Match day) ou le score et le détail des maps (Victory, Defeat). « Reprendre le match suivant » et « Reprendre le match en cours » recopient ce qui est saisi dans la régie du même navigateur. Pour un résultat, l'équipe 1 est celle dont on parle : la gagnante pour Victory, la perdante pour Defeat. Dans un BO1, le score est celui de la map.
-- Dans la régie, « Faire l'affiche de ce match » (Préparer › Match suivant) et « Faire l'affiche du résultat » (Match › Série) ouvrent la page déjà remplie.
+- Dans la régie, « Faire l'affiche de ce match » (Préparer › Match suivant), « Faire l'affiche du résultat » (Match › Série), « Faire l'affiche de l'équipe » et « Faire l'affiche du MVP » (Joueurs) ouvrent la page déjà remplie.
 - **Agent** : les 30 agents, déjà cadrés. On peut les agrandir, les déplacer (curseurs, ou à la souris sur l'affiche) et les retourner ; le cadrage est retenu pour chaque agent. Sur Defeat, l'agent est en noir et blanc.
 - **Couleur de la peinture** : bleu PRIZM par défaut, cinq autres couleurs prêtes, ou une couleur au choix.
 - **Télécharger** donne un PNG. Sur téléphone, « Partager » ouvre le menu de partage si le navigateur le permet.
 
 Sans logo, le nom de l'équipe est écrit à la place. Un logo presque tout blanc passe en noir, sinon il disparaîtrait sur le papier clair. L'affiche est gardée dans le navigateur ; rien n'est envoyé sur Internet.
+
+Les positions de chaque affiche dans chaque format sont dans `AF_PLAN` (`affiche.js`). Après un changement qui touche au papier, à la peinture ou au grand mot, recalculer les calques : `node outils/affiche/generer.js mvp-carre` (affiche-format, voir l'en-tête du fichier).
 
 Un nouvel agent sorti après la mise à jour du site utilise un cadrage moyen : ajouter la position de son visage dans `AF_FACE` (`affiche.js`).
 

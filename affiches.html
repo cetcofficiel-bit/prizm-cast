@@ -10,12 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Saira+Semi+Condensed:wght@700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="core.js?v=6f01afa4"></script>
-<script src="affiche.js?v=44085df9"></script>
+<script src="affiche.js?v=b6cf904f"></script>
 <style>
 body{padding-bottom:32px}
 main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
 /* largeur de l'affiche : la hauteur de la fenêtre moins l'en-tête et les boutons */
-.fr,.out{--w:min(100%,calc((100vh - 154px)*.5625))}
+.fr,.out{--w:min(100%,calc((100vh - 154px)*var(--r)))}
 @media(min-width:800px){
   main{grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:24px;align-items:start}
   .view{position:sticky;top:64px}
@@ -26,9 +26,10 @@ main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
   main{display:block}
   .view{display:contents}
   .stage{position:sticky;top:52px;z-index:5;margin:-12px -12px 0;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .stage .fr{width:calc(44vh*.5625);margin:0 auto}
+  .stage .fr{width:min(100%,calc(44vh*var(--r)));margin:0 auto}
 }
-.fr{position:relative;aspect-ratio:9/16;background:var(--f2);border-radius:6px;overflow:hidden}
+.view{--r:.5625}
+.fr{position:relative;aspect-ratio:var(--r);background:var(--f2);border-radius:6px;overflow:hidden}
 .fr canvas{display:block;width:100%;height:100%}
 @media(hover:hover) and (pointer:fine){.fr canvas{cursor:grab}.fr.drag canvas{cursor:grabbing}}
 .fr .msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--t2)}
@@ -40,7 +41,22 @@ main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
 .status.warn,.hint.warn{color:var(--warn)}
 .col{display:grid;gap:12px;min-width:0}
 @media(max-width:799px){.col{margin-top:12px}}
+#kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #kind button{min-height:48px;font-size:16px}
+#fmt{margin-top:8px}
+#fmt button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+#fmt i{flex:none;height:18px;aspect-ratio:var(--r);border:2px solid currentColor;border-radius:3px}
+#fmt i.l{height:auto;width:24px}
+.fixe canvas{cursor:default!important}
+.gros input{height:52px;font-size:22px;font-weight:700;text-align:center}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.mt{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.mt:first-child{padding-top:0}
+.mt .rm{width:44px;height:44px;padding:0;font-size:22px;line-height:1}
+.mt .logo{margin-top:6px}
+.mt .drop{width:48px;height:48px;font-size:12px}
+.mt .drop img{max-width:40px;max-height:40px}
+@media(max-width:480px){.mt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt .hr{order:-2}.mt .rm{order:-1;justify-self:end}}
 .from{display:flex;gap:8px;margin-bottom:14px}
 .from .btn{flex:1}
 .gap{margin-top:12px}
@@ -79,22 +95,30 @@ main{max-width:1160px;margin:0 auto;padding:12px;display:grid;gap:12px}
     <p class="status" id="st" role="status"></p>
   </section>
   <div class="col">
-    <div class="seg" id="kind"></div>
+    <div><div class="seg" id="kind" role="group" aria-label="Affiche"></div><div class="seg" id="fmt" role="group" aria-label="Format"></div></div>
     <section class="card">
-      <h2>Match</h2>
-      <div class="from"><button class="btn" data-from="next" data-if="match">Reprendre le match suivant</button><button class="btn" data-from="cur">Reprendre le match en cours</button></div>
+      <h2 id="titre">Match</h2>
+      <div class="from" data-if="match victory defeat"><button class="btn" data-from="next" data-if="match">Reprendre le match suivant</button><button class="btn" data-from="cur">Reprendre le match en cours</button></div>
+      <div class="from" data-if="mvp"><button class="btn" id="fromMvp">Reprendre le MVP de la régie</button></div>
+      <label class="f" data-if="lineup" style="margin-bottom:14px"><span>Reprendre une équipe</span><select id="eq"></select></label>
+      <div data-if="schedule"><div id="prog"></div><datalist id="noms"></datalist><div class="row"><button class="btn" id="add">Ajouter un match</button><button class="btn" id="addNext">Ajouter le match suivant</button></div></div>
       <div class="grid g2" id="teams"></div>
-      <div class="score gap" data-if="score"><label class="f"><span id="la">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sa"></label><label class="f"><span id="lb">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sb"></label></div>
-      <label class="f gap" data-if="score"><span>Maps</span><input type="text" data-k="maps" maxlength="120" placeholder="Haven 13-9, Lotus 11-13, Bind 13-7"></label>
-      <div class="grid g2 gap" data-if="match">
+      <div data-if="mvp">
+        <label class="f gap"><span>Joueur</span><input type="text" data-m="name" maxlength="24"></label>
+        <div class="grid gap gros" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><label class="f"><span>ACS</span><input type="number" inputmode="numeric" min="0" max="999" data-m="acs"></label><label class="f"><span>Kills</span><input type="number" inputmode="numeric" min="0" max="199" data-m="k"></label><label class="f"><span>Morts</span><input type="number" inputmode="numeric" min="0" max="199" data-m="d"></label><label class="f"><span>Assists</span><input type="number" inputmode="numeric" min="0" max="199" data-m="a"></label></div>
+      </div>
+      <div class="gap" data-if="lineup" id="five"></div>
+      <div class="score gap" data-if="victory defeat"><label class="f"><span id="la">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sa"></label><label class="f"><span id="lb">Score</span><input type="number" inputmode="numeric" min="0" max="99" data-n="sb"></label></div>
+      <label class="f gap" data-if="victory defeat"><span>Maps</span><input type="text" data-k="maps" maxlength="120" placeholder="Haven 13-9, Lotus 11-13, Bind 13-7"></label>
+      <div class="grid g2 gap" data-if="match schedule">
         <label class="f"><span>Date</span><input type="date" data-k="date"></label>
-        <label class="f"><span>Heure</span><input type="text" data-k="time" maxlength="12" placeholder="21:00"></label>
+        <label class="f" data-if="match"><span>Heure</span><input type="text" data-k="time" maxlength="12" placeholder="21:00"></label>
       </div>
       <label class="f gap"><span>Tournoi et étape</span><input type="text" data-k="info" maxlength="80" placeholder="PRIZM Cup, demi-finale en BO3"></label>
-      <div data-if="match"><p class="lbl gap" style="margin-bottom:4px">Langue de la date</p>
+      <div data-if="match schedule"><p class="lbl gap" style="margin-bottom:4px">Langue de la date</p>
       <div class="seg" id="lang"><button data-l="fr">Français</button><button data-l="en">Anglais</button></div></div>
     </section>
-    <section class="card">
+    <section class="card" data-if="match victory defeat mvp schedule">
       <h2>Agent</h2>
       <div class="agents" id="agents"></div>
       <div class="sl">
@@ -118,14 +142,18 @@ const cast = () => prizmLoad();
 let A;
 try { A = JSON.parse(localStorage.getItem(AF_KEY)); } catch (e) {}
 A = afClean(A || afFromCast(cast(), 'next', 'fr'));
-/* liens depuis la régie : ?de=suivant (match à venir) ou ?de=resultat (match terminé) */
+/* liens depuis la régie : ?de=suivant (match à venir), resultat (match terminé), mvp, equipeA ou equipeB */
 const de = new URLSearchParams(location.search).get('de');
 if (de) {
   if (de === 'suivant') { A.kind = 'match'; take('next'); }
-  if (de === 'resultat') { if (A.kind === 'match') A.kind = 'victory'; take('cur'); }
+  if (de === 'resultat') { if (A.kind !== 'defeat') A.kind = 'victory'; take('cur'); }
+  if (de === 'mvp') { A.kind = 'mvp'; put(afMvp(cast(), A.lang)); }
+  if (/^equipe[AB]$/.test(de)) { A.kind = 'lineup'; put(afFive(castTeam(de.slice(-1)))); }
   history.replaceState(null, '', location.pathname);
 }
-function take(which) { A = afClean(Object.assign(A, afFromCast(cast(), which, A.lang, A.kind))); }
+function put(o) { A = afClean(Object.assign(A, o)); }
+function take(which) { put(afFromCast(cast(), which, A.lang, A.kind)); }
+function castTeam(k) { const S = cast(); return { ...S['team' + k], players: S.players[k] }; }
 
 $('#hdLogo').innerHTML = prizmLogo('', false);
 
@@ -138,7 +166,7 @@ async function draw() {
   busy = true; const id = ++gen;
   try {
     const miss = await afDraw(work, A);
-    const cv = $('#cv'); cv.getContext('2d').drawImage(work, 0, 0);
+    const cv = $('#cv'); if (cv.width !== work.width || cv.height !== work.height) { cv.width = work.width; cv.height = work.height; } $('.view').style.setProperty('--r', cv.width / cv.height); cv.getContext('2d').drawImage(work, 0, 0);
     $('#msg').textContent = ''; $('#dl').disabled = $('#share').disabled = false; document.body.dataset.drawn = id;
     status(miss.includes('agent') ? "L'image de l'agent n'a pas pu être chargée. Vérifie ta connexion, puis choisis l'agent à nouveau." : miss.length ? `Le ${miss[0]} n'a pas pu être lu. Essaie avec un autre fichier.` : '', true);
   } catch (e) { $('#msg').textContent = "L'affiche n'a pas pu être préparée. Vérifie ta connexion, puis recharge la page."; }
@@ -151,40 +179,85 @@ function commit() {
 }
 
 /* ---------- match ---------- */
+const un = () => A.kind === 'mvp' || A.kind === 'lineup';   // une seule équipe sur l'affiche
 function renderTeams() {
-  $('#teams').innerHTML = ['a', 'b'].map((k, i) => `<div><label class="f"><span>Équipe ${i + 1}</span><input type="text" data-t="${k}" maxlength="30" value="${esc(A[k].name)}"></label>
+  $('#teams').hidden = A.kind === 'schedule'; $('#teams').classList.toggle('g2', !un());
+  $('#teams').innerHTML = (un() ? ['a'] : ['a', 'b']).map((k, i) => `<div><label class="f"><span>${un() ? 'Équipe' : 'Équipe ' + (i + 1)}</span><input type="text" data-t="${k}" maxlength="30" value="${esc(A[k].name)}"></label>
     <div class="logo"><div class="drop" data-drop="${k}">${A[k].logo ? `<img src="${esc(A[k].logo)}" alt="">` : 'Logo'}<input type="file" accept="image/*" aria-label="Logo de l'équipe ${i + 1}"></div>${A[k].logo ? `<button data-un="${k}">Retirer</button>` : ''}</div></div>`).join('');
   $$('[data-t]').forEach(i => i.addEventListener('input', () => { A[i.dataset.t].name = i.value; names(); commit(); }));
   $$('[data-un]').forEach(b => b.addEventListener('click', () => { A[b.dataset.un].logo = ''; renderTeams(); commit(); }));
-  $$('[data-drop]').forEach(d => {
-    d.querySelector('input').addEventListener('change', e => takeLogo(d.dataset.drop, e.target.files[0]));
+  drops($('#teams'), k => A[k], renderTeams, 512);
+}
+/* cadres de logo : cliquer pour choisir, ou y glisser une image */
+function drops(box, team, render, max) {
+  box.querySelectorAll('[data-drop]').forEach(d => {
+    const prend = f => takeLogo(team(d.dataset.drop), f, render, max); d.querySelector('input').addEventListener('change', e => prend(e.target.files[0]));
     d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over'));
-    d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); takeLogo(d.dataset.drop, e.dataTransfer.files[0]); });
+    d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); prend(e.dataTransfer.files[0]); });
   });
 }
-/* le logo est réduit à 512 px : assez pour l'affiche, et léger à garder */
-async function takeLogo(k, file) {
+/* le logo est réduit : assez grand pour l'affiche, et léger à garder */
+async function takeLogo(team, file, render, max) {
   if (!file) return; const url = URL.createObjectURL(file);
   try {
-    const im = await afImg(url), iw = im.width || 512, ih = im.height || 512, s = file.type === 'image/svg+xml' ? 512 / Math.max(iw, ih) : Math.min(1, 512 / Math.max(iw, ih));
+    const im = await afImg(url), iw = im.width || 512, ih = im.height || 512, s = file.type === 'image/svg+xml' ? max / Math.max(iw, ih) : Math.min(1, max / Math.max(iw, ih));
     const c = afCv(Math.max(1, Math.round(iw * s)), Math.max(1, Math.round(ih * s))); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    A[k].logo = safeLogo(c.toDataURL('image/png')); renderTeams(); commit();
+    team.logo = safeLogo(c.toDataURL('image/png')); render(); commit();
   } catch (e) { status("Ce fichier n'est pas une image lisible. Essaie avec un PNG.", true); }
   URL.revokeObjectURL(url);
 }
 const names = () => { $('#la').textContent = A.a.name || 'Équipe 1'; $('#lb').textContent = A.b.name || 'Équipe 2'; };
 function fill() {
   $('#kind').innerHTML = Object.keys(AF_KINDS).map(k => `<button data-kind="${k}" class="${k === A.kind ? 'on' : ''}" aria-pressed="${k === A.kind}">${AF_KINDS[k]}</button>`).join('');
-  $$('[data-if]').forEach(e => { e.hidden = (e.dataset.if === 'match') !== (A.kind === 'match'); });
+  $('#fmt').innerHTML = Object.keys(AF_FORMATS).map(k => { const [n, w, h] = AF_FORMATS[k]; return `<button data-fmt="${k}" class="${k === A.fmt ? 'on' : ''}" aria-pressed="${k === A.fmt}" title="${w} × ${h}"><i style="--r:${w / h}"${w > h ? ' class="l"' : ''}></i>${n}</button>`; }).join('');
+  $('#titre').textContent = { mvp: 'MVP', lineup: 'Équipe', schedule: 'Matchs du jour' }[A.kind] || 'Match'; $('#fr').classList.toggle('fixe', A.kind === 'lineup');
+  $$('[data-if]').forEach(e => { e.hidden = !e.dataset.if.split(' ').includes(A.kind); }); renderTeams(); if (A.kind === 'lineup') renderFive(); if (A.kind === 'schedule') renderProg();
+  $$('[data-m]').forEach(i => { i.value = A.mvp[i.dataset.m]; });
   $$('[data-n]').forEach(i => { i.value = A[i.dataset.n]; }); names();
   $$('[data-k]').forEach(i => { i.value = A[i.dataset.k]; });
   $$('#lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === A.lang); b.setAttribute('aria-pressed', b.dataset.l === A.lang); });
 }
 $$('[data-k]').forEach(i => i.addEventListener('input', () => { A[i.dataset.k] = i.value; commit(); }));
 $$('[data-n]').forEach(i => i.addEventListener('input', () => { A[i.dataset.n] = Math.max(0, Math.min(99, num(i.value))); commit(); }));
-$('#kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { A.kind = b.dataset.kind; fill(); commit(); } });
+$('#kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return; A.kind = b.dataset.kind; if (A.kind === 'schedule' && !A.prog.length) addNext(); fill(); commit(); });
+$('#fmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (b) { A.fmt = b.dataset.fmt; fill(); commit(); } });
 $$('#lang button').forEach(b => b.addEventListener('click', () => { A.lang = b.dataset.l; fill(); commit(); }));
-$$('[data-from]').forEach(b => b.addEventListener('click', () => { take(b.dataset.from); renderTeams(); fill(); commit(); }));
+$$('[data-from]').forEach(b => b.addEventListener('click', () => { take(b.dataset.from); fill(); commit(); }));
+
+/* ---------- MVP ---------- */
+$$('[data-m]').forEach(i => i.addEventListener('input', () => { A.mvp[i.dataset.m] = i.type === 'number' ? Math.max(0, Math.min(+i.max, num(i.value))) : i.value; commit(); }));
+$('#fromMvp').addEventListener('click', () => { put(afMvp(cast(), A.lang)); fill(); renderAgents(); renderFrame(); commit(); });
+
+/* ---------- line-up ---------- */
+/* équipes proposées : les deux de la régie, puis les équipes enregistrées */
+const equipes = () => { const r = ['A', 'B'].map(castTeam).filter(t => t.name || t.tag), deja = new Set(r.map(t => eqNom(t.name))); return r.concat(Equipes.lire().l.filter(t => !deja.has(eqNom(t.name)))); };
+let eqs = [];
+function renderFive() {
+  eqs = equipes(); $('#eq').innerHTML = `<option value="">${eqs.length ? 'Choisir' : 'Aucune équipe dans la régie'}</option>` + eqs.map((t, i) => `<option value="${i}">${esc(t.name || t.tag)}</option>`).join('');
+  $('#five').innerHTML = A.five.map((p, i) => `<div class="pl"><input type="text" data-p="${i}" maxlength="24" placeholder="Joueur ${i + 1}" aria-label="Joueur ${i + 1}" value="${esc(p.name)}"><select data-g="${i}" aria-label="Agent du joueur ${i + 1}">${AGENT_NAMES.map(n => `<option${n === p.agent ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`).join('');
+  $$('[data-p]').forEach(i => i.addEventListener('input', () => { A.five[i.dataset.p].name = i.value; commit(); }));
+  $$('[data-g]').forEach(i => i.addEventListener('change', () => { A.five[i.dataset.g].agent = i.value; commit(); }));
+}
+$('#eq').addEventListener('change', () => { const t = eqs[$('#eq').value]; if (!t || $('#eq').value === '') return; put(afFive(t)); fill(); commit(); });
+
+/* ---------- programme du jour ---------- */
+function addNext() {
+  const n = afFromCast(cast(), 'next', A.lang); if (!n.a.name && !n.b.name) { A.prog.push({ time: '', a: { name: '', logo: '' }, b: { name: '', logo: '' } }); return; }
+  if (!A.prog.length) { A.date = n.date; A.info = cast().brand.event; } A.prog.push({ time: n.time, a: n.a, b: n.b });
+}
+function renderProg() {
+  eqs = equipes(); $('#noms').innerHTML = eqs.map(t => `<option value="${esc(t.name || t.tag)}">`).join('');
+  $('#prog').innerHTML = A.prog.map((m, i) => `<div class="mt"><input class="hr" type="text" data-h="${i}" maxlength="12" placeholder="21:00" aria-label="Heure du match ${i + 1}" value="${esc(m.time)}">` + ['a', 'b'].map((k, j) => `<div><input type="text" list="noms" data-w="${i}${k}" maxlength="30" placeholder="Équipe ${j + 1}" aria-label="Équipe ${j + 1} du match ${i + 1}" value="${esc(m[k].name)}"><div class="logo"><div class="drop" data-drop="${i}${k}">${m[k].logo ? `<img src="${esc(m[k].logo)}" alt="">` : 'Logo'}<input type="file" accept="image/*" aria-label="Logo de l'équipe ${j + 1} du match ${i + 1}"></div>${m[k].logo ? `<button data-ul="${i}${k}">Retirer</button>` : ''}</div></div>`).join('') + `<button class="btn rm" data-rm="${i}" aria-label="Retirer le match ${i + 1}">×</button></div>`).join('');
+  $('#add').disabled = $('#addNext').disabled = A.prog.length >= AF_MAX; const eqDe = v => A.prog[v[0]][v[1]];
+  $$('[data-h]').forEach(i => i.addEventListener('input', () => { A.prog[i.dataset.h].time = i.value; commit(); }));
+  // une équipe connue apporte son logo
+  $$('[data-w]').forEach(i => { i.addEventListener('input', () => { const t = eqDe(i.dataset.w), c = eqs.find(q => eqNom(q.name || q.tag) === eqNom(i.value)); t.name = i.value; if (c && c.logo) { t.logo = c.logo; const d = $(`[data-drop="${i.dataset.w}"]`); let im = d.querySelector('img'); if (!im) { d.firstChild.remove(); im = document.createElement('img'); im.alt = ''; d.prepend(im); } im.src = c.logo; } commit(); }); });
+  $$('[data-ul]').forEach(b => b.addEventListener('click', () => { eqDe(b.dataset.ul).logo = ''; renderProg(); commit(); }));
+  $$('[data-rm]').forEach(b => b.addEventListener('click', () => { A.prog.splice(+b.dataset.rm, 1); renderProg(); commit(); }));
+  drops($('#prog'), eqDe, renderProg, 256);
+}
+$('#add').addEventListener('click', () => { A.prog.push({ time: '', a: { name: '', logo: '' }, b: { name: '', logo: '' } }); renderProg(); $(`[data-h="${A.prog.length - 1}"]`).focus(); commit(); });
+$('#addNext').addEventListener('click', () => { addNext(); fill(); commit(); });
 
 /* ---------- agent ---------- */
 const frame = () => { const k = normName(A.agent); return A.frames[k] || (A.frames[k] = { dx: 0, dy: 0, z: 100, flip: false }); };
@@ -200,8 +273,8 @@ $('#flip').addEventListener('click', () => { const f = frame(); f.flip = !f.flip
 $('#reset').addEventListener('click', () => { delete A.frames[normName(A.agent)]; renderFrame(); commit(); });
 /* déplacer l'agent à la souris (au doigt, la page doit pouvoir défiler : on utilise les curseurs) */
 $('#cv').addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch') return; e.preventDefault();
-  const f = frame(), s = AF_W / $('#cv').clientWidth, x = e.clientX, y = e.clientY, dx = f.dx, dy = f.dy, cl = v => Math.max(-500, Math.min(500, Math.round(v)));
+  if (e.pointerType === 'touch' || A.kind === 'lineup') return; e.preventDefault();
+  const f = frame(), s = afSize(A)[0] / $('#cv').clientWidth / afFrame(A).e, x = e.clientX, y = e.clientY, dx = f.dx, dy = f.dy, cl = v => Math.max(-500, Math.min(500, Math.round(v)));
   $('#cv').setPointerCapture(e.pointerId); $('#fr').classList.add('drag');
   const mv = m => { f.dx = cl(dx + (m.clientX - x) * s); f.dy = cl(dy + (m.clientY - y) * s); renderFrame(); commit(); };
   const up = () => { $('#fr').classList.remove('drag'); $('#cv').removeEventListener('pointermove', mv); $('#cv').removeEventListener('pointerup', up); $('#cv').removeEventListener('pointercancel', up); };
@@ -224,7 +297,7 @@ $('#dl').addEventListener('click', () => exportTo(b => { const a = document.crea
 try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })) $('#share').hidden = false; } catch (e) {}
 $('#share').addEventListener('click', () => exportTo(b => navigator.share({ files: [new File([b], afFile(A), { type: 'image/png' })] })));
 
-renderTeams(); fill(); renderAgents(); renderFrame(); renderColor();
+fill(); renderAgents(); renderFrame(); renderColor();
 vapiLoad().then(() => { renderAgents(); draw(); });
 </script>
 </body>

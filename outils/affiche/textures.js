@@ -1,6 +1,8 @@
 /* Affiches : fabrique des textures (papier, déchirures, encre usée, peinture).
    Sert seulement à recalculer assets/affiche/*.webp avec « node outils/affiche/generer.js » ; le site n'en a pas besoin. */
-const W=1080,H=1920;
+let W=1080,H=1920; // format en cours
+let FIB;
+function format(w,h){W=w;H=h;FIB=null;}
 const cv=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true});return c;};
 const hash=(x,y,s)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 const sm=t=>t*t*(3-2*t);
@@ -37,7 +39,6 @@ function tear(P,seed,amp=1,rim=20){const O=[],I=[];let area=0;for(let i=0;i<P.le
    const r=rim*(.25+1.5*Math.pow(vn(s*.022,5,seed),1.6))+(vn(s*.21,6,seed)-.5)*rim*.4+(vn(s*.6,7,seed)-.5)*3;
    O.push([x+n[0]*d,y+n[1]*d]);I.push([x+n[0]*(d-Math.max(2,r)),y+n[1]*(d-Math.max(2,r))]);}}
  const p=Q=>{const z=new Path2D();Q.forEach((v,i)=>i?z.lineTo(...v):z.moveTo(...v));z.closePath();return z;};return{o:p(O),i:p(I)};}
-let FIB;
 function sheet(g,P,pr,{seed=1,amp=1,rim=20,sh=.55,x=0,y=0}={}){const t=tear(P,seed,amp,rim);
  FIB=FIB||px(cv(),(p,i,x,y)=>{const v=214+fbm(x*.05,y*.05,77,4)*44+(hash(x,y,3)-.5)*22;p[i]=v;p[i+1]=v;p[i+2]=v-3;p[i+3]=255;});
  g.save();g.shadowColor=`rgba(0,0,0,${sh})`;g.shadowBlur=26;g.shadowOffsetY=10;g.shadowOffsetX=4;g.fillStyle='#ddd';g.fill(t.o);g.restore();

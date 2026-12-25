@@ -176,6 +176,7 @@ details.set>div{padding:4px 0 16px}
 .pl .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pl .stats input{text-align:center;padding:0 4px}
 .pf{display:grid;gap:12px;margin-top:14px}
+.aff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 @media(min-width:1000px){
   /* ordinateur : les cinq joueurs en tableau, tout se modifie directement */
   .ph{grid-template-columns:minmax(0,1fr) auto}
@@ -385,6 +386,7 @@ details.set>div{padding:4px 0 16px}
         <label class="f"><span>MVP</span><select id="mvpSel"></select></label>
         <div><p class="lbl" style="margin-bottom:4px">Stats calculées sur</p><div class="seg" id="scopeSeg"><button data-scope="map">La map</button><button data-scope="series">Toute la série</button></div></div>
       </div>
+      <div class="aff"><a class="btn wide" id="lineLink" href="affiches.html?de=equipeA" target="_blank" rel="noopener">Faire l'affiche de l'équipe</a><a class="btn wide" href="affiches.html?de=mvp" target="_blank" rel="noopener">Faire l'affiche du MVP</a></div>
     </section>
 
     <section class="card slim" data-tab="plus">
@@ -984,7 +986,7 @@ $('#vetoCopy').addEventListener('click', () => {
   list.forEach((x, i) => { S.maps[i].name = x.name; S.maps[i].pick = x.pick; });
   commit(); renderMap(); renderSheet(); renderLive(); toast('Maps de la série remplies');
 });
-$$('.tab').forEach(t => t.addEventListener('click', () => { tab = t.dataset.t; openPl = -1; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); renderPlayers(); }));
+$$('.tab').forEach(t => t.addEventListener('click', () => { tab = t.dataset.t; openPl = -1; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); $('#lineLink').href = 'affiches.html?de=equipe' + tab; renderPlayers(); }));
 /* garde-fou : pas de vainqueur à l'écran tant que la map (ou la série) n'est pas finie, sauf confirmation */
 function go(s) {
   if (s === 'winner' && s !== S.screen) {
