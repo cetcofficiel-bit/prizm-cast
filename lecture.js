@@ -331,7 +331,7 @@ const Lecture = (() => {
 Lecture.signe = lu => [lu.planted, lu.l[0], lu.r[0], ...lu.slots.map(o => (o.alive ? 'o' : 'x') + (o.on ? '*' : '') + (o.spike ? 's' : '') + (o.hp == null ? '' : Math.round(o.hp / .04)))].join();
 
 /* ================= LIAISON AVEC OBS =================
-   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { lu, bas, tab, hist } ou { st, d } ; st 'ok' : d nomme les zones pas lues, 'vide' : la source, 'image' et 'bug' : le message d'erreur */
+   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, film, icons, armes } }, { stop:true } ou { prise, image, ms } ; envoyés : { lu, bas, tab, hist }, { st, d } ou { prise } ; st 'ok' : d nomme les zones pas lues, 'vide' : la source, 'image' et 'bug' : le message d'erreur */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
   /* 10 lectures par seconde, et une de plus dès que quelque chose change. Si OBS met du temps à donner l'image (PC chargé), on espace pour lui laisser un tiers du temps ; hors match, 3 par seconde suffisent */
   const VITE = 100, LENT = 400, REPOS = 300; let cout = 20, sans = 0, tabT = -1e9;
@@ -396,6 +396,29 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   const echec = (s, x) => { if (++rate > 2) st(s, String(x && x.message || x)); if (rate === 1) console.error('PRIZM Cast, lecture : ' + s, x); };
   const shot = () => { if (!cfg || !ws || ws.readyState !== 1) return; busy = Date.now(); garde(1500 << muet, silence); voulu = ask('GetSourceScreenshot', { sourceName: src, imageFormat: 'jpg', imageWidth: 1280, imageHeight: 720, imageCompressionQuality: 92 }); };
   const next = ms => { clearTimeout(timer); timer = setTimeout(shot, ms); };
+  /* page Aperçu : la vidéo ouverte dans la page tient la place d'OBS. Mêmes demandes et mêmes réponses que par le WebSocket : la boucle ne fait pas la différence, seule la source d'image change.
+     Pour chaque capture, { prise } part vers la page, qui répond { prise, image, ms }. L'image devient le JPEG demandé (taille et qualité lues dans la demande), rendu ms millisecondes après celle-ci, jamais avant.
+     Sans image (vidéo pas prête), la capture est refusée, comme par OBS. GetStats reste sans réponse : le frein n'est pas simulé */
+  let film = null;
+  function Film() {
+    const c = new OffscreenCanvas(1, 1), z = c.getContext('2d'); let q = null, t0 = 0;
+    const dit = m => queueMicrotask(() => { if (s.readyState === 1 && s.onmessage) s.onmessage({ data: JSON.stringify(m) }); });
+    const rend = (d, r) => dit({ op: 7, d: { requestType: d.requestType, requestId: d.requestId, requestStatus: { result: !!r, code: r ? 100 : 702 }, responseData: r } });
+    const s = {
+      readyState: 1, close() { s.readyState = 3; },
+      send(x) { const { op, d } = JSON.parse(x); if (op === 1) dit({ op: 2 }); else if (d.requestType === 'GetInputList') rend(d, { inputs: [{ inputName: 'Valorant' }] }); else if (d.requestType === 'GetSourceScreenshot') { q = d; t0 = Date.now(); postMessage({ prise: d.requestId }); } },
+      async donne({ prise, image, ms }) {
+        const d = q, a = t0; if (!d || prise !== d.requestId || s.readyState !== 1) return image && image.close(); q = null; let r = null;
+        if (image) try {
+          const { imageWidth: w, imageHeight: h, imageCompressionQuality: k } = d.requestData; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; z.imageSmoothingQuality = 'medium'; } z.drawImage(image, 0, 0, w, h);   // « medium » : la réduction la plus proche de celle d'OBS 32 (écart moyen mesuré : 0,5 sur 255)
+          image.close();
+          r = { imageData: new FileReaderSync().readAsDataURL(await c.convertToBlob({ type: 'image/jpeg', quality: k / 100 })) };
+        } catch (x) { console.error('PRIZM Cast, lecture : image de la vidéo', x); }
+        setTimeout(rend, Math.max(0, ms - (Date.now() - a)), d, r);
+      }
+    };
+    dit({ op: 0, d: {} }); return film = s;
+  }
   /* la source du fichier OBS s'appelle « Valorant » ; sinon la première capture trouvée */
   function choose(list) {
     const by = f => (list.find(f) || {}).inputName, kind = k => by(i => (i.unversionedInputKind || i.inputKind || '').includes(k));
@@ -428,7 +451,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); clearTimeout(chien); voulu = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); clearTimeout(chien); if (cfg) retry = setTimeout(open, 3000); };
-    try { s = ws = new WebSocket('ws://127.0.0.1:' + cfg.port); } catch (e) { st('absent'); return again(); }
+    try { s = ws = cfg.film ? Film() : new WebSocket('ws://127.0.0.1:' + cfg.port); } catch (e) { st('absent'); return again(); }
     garde(6000, () => { st('muet'); s.onclose = null; s.close(); again(); });   // OBS a décroché mais ne dit rien
     s.onclose = e => { if (s !== ws) return; if (e.code === 4009) st('refuse'); else st('absent'); again(); };
     s.onmessage = e => recu(e).catch(x => { console.error('PRIZM Cast, lecture', x); st('bug', x.message); garde(3000, open); });   // quoi qu'il arrive, on repart
@@ -455,8 +478,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     }
   }
   onmessage = async e => {
-    if (e.data.image) { await ready; return image(e.data.image, e.data.t); }   // vidéo ou capture ouverte dans la page Aperçu
+    if (e.data.prise) return film ? film.donne(e.data) : e.data.image && e.data.image.close();   // page Aperçu : l'image demandée
+    if (e.data.image) { await ready; return image(e.data.image, e.data.t); }   // banc d'essai seulement (outils/banc) : une image donnée à la main, hors de la boucle
     if (e.data.stop) { cfg = null; clearTimeout(timer); clearTimeout(retry); clearTimeout(chien); if (ws) { ws.onclose = null; ws.close(); ws = null; } st('arret'); last = ''; return; }
-    const c = e.data.start; if (!demandees) { demandees = c.icons.length > 0; ready = prepare(c.icons, c.armes || []); } if (c.port) { cfg = c; last = ''; etat = { st: 'ouvre', d: '' }; open(); }
+    const c = e.data.start; if (!demandees) { demandees = c.icons.length > 0; ready = prepare(c.icons, c.armes || []); } if (c.port || c.film) { cfg = c; last = ''; etat = { st: 'ouvre', d: '' }; open(); }
   };
 })();

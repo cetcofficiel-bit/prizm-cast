@@ -209,7 +209,7 @@ function Suivi() {
 /* ---------- 2. liaison avec le match et l'affichage ---------- */
 const Auto = (() => {
   const h = new URLSearchParams(location.hash.slice(1)), KEY = h.has('obs') ? h.get('obs') : null;   // mot de passe d'OBS, mis dans l'adresse par le fichier OBS
-  let wk = null, run = false, ready = false, suivi = Suivi(), left = 'A', shown = false, info = { st: 'arret', d: '' }, ev = null, evT = 0, coteR = 0, sent = '', sentAt = 0, sentT = 0, luAt = -1e9, luT = 0, film = null, filmT = 0, envoi = 0;
+  let wk = null, run = false, ready = false, suivi = Suivi(), left = 'A', shown = false, info = { st: 'arret', d: '' }, ev = null, evT = 0, coteR = 0, sent = '', sentAt = 0, sentT = 0, luAt = -1e9, luT = 0;
   const other = k => k === 'A' ? 'B' : 'A';
   const team = side => side === 'l' ? left : other(left);
   let seen = 'A';
@@ -253,7 +253,7 @@ const Auto = (() => {
     luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab, hist);
     sides(T); const l = S.jeu.swap ? other(seen) : seen; if (l !== left) { left = l; T.sur = false; }
     if (T.score) {
-      let d = state(T); list.forEach(e => event(e, d));
+      let d = state(T); if (!(film && sauts && lus < 12)) list.forEach(e => event(e, d));   // vidéo : ce qu'on trouve en arrivant après un saut n'est pas un événement
       if (d.cote && d.round !== coteR && ev) { if (ev.kind === 'round') ev = null; else evT = performance.now() + HUD.COTE * 1000; }   // la balle de match attend la fin du changement de côté
       coteR = d.cote ? d.round : 0; if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; d.event = ev;
       if (ready) HUD.set(d, !shown);
@@ -263,11 +263,11 @@ const Auto = (() => {
   /* plus d'image du tout (jeu réduit, OBS relancé) : le temps passe quand même */
   /* le Worker donne son état toutes les 2 s. Plus rien pendant 20 tours de veille (10 s ; 30 s pendant qu'il se charge) : il est planté, on en lance un neuf */
   let silence = 0, veilleT = 0;
-  function relance() { wk.onmessage = wk.onerror = null; wk.terminate(); wk = null; envoi = 0; if (!run) return; info = { st: 'panne', d: '' }; suivi.T.sur = false; start(); report(); }
+  function relance() { wk.onmessage = wk.onerror = null; wk.terminate(); wk = null; if (!run) return; info = { st: 'panne', d: '' }; suivi.T.sur = false; start(); report(); }
   /* la liste des agents n'est pas arrivée à temps (valorant-api lent ou en panne) : on la redemande jusqu'à l'avoir */
   let agentsT = 0;
   function agents() { vapiLoad(); clearInterval(agentsT); agentsT = setInterval(() => { if (!VAPI.agents) return vapiLoad(); clearInterval(agentsT); if (run) start(); }, 8000); }
-  function veille() { if (wk && ++silence > 20) relance(); if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
+  function veille() { if (wk && ++silence > 20) relance(); const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
   const want = () => S.screen === 'none' && (film || S.jeu.on && !PREVIEW && !DEBUG);
   function show() {
     const on = !!(run && ready && want() && suivi.T.vu && (shown || suivi.T.sur));
@@ -293,15 +293,15 @@ const Auto = (() => {
   let freins = { n: 0, total: 0 }, cadAt = 0, cadF = false;
   function cadence(c, deja) {
     freins = { n: deja.n + c.n, total: deja.total + c.total }; const f = c.reste > 0, now = Date.now();
-    if (film || !run || !LNK || !S.jeu.on || !f && !cadF && now - cadAt < 4500) return; cadAt = now; cadF = f; LNK.send('jeu', { cad: { ...c, ...freins } });
+    if (film) { cadFilm = { ...c, at: now }; return; } if (!run || !LNK || !S.jeu.on || !f && !cadF && now - cadAt < 4500) return; cadAt = now; cadF = f; LNK.send('jeu', { cad: { ...c, ...freins } });
   }
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=d7e2fc7f'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=266d06a9'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       /* cadence et freins : message à part, qui ne dit rien de l'état. Un Worker relancé repart de zéro, pas les totaux */
       const deja = freins; wk.addEventListener('message', e => { if (e.data.cad) { e.stopImmediatePropagation(); cadence(e.data.cad, deja); } });
-      wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
+      wk.onmessage = e => { if (!run) return; if (e.data.prise) donne(e.data.prise); else if (e.data.lu) { const t = film ? heureLue() : e.data.t; if (t === null) return; HUD.large(e.data.sx || 1); lu(e.data.lu, t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       if (!veilleT) veilleT = setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
       silence = -40; wk.addEventListener('message', () => { silence = 0; });
@@ -309,22 +309,32 @@ const Auto = (() => {
       if (!VAPI.agents) agents();
     }
     const icons = Object.values(VAPI.agents || {}).map(a => ({ name: a.name, icon: a.icon }));
-    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, ancienne: h.get('cadence') === 'ancienne', icons, armes: ARMES } });
+    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, film: !!film, key: KEY, ancienne: h.get('cadence') === 'ancienne', icons, armes: ARMES } });
   }
-  /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
-  /* pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout). On essaie l'un puis l'autre jusqu'à voir la barre */
+  /* page Aperçu : une vidéo ou une capture de match (<video> ou <img>) tient la place d'OBS. La boucle de lecture.js demande chaque image ici au lieu de la demander à OBS ; cadence, relecture, confirmations et coupures sont les mêmes.
+     delai : temps de réponse simulé, en ms. heure : l'horloge du match ; elle suit la vidéo, s'arrête avec elle et ne recule jamais */
+  let film = null, delai = 60, demande = '', prise = null, heure = 0, pos = 0, posA = 0, sauts = 0, lus = 0, joue = false, entier = false, trouve = false, cadFilm = null;
   function lire(el) {
-    clearInterval(filmT); film = el; suivi = Suivi(); ev = null; envoi = 0; sync(); if (!el) return HUD.large(1);
-    const video = el.tagName === 'VIDEO'; let last = null, lus = 0, entier = false, trouve = false;
-    filmT = setInterval(async () => {
-      if (envoi && performance.now() - envoi < 3000) return; const t = video ? el.currentTime * 1000 : performance.now();
-      if (video && (el.readyState < 2 || el.seeking || t === last)) return;
-      if (last !== null && (t < last || t - last > 5000)) suivi = Suivi();   // on a sauté ailleurs dans la vidéo
-      last = t; envoi = performance.now(); trouve = trouve || suivi.T.vu; if (!trouve && ++lus % 12 === 0) entier = !entier;
-      const w = video ? el.videoWidth : el.naturalWidth, h = video ? el.videoHeight : el.naturalHeight, k = !entier && Math.abs(w / h - 16 / 9) > .02, cw = k ? Math.min(w, Math.round(h * 16 / 9)) : w, ch = k ? Math.min(h, Math.round(w * 9 / 16)) : h; el.style.objectFit = k ? 'cover' : 'fill';
-      try { const b = await createImageBitmap(el, (w - cw) >> 1, (h - ch) >> 1, cw, ch, { resizeWidth: 1280, resizeHeight: 720, resizeQuality: 'medium' }); if (film === el) wk.postMessage({ image: b, t }, [b]); else b.close(); } catch (e) { envoi = 0; }
-    }, 100);
+    if (film) film.removeEventListener('seeking', saut);
+    film = el; suivi = Suivi(); ev = null; prise = null; sauts = lus = 0; joue = entier = trouve = false; cadFilm = null; luAt = posA = performance.now(); sync(); if (!el) return HUD.large(1);
+    el.addEventListener('seeking', saut);
   }
+  /* on est ailleurs dans la vidéo (barre de position, retour au début) : ce qui a été suivi jusque-là ne vaut plus rien. L'overlay sort et revient avec le nouvel état, comme au lancement */
+  function saut() { suivi = Suivi(); ev = null; coteR = 0; prise = null; sauts++; lus = 0; joue = false; show(); }
+  async function donne(id) {
+    const el = film, v = !!el && el.tagName === 'VIDEO'; demande = id; if (!el) return;
+    while (v && el.seeking) await new Promise(r => el.addEventListener('seeked', r, { once: true }));
+    if (id !== demande || film !== el || !wk) return; if (v && el.readyState < 2) return wk.postMessage({ prise: id, ms: delai });
+    const now = performance.now(), c = v ? el.currentTime * 1000 : now; if (prise && c < pos) saut(); const d = prise ? c - pos : 0;
+    // vidéo arrêtée : la même image ne prouve rien de plus, et le temps du match s'arrête. Juste après un saut, on la lit quand même : il faut de quoi afficher l'overlay
+    if (d > 0) joue = true; const arret = v && d === 0 && (joue && suivi.T.sur || lus > 40); heure += arret ? 0 : d > 0 ? d : now - posA; pos = c; posA = now; prise = { n: sauts, t: heure, arret };
+    // pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout, comme OBS). On essaie l'un puis l'autre jusqu'à voir la barre
+    const w = v ? el.videoWidth : el.naturalWidth, h = v ? el.videoHeight : el.naturalHeight, k = !entier && Math.abs(w / h - 16 / 9) > .02, cw = k ? Math.min(w, Math.round(h * 16 / 9)) : w, ch = k ? Math.min(h, Math.round(w * 9 / 16)) : h; el.style.objectFit = k ? 'cover' : 'fill';
+    let b = null; try { b = await createImageBitmap(el, (w - cw) >> 1, (h - ch) >> 1, cw, ch); } catch (e) {}   // sans image : la boucle fait comme quand OBS refuse une capture
+    if (wk && film === el) wk.postMessage({ prise: id, image: b, ms: delai }, b ? [b] : []); else if (b) b.close();
+  }
+  /* heure de l'image qui vient d'être lue ; null si elle ne compte pas : prise avant un saut, ou vidéo arrêtée */
+  function heureLue() { if (!prise || prise.n !== sauts) return null; if (prise.arret) { luAt = performance.now(); return null; } trouve = trouve || suivi.T.vu; if (++lus % 12 === 0 && !trouve) entier = !entier; return prise.t; }
   let look = '';
   /* appelé à chaque changement d'état de la régie */
   function sync() {
@@ -333,5 +343,5 @@ const Auto = (() => {
     if (w && !run) start(); else if (!w && run) { run = false; suivi.T.vu = suivi.T.la = suivi.T.sur = suivi.T.tab = false; if (wk) wk.postMessage({ stop: true }); info = { st: 'arret', d: '' }; }
     show(); report();
   }
-  return { sync, report, lu, lire, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; } };
+  return { sync, report, lu, lire, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; }, get film() { return film && { cad: cadFilm, st: casse ? 'bug' : info.st, d: casse || info.d }; }, get delai() { return delai; }, set delai(ms) { delai = ms; } };
 })();
