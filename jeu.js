@@ -7,7 +7,7 @@ const HUD = (() => {
   const EYE = '<svg viewBox="0 0 28 20" fill="currentColor"><path fill-rule="evenodd" d="M14 1C8 1 3 5 0 10c3 5 8 9 14 9s11-4 14-9C25 5 20 1 14 1ZM14 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11Z"/><circle cx="14" cy="10" r="2.8"/></svg>';
   const ECU = '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1 21.5 4.3v7.2c0 5.6-3.9 9.3-9.5 11.5-5.6-2.2-9.5-5.9-9.5-11.5V4.3ZM12 4.5v15c3.7-1.7 6.2-4.3 6.2-8V6.6Z"/></svg>';
   const RED = '#ee2f3c', INK = '#0b0c11';
-  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'Switching sides': 'Changement de côté', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
+  Object.assign(FR, { 'Spike planted': 'Spike posé', 'Match point': 'Balle de match', 'Map point': 'Balle de map', 'Round won': 'Round gagné', 'Attack': 'Attaque', 'Buy phase': 'Phase d\'achat', ', buy phase': ', achats', 'Economy': 'Économie', 'Defense': 'Défense', 'Current': 'En cours', 'Next': 'Suivante', 'Switching sides': 'Changement de côté', 'maps won': 'maps gagnées', 'map won': 'map gagnée' });
   let el, cur = null, evKey = '', evTl = null, ready = null;
   const q = s => el.querySelector(s);
   const other = k => k === 'A' ? 'B' : 'A';
@@ -148,12 +148,16 @@ const HUD = (() => {
   }
   function infos() {
     const f = seriesScore(S).format, n = num(S.map.num) || 1, sp = S.sponsor.on ? sponsors(S) : [];
-    const L = S.maps.slice(0, f).map((m, i) => ({ name: m.name, a: num(m.a), b: num(m.b), done: mapDone(m) && i !== n - 1, on: i === n - 1, dec: m.pick === 'D' && f === 3 })).filter(m => m.name);
-    const key = JSON.stringify([L.map(m => m.done ? m : [m.name, m.on, m.dec]), S.brand.event, S.brand.stage, S.brand.lang, sp.map(d => logoId(d) + tonLogo(d))]); if (key === coin.key) return; coin.key = key;
+    const L = S.maps.slice(0, f).map((m, i) => ({ name: m.name, a: num(m.a), b: num(m.b), done: mapDone(m) && i !== n - 1, on: i === n - 1, dec: m.pick === 'D', pick: m.pick })).filter(m => m.name);
+    const key = JSON.stringify([L.map(m => m.done ? m : [m.name, m.on, m.pick]), ['A', 'B'].map(k => { const t = teamOf(S, k); return [t.tag, t.color, safeLogo(t.logo) && logoId(t.logo)]; }), S.brand.event, S.brand.stage, S.brand.lang, sp.map(d => logoId(d) + tonLogo(d))]); if (key === coin.key) return; coin.key = key;
     const l = q('.jx-ser'), r = q('.jx-evt'), b = q('.jx-spo');
-    l.innerHTML = L.map(m => `<span class="${m.on ? 'on' : ''}">${m.done ? `<u style="background:var(--t${m.a > m.b ? 'a' : 'b'})"></u>` : m.dec && !m.on ? `<i>${T('Decider')}</i>` : ''}${esc(m.name)}${m.done ? ` <b>${m.a}–${m.b}</b>` : ''}</span>`).join('');
+    // jouée : nom, score, logo du gagnant ; en cours et à venir : l'étiquette, le nom, le logo de l'équipe qui l'a choisie. trop long (Bo5) : on enlève d'abord les étiquettes répétées, puis toutes sauf celle en cours, puis les scores
+    const sig = k => { const t = k === 'A' || k === 'B' ? teamOf(S, k) : null; return !t ? '' : safeLogo(t.logo) ? `<em>${logo(t)}</em>` : `<em class="tg" style="background:${esc(t.color)};color:${onDark(t.color) ? '#fff' : INK}">${esc(t.tag)}</em>`; };
+    const maps = n => { let dit = false; l.innerHTML = L.map(m => { const et = m.done ? '' : m.on ? 'Current' : n > 1 ? '' : m.dec ? 'Decider' : dit && n ? '' : 'Next'; if (et === 'Next') dit = true;
+      return `<span class="${m.on ? 'on' : m.done ? 'fini' : ''}">${et ? `<i>${T(et)}${S.brand.lang === 'fr' ? '\u202f' : ''}:</i>` : ''}<b>${esc(m.name)}</b>${m.done ? `${n > 2 ? '' : `<s>${m.a}–${m.b}</s>`}${sig(m.a > m.b ? 'A' : 'B')}` : sig(m.pick)}</span>`; }).join(''); };
+    l.style.fontSize = '15px'; for (let n = 0; n < 4; n++) { maps(n); if (l.offsetWidth <= 384) break; }
     r.innerHTML = [S.brand.event, S.brand.stage].filter(Boolean).map((t, i) => `<span class="${i ? '' : 'e'}">${esc(t)}</span>`).join('');
-    [l, r].forEach((e, i) => { if (!e.textContent.trim()) return; let fs = 17; e.style.fontSize = '17px'; while (e.offsetWidth > 384 && fs > 11) e.style.fontSize = --fs + 'px'; e.prepend(bande(e.offsetWidth, 25, i, 401 + i)); });
+    [l, r].forEach((e, i) => { if (!e.textContent.trim()) return; let fs = i ? 17 : 20; e.style.fontSize = fs + 'px'; while (e.offsetWidth > 384 && fs > 11) e.style.fontSize = --fs + 'px'; e.prepend(bande(e.offsetWidth, 25, i, 401 + i)); });
     clearInterval(coin.t); coin.i = 0; b.innerHTML = ''; if (!sp.length) return;
     sp.forEach((d, i) => {
       const e = document.createElement('div'), c = mk(200, 72), m = new Image(); sheet(c.getContext('2d'), [[9, 6], [192, 4], [189, 60], [11, 62]], tonLogo(d), 411 + i, .3, 4);
@@ -167,11 +171,11 @@ const HUD = (() => {
 
   /* ---------- panneau d'achat : il recouvre le tableau de Valorant (x 571-1349, y 307-757) quand l'observateur l'ouvre avec Tab ---------- */
   function ecoBuild(left) {
-    const bx = q('.jx-eco'), c = mk(836, 600), g = c.getContext('2d');
-    sheet(g, [[8, 10], [828, 6], [824, 588], [12, 592]], 'dark', 301, .5, 7);
-    [left, other(left)].forEach((k, i) => { const h = mk(410, 60), z = h.getContext('2d'); coulee(z, teamOf(S, k).color, 286, 410, 60, 310 + i * 9, 0, .5); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [400, 4], [396, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 418 : 8, 58); });
-    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}<div class="fr"></div>`; friseKey = '';
-    bx.prepend(c); $$(bx, '.eh b').forEach(n => fit(n, 240, 26, 16));
+    const bx = q('.jx-eco'), c = mk(1040, 600), g = c.getContext('2d');
+    sheet(g, [[8, 10], [1032, 6], [1028, 588], [12, 592]], 'dark', 301, .5, 7);
+    [left, other(left)].forEach((k, i) => { const h = mk(492, 60), z = h.getContext('2d'); coulee(z, teamOf(S, k).color, 340, 492, 60, 310 + i * 9, 0, .5); z.globalCompositeOperation = 'destination-in'; z.fill(tear([[4, 6], [482, 4], [478, 52], [7, 54]], 310 + i, .4, 2).o); g.drawImage(flip(h, i), i ? 540 : 8, 58); });
+    bx.innerHTML = `<div class="ti"></div>${[left, other(left)].map((k, i) => { const t = teamOf(S, k); return `<div class="et ${i ? 'r' : 'l'} ${onDark(t.color) ? '' : 'dk'}"><div class="eh"><b>${esc(t.name || t.tag)}</b><span class="n" data-sum="${k}"></span></div>${[0, 1, 2, 3, 4].map(n => `<div class="er" data-e="${k}${n}"><div class="hh"></div><div class="mi"><div class="en"></div><div class="ql"></div></div><div class="kd n"></div><div class="ul"></div><div class="gu"></div><div class="cr n"></div></div>`).join('')}</div>`; }).join('')}<div class="fr"></div>`; friseKey = '';
+    bx.prepend(c); $$(bx, '.eh b').forEach(n => fit(n, 310, 26, 16));
   }
   /* rounds joués : une ligne par équipe, une case par round gagné ; l'icône dit comment */
   const HOW = {
@@ -191,11 +195,14 @@ const HUD = (() => {
     const bx = q('.jx-eco'); if (d.tab) {
       frise(d); q('.jx-eco .ti').textContent = d.achat ? T('Buy phase') : T('Economy');
       for (const k of ['A', 'B']) {
+        // comme dans Valorant : le plus de kills en haut ; à égalité, le moins de morts puis le plus d'assists. Pas encore lu : en bas
+        const P = d.players[k], ordre = [0, 1, 2, 3, 4].sort((a, b) => { const x = P[a].kda, y = P[b].kda; return !x || !y ? !x - !y || a - b : y[0] - x[0] || x[1] - y[1] || y[2] - x[2] || a - b; });
+        ordre.forEach((i, n) => { const r = q(`[data-e="${k}${i}"]`), y = (n - i) * 74; if (r._y === y) return; const saute = still || !ecoOn || r._y === undefined; r._y = y; r.classList.toggle('un', !n); gsap.to(r, { y, duration: saute ? 0 : .3, ease: 'power3.out', overwrite: true }); });
         const known = d.players[k].filter(p => p.cr !== null && p.cr !== undefined); q(`[data-sum="${k}"]`).textContent = known.length === 5 ? money(known.reduce((s, p) => s + p.cr, 0)) : '';
         d.players[k].forEach((p, i) => {
           const r = q(`[data-e="${k}${i}"]`), key = kitKey(p) + p.name + p.agent; if (r.dataset.k === key) return; const ag = r.dataset.a; r.dataset.k = key; r.dataset.a = p.agent; r.classList.toggle('ko', !!p.dead);
           if (ag !== p.agent) { const h = r.querySelector('.hh'); h.innerHTML = ''; head(p.agent, k !== d.left).then(a => { if (a && r.dataset.a === p.agent) { const o = mk(72, 72); o.getContext('2d').drawImage(a, 0, 0); h.replaceChildren(o); } }); }
-          const n = r.querySelector('.en'); n.textContent = p.name || p.agent; fit(n, 90, 21, 13);
+          const n = r.querySelector('.en'); n.textContent = p.name || p.agent; fit(n, 108, 22, 14); r.querySelector('.kd').innerHTML = p.kda ? `<b>${p.kda[0]}</b><i>/</i>${p.kda[1]}<i>/</i>${p.kda[2]}` : '';
           r.querySelector('.ql').innerHTML = abil(p); r.querySelector('.ul').innerHTML = ult(p) + (p.pts ? `<b class="n">${p.ult ? p.pts[1] : p.pts[0]}/${p.pts[1]}</b>` : ''); r.querySelector('.gu').innerHTML = gun(p); r.querySelector('.cr').textContent = money(p.cr);
         });
       }
