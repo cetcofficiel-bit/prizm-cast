@@ -301,7 +301,7 @@ const Auto = (() => {
       if (!VAPI.agents) agents();
     }
     const icons = Object.values(VAPI.agents || {}).map(a => ({ name: a.name, icon: a.icon }));
-    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });
+    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, ancienne: h.get('cadence') === 'ancienne', icons, armes: ARMES } });
   }
   /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
   /* pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout). On essaie l'un puis l'autre jusqu'à voir la barre */

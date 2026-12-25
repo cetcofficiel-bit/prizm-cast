@@ -327,12 +327,27 @@ const Lecture = (() => {
   return { zone, pannes, cherche, note, CH, read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
 })();
 
+/* ce qui compte à l'écran dans une lecture : si ça change, l'image suivante est relue tout de suite pour confirmer (chaque mort, chaque score demande deux lectures d'accord) */
+Lecture.signe = lu => [lu.planted, lu.l[0], lu.r[0], ...lu.slots.map(o => (o.alive ? 'o' : 'x') + (o.on ? '*' : '') + (o.spike ? 's' : '') + (o.hp == null ? '' : Math.round(o.hp / .04)))].join();
+
 /* ================= LIAISON AVEC OBS =================
    Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { lu, bas, tab, hist } ou { st, d } ; st 'ok' : d nomme les zones pas lues, 'vide' : la source, 'image' et 'bug' : le message d'erreur */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
-  /* 10 lectures par seconde. Si OBS met du temps à donner l'image (PC chargé), on espace pour ne jamais lui prendre plus d'un tiers du temps ; hors match, 3 par seconde suffisent */
+  /* 10 lectures par seconde, et une de plus dès que quelque chose change. Si OBS met du temps à donner l'image (PC chargé), on espace pour lui laisser un tiers du temps ; hors match, 3 par seconde suffisent */
   const VITE = 100, LENT = 400, REPOS = 300; let cout = 20, sans = 0, tabT = -1e9;
-  const pas = () => Math.max(sans > 30 ? REPOS : VITE, Math.min(LENT, cout * 3));
+  /* ancienne cadence (deux tiers du temps laissés à OBS, pas de relecture) : pendant un coup de frein, ou toujours avec &cadence=ancienne à la fin de l'adresse de la source dans OBS */
+  const doux = () => cfg && cfg.ancienne || Date.now() < freinT;
+  const pas = () => vif && !doux() ? 0 : Math.max(sans > 30 ? REPOS : VITE, Math.min(LENT, cout * (doux() ? 3 : 1.5)));
+  /* une lecture vient d'être faite : la suivante doit-elle être immédiate ? Jamais deux fois de suite, et seulement si la barre est à l'écran */
+  let vif = false, avant = '';
+  const juge = lu => { const z = Lecture.signe(lu); vif = !vif && !sans && avant !== '' && z !== avant; avant = z; if (Date.now() - statT > 2000) { statT = Date.now(); ask('GetStats'); } };
+  /* frein : toutes les 2 s, OBS dit combien d'images il a sautées (rendu et encodage). Une sur cent ou plus : ancienne cadence pendant 30 s, puis 1, 2, 4 et 5 min si ça recommence. On repart de 30 s après 2 min sans souci */
+  let freinT = 0, freinD = 0, statT = 0, stat = null;
+  const frein = r => {
+    const p = stat, t = Date.now(), part = (s, n) => { const d = r[n] - p[n]; return d > 0 && r[s] - p[s] > 1 ? (r[s] - p[s]) / d : 0; }; stat = { ...r, t };
+    if (!p || t - p.t > 5000 || Math.max(part('renderSkippedFrames', 'renderTotalFrames'), part('outputSkippedFrames', 'outputTotalFrames')) < .01) return;
+    if (t > freinT) freinD = t > freinT + 120000 ? 30000 : Math.min(300000, freinD * 2); freinT = t + freinD;
+  };
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
   const cv = new OffscreenCanvas(Lecture.W, 720), g = cv.getContext('2d', { willReadFrequently: true });
   /* l'état est redit toutes les 2 s, même sans changement : sans nouvelles, auto.js sait que ce Worker est planté et en lance un neuf */
@@ -393,6 +408,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     pose(b, cadre); b.close(); g.setTransform(1, 0, 0, 1, 0, 0);
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
     sans = lu.planted || lu.time[1] > .8 || lu.slots.filter(s => s.ok).length > 1 ? 0 : sans + 1;
+    juge(lu);
     perdu = lu.slots.filter(s => s.ok).length > 3 ||   // une ou deux têtes seules : souvent un hasard dans une image étirée
       lu.planted ||   // le spike posé se reconnaît : la barre est à sa place, même sans chrono et avec peu de joueurs en vie
       lu.time[1] > .8 && lu.l[1] > .85 && lu.r[1] > .85 ? 0 : perdu + 1;
@@ -413,6 +429,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
         if (a) d.authentication = await sha(await sha(cfg.key + a.salt) + a.challenge); if (s === ws) s.send(JSON.stringify({ op: 1, d }));
       } else if (m.op === 2) { garde(9000, open); await ready; if (s === ws) liste(); }
       else if (m.op === 7) {
+        if (m.d.requestType === 'GetStats') return m.d.responseData && frein(m.d.responseData);
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
         if (m.d.requestType === 'GetInputList') { clearTimeout(chien); if (ok) return choose(r.inputs || []); st('charge'); timer = setTimeout(liste, 1000); return; }   // OBS démarre ou change de collection de scènes
         if (m.d.requestId !== voulu) return; voulu = ''; garde(6000, open); muet = 0;   // réponse arrivée trop tard : une autre image a déjà été demandée
