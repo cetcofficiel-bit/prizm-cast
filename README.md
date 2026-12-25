@@ -50,10 +50,11 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `lecture.js` | Overlay de jeu : lit la barre, le joueur observé et le tableau de Valorant sur l'image d'OBS |
 | `assets/armes/` | Silhouettes des armes |
 | `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
+| `ameliorer.js`, `ameliorer-images.js` | Page Aperçu, « Améliorer la lecture » : garde des images de test pendant une vidéo, les fait vérifier et les exporte. Jamais chargés dans OBS |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 | `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
-| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie ; `lecture-apercu.js` : la même vidéo passe par le faux OBS et par la page Aperçu, et doit donner la même chose (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
-| `outils/banc/` | Banc d'essai de la lecture : rejoue une vidéo de match annotée et mesure les retards et les erreurs |
+| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie ; `lecture-apercu.js` : la même vidéo passe par le faux OBS et par la page Aperçu, et doit donner la même chose ; `lecture-ameliorer.js` : images de test, de la vidéo jusqu'à la relecture des zips (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
+| `outils/banc/` | Banc d'essai de la lecture : rejoue une vidéo de match annotée et mesure les retards et les erreurs. `relire.js` relit les zips d'« Améliorer la lecture » et calcule les taux d'erreur |
 
 ## Les affiches
 
@@ -134,6 +135,16 @@ La vidéo est lue **par la même boucle que dans OBS** : même cadence, même re
 - le frein n'est **pas simulé** : il dépend des images sautées par OBS, qu'une vidéo ne donne pas ;
 - les équipes, les joueurs, les logos et les couleurs sont ceux de la régie ouverte dans le même navigateur, et suivent ses changements. Sans régie, c'est le match d'exemple, et la page l'écrit ;
 - en pause, le match s'arrête avec la vidéo. Après un saut ou un retour au début, l'overlay repart de ce qu'il voit : un spike déjà posé ou un score différent ne déclenche ni affiche ni son. Ce qui se passe dans la première seconde après un saut n'est pas annoncé non plus.
+
+**Améliorer la lecture** : ce bouton apparaît dès qu'une vidéo est ouverte. Il sert à fabriquer des images de test à partir de tes matchs.
+
+1. Clique dessus et laisse la vidéo tourner. Pour chaque information (score, chrono, spike, porteur, morts, vie, ultimes, agents, joueur observé, bas de l'écran, Tab), la page garde au plus 17 cas : 13 douteux ou contradictoires et 4 pris au hasard. La lecture ne ralentit pas.
+2. « Vérifier » montre chaque cas : l'image, ce qui a été lu, et « Juste » (J), « Corriger » (C) ou « Illisible » (I). La flèche gauche revient en arrière. On peut s'arrêter quand on veut.
+3. « Exporter » demande la map et télécharge un zip, ou plusieurs de moins de 25 Mo : images PNG en pleine résolution, lectures, corrections, moment de la vidéo.
+
+Tout reste sur le PC. L'image est noire partout où la lecture ne regarde pas : noms des joueurs, chat, liste des kills, décor. Deux limites : le tableau (Tab) est à moitié transparent, un pseudo du décor peut se voir derrière une ligne, donc seules les lignes validées à la main sont exportées ; sous les trois derniers portraits de droite, un bout de la liste des kills (trois lettres au plus) peut rester. Garde ces zips pour toi : ils ne vont pas dans ce dépôt, qui est public.
+
+`node outils/banc/relire.js dossier-des-zips` relit ces images avec le code d'aujourd'hui et donne les taux d'erreur, avant et après. Les matchs notés dans `outils/banc/matchs-finaux.txt` sont gardés pour le test final : ils ne sont montrés qu'avec `--final`.
 
 Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en noir plein (blanc en mode sombre). Les autres sont **verts** quand leur transition est prête, **rouges** sinon : changer à ce moment-là donne le volet de base. La régie suit le mode clair ou sombre de l'appareil.
 

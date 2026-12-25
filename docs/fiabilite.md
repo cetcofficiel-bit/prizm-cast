@@ -1,6 +1,6 @@
 # Fiabilité de la lecture de Valorant
 
-Mis à jour le 25 décembre 2026, sur la version en ligne (`8ef4505`). À mettre à jour à chaque étape.
+Mis à jour le 25 décembre 2026. Mesures faites sur la version `8ef4505` ; la lecture d'une image n'a pas changé depuis. À mettre à jour à chaque étape.
 
 - **Faux** : une valeur fausse est donnée comme sûre.
 - **Pas lu** : l'information est visible, mais le code ne la donne pas ou dit qu'il n'en est pas sûr.
@@ -73,10 +73,28 @@ Un joueur meurt ou revient, avec un faux OBS qui répond plus ou moins vite. 24 
 - **Ces taux valent pour la version en ligne** : la version d'avant (`9cf94b1`) et celle en ligne donnent exactement la même lecture sur 24 images, champ par champ. Les étapes 1 à 4 ont changé la cadence et la confirmation, pas la lecture d'une image.
 - **Simulation** : `outils/banc/simule.js --graine 1` et `--graine 2`, puis `outils/banc/banc.js --cadences 100,200 --tirages 5`. Délai complet : `outils/banc/chaine.js`.
 
+## Images de test venant de vraies vidéos
+
+La page Aperçu, « Améliorer la lecture », garde des images pendant qu'une vidéo est lue, et les fait vérifier à la main. `outils/banc/relire.js` relit les zips et donne, pour chaque information, deux colonnes :
+
+- **au hasard** : le taux d'erreur du match, c'est lui qui remplira le tableau du haut ;
+- **cas difficiles** : images choisies parce qu'elles étaient douteuses. Toujours plus mauvais, sert à voir ce qui casse et à comparer avant et après un réglage.
+
+État au 25 décembre 2026 : **aucun zip de vrai match reçu, donc aucun taux nouveau.** Ce qui est vérifié, c'est l'outil :
+
+| Vérification | Résultat |
+|---|---|
+| Vitesse, collecte éteinte → allumée (simulation) | 10,0 → 10,1 lectures par seconde |
+| Image relue = lecture faite pendant la vidéo, diaporama de 24 vraies images publiques | 329 cas sur 330 (le dernier : points d'ultime 8/8, plus lus après relecture) |
+| Même chose, vidéo étirée 4:3 (simulation) | 59 sur 59 |
+| Tableau (Tab), une seule vraie image | 40 lignes sur 40 |
+| Lecture d'avant et de maintenant sur 24 vraies images | identiques |
+
+Limites : la relecture juge une image seule, pas le suivi dans le temps (`auto.js`) ; pour les joueurs 8 à 10, une icône de spike non lue pendant la vidéo est toujours comptée « pas lu » ensuite, car cette zone est coupée à cause des pseudos de la liste des kills.
+
 ## Ce qui manque
 
-- **Aucun match de côté pour le test final.** Il faut des vidéos entières, jamais utilisées pour régler.
+- **Aucun match de côté pour le test final.** Il faut des vidéos entières, jamais utilisées pour régler. Leur liste ira dans `outils/banc/matchs-finaux.txt`.
 - **Aucune vraie vidéo** : pas de délai réel, et pas de taux d'erreur dans la durée.
 - **Une seule image avec Tab ouvert.**
-- **Le banc d'essai ne lit pas les armes** : `outils/banc/commun.js` ne retrouve plus la liste des armes dans `core.js`. L'arme a été mesurée ici avec une copie corrigée. L'overlay n'est pas touché.
 - **OBS sur ton PC** : temps de réponse pas mesuré.

@@ -447,7 +447,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       lu.time[1] > .8 && lu.l[1] > .85 && lu.r[1] > .85 ? 0 : perdu + 1;
     /* le tableau ouvert est long à lire (40 ms) : 4 fois par seconde suffisent */
     const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.zone('le tableau', () => Lecture.board(tb), null); if (tab) tabT = m;
-    postMessage({ lu, bas: Lecture.zone('le bas de l\'écran', () => Lecture.low(px(640, Lecture.H)), null), tab, hist: tab && Lecture.zone('les rounds précédents', () => Lecture.hist(tb), null), t, sx: cadre ? cadre.sx : 1 });
+    postMessage({ lu, bas: Lecture.zone('le bas de l\'écran', () => Lecture.low(px(640, Lecture.H)), null), tab, hist: tab && Lecture.zone('les rounds précédents', () => Lecture.hist(tb), null), t, sx: cadre ? cadre.sx : 1, cadre });
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); clearTimeout(chien); voulu = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); clearTimeout(chien); if (cfg) retry = setTimeout(open, 3000); };

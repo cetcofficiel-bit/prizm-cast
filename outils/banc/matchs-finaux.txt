@@ -1,0 +1,3 @@
+# Matchs gardés de côté pour le test final : on ne règle jamais rien dessus.
+# Un identifiant de match par ligne (le nombre dans le nom du zip, par exemple 8a425916), puis la map.
+# outils/banc/relire.js ne montre leurs résultats qu'avec --final.
