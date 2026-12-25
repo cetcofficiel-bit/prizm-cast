@@ -394,6 +394,58 @@ function shrinkLogo(d, max = 170000, size = 320) {
     img.onerror = () => res(''); img.src = d;
   });
 }
+/* ---------- équipes enregistrées : les mêmes sur tous les appareils de la salle ----------
+   Chaque équipe porte sa date ; une équipe supprimée laisse son nom et la date. À la connexion, les pages comparent leurs dates et s'envoient ce qui manque : la plus récente gagne.
+   L'overlay garde aussi la liste : un appareil la retrouve même si aucune autre régie n'est ouverte. Une équipe par message (256 Ko max). */
+const EQ_KEY = 'prizm.equipes.v1', EQ_SUP = 'prizm.equipes.sup.v1';
+const eqNom = n => String(n || '').slice(0, 40).trim().toLowerCase();
+const eqDate = v => Math.max(1, Math.min(num(v), Date.now() + 864e5));
+const cleanEq = t => t && typeof t === 'object' && String(t.name || '').trim() ? { name: String(t.name).slice(0, 40), tag: String(t.tag || '').slice(0, 6), logo: safeLogo(t.logo), color: safeHex(t.color, '#3fa2ff'), at: eqDate(t.at),
+  players: Array.from({ length: 5 }, (_, i) => { const p = (Array.isArray(t.players) && t.players[i]) || {}; return { name: String(p.name || '').slice(0, 24), agent: String(p.agent || '').slice(0, 24) }; }) } : null;
+const Equipes = {
+  lire() {
+    let l = [], x = []; try { l = (JSON.parse(localStorage.getItem(EQ_KEY)) || []).map(cleanEq).filter(Boolean); } catch (e) {} try { x = JSON.parse(localStorage.getItem(EQ_SUP)) || []; } catch (e) {}
+    return { l, x: new Map((Array.isArray(x) ? x : []).filter(Array.isArray).map(([k, at]) => [eqNom(k), eqDate(at)])) };
+  },
+  ecrire({ l, x }) {
+    l.sort((a, b) => a.name.localeCompare(b.name));
+    try { localStorage.setItem(EQ_KEY, JSON.stringify(l)); localStorage.setItem(EQ_SUP, JSON.stringify([...x].sort((a, b) => b[1] - a[1]).slice(0, 200))); return true; } catch (e) { return false; }
+  },
+  dates(E) { const m = new Map(E.x); E.l.forEach(q => m.set(eqNom(q.name), Math.max(q.at, m.get(eqNom(q.name)) || 0))); return m; },
+  /* q : équipe à garder ; sinon k : nom de l'équipe à supprimer. Sans date : maintenant */
+  poser(q, k, at) {
+    const E = this.lire(); k = q ? eqNom(q.name) : k; const vu = this.dates(E).get(k) || 0; at = at || Math.max(Date.now(), vu + 1); if (!k || at <= vu) return null;
+    E.l = E.l.filter(t => eqNom(t.name) !== k); if (q) { E.l.push({ ...q, at }); E.x.delete(k); } else E.x.set(k, at); return this.ecrire(E);
+  }
+};
+function eqEchange(send, change) {
+  const file = new Set(); let t = null;
+  const prevoir = (k, d) => { file.add(k); if (!t) t = setTimeout(suite, d); };
+  async function suite() {
+    const k = file.values().next().value; if (k !== undefined) {
+      file.delete(k); const E = Equipes.lire(), q = E.l.find(x => eqNom(x.name) === k);
+      if (q) { const logo = q.logo.length > 150000 ? await shrinkLogo(q.logo, 90000) : q.logo; send('eq', { q: { ...q, logo } }); } else if (E.x.has(k)) send('eq', { x: k, at: E.x.get(k) });
+    }
+    t = file.size ? setTimeout(suite, 80) : null;
+  }
+  const moi = {
+    bonjour(rep) { send('eqs', { l: [...Equipes.dates(Equipes.lire())], rep: rep ? 1 : 0 }); },
+    /* dates d'une autre page : on envoie ce qu'elle n'a pas (un délai au hasard : une seule page répond), et nos dates si c'est elle qui en a plus */
+    onEqs(p) {
+      if (!p || !Array.isArray(p.l)) return; const a = Equipes.dates(Equipes.lire()), b = new Map(p.l.slice(0, 400).filter(Array.isArray).map(([k, at]) => [eqNom(k), num(at)]));
+      a.forEach((at, k) => { if (at > (b.get(k) || 0)) prevoir(k, 100 + Math.random() * 500); });
+      if (!p.rep && [...b].some(([k, at]) => at > (a.get(k) || 0))) moi.bonjour(true);
+    },
+    onEq(p) {
+      if (!p) return; const q = p.q ? cleanEq(p.q) : null, k = q ? eqNom(q.name) : eqNom(p.x), at = eqDate(q ? q.at : p.at); if (!k || !q && p.q) return;
+      const E = Equipes.lire(), vu = Equipes.dates(E).get(k) || 0; if (at >= vu) file.delete(k); if (at <= vu) return;
+      if (q && (q.logo.length > 200000 || E.l.length >= 100 || JSON.stringify(E.l).length + q.logo.length > 3.5e6)) return;   // la mémoire du navigateur sert aussi au match
+      if (Equipes.poser(q, k, at)) change();
+    },
+    dire(k) { prevoir(k, 0); }
+  };
+  return moi;
+}
 /* limites du plan gratuit Supabase Realtime (pour tout le projet, pas seulement cette salle) */
 const LINK_LIMITS = { size: 256 * 1024, rate: 100, conns: 200, month: 2e6 };
 /* traduit une erreur de Supabase en phrase claire */
@@ -429,7 +481,7 @@ function PrizmLink(role, room, h) {
   const client = window.supabase.createClient(LINK_URL, LINK_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   ch = client.channel('prizmpost:' + room, { config: { broadcast: { self: false }, presence: { key: role + ':' + me } } });
   const on = (ev, fn) => ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload && payload.from !== me) fn(payload); });
-  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p)); on('jeu', p => h.onJeu && h.onJeu(p)); on('pret', p => h.onPret && h.onPret(p));
+  on('state', p => h.onState && h.onState(p)); on('logo', p => h.onLogo && h.onLogo(p)); on('hello', p => h.onHello && h.onHello(p)); on('obs', p => h.onObs && h.onObs(p)); on('jeu', p => h.onJeu && h.onJeu(p)); on('pret', p => h.onPret && h.onPret(p)); on('eqs', p => h.onEqs && h.onEqs(p)); on('eq', p => h.onEq && h.onEq(p));
   /* test de la liaison : chaque page répond toute seule à un ping */
   const pongs = {};
   on('ping', p => { if (p && p.id) send('pong', { id: p.id, to: p.from }); });

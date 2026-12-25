@@ -89,51 +89,53 @@ const Lecture = (() => {
   }
 
   /* ---------- barre de vie ----------
-     Blanche ; rouge quand il reste peu de vie ; verte pendant un soin. La partie vide laisse voir le décor à travers un voile blanc (65 %).
-     hp = null : décor trop clair pour voir où la barre s'arrête, on garde la dernière valeur sûre. */
-  const BL = 26.9, BN = 27, BF = [252, 249, 246];   // longueur en pixels ; couleur de la partie pleine
-  const TEINTES = [['blanc', BF, 13, BN], ['rouge', [200, 90, 102], 1, 14], ['vert', [95, 246, 172], 1, BN]];   // longueurs possibles, en colonnes
-  const bv = new Float32Array(BN * 3), bd = new Float32Array(BN * 3), ba = new Float32Array(BN * 3), bh = new Float32Array(BN * 3);
-  function barre(px, k) {
+     Blanche à partir de 50 ; rouge en dessous ; verte pendant un soin. La partie vide laisse voir le décor à travers un voile blanc (65 %) ; à 5 ou 6 de vie elle paraît entièrement vide.
+     Toutes les longueurs sont essayées, de 2 en 2 : celle qui redessine le mieux la barre et ses bords gagne. Le flou de l'image, le blanc exact et le décor derrière la barre changent d'une capture à l'autre : ils sont essayés aussi.
+     hp = null : décor trop clair pour voir où la barre s'arrête, on garde la dernière valeur sûre. pr : vraisemblance de chaque longueur, pour le suivi. */
+  const BL = 26.9, BN = 27, BF = [252, 249, 246], B0 = -3, BC = 34, BH = 51;   // longueur en pixels ; couleur de la partie pleine ; colonnes regardées, bords compris ; longueurs essayées
+  // FLOU[flou][longueur] : part pleine de chaque colonne, et colonnes que le bout de la barre touche
+  const FLOU = [.5, 1, 1.8].map(s => {
+    const phi = x => { const z = Math.abs(x) / s / Math.SQRT2, t = 1 / (1 + .3275911 * z), y = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z) / 2; return x > 0 ? 1 - y : y; };
+    const cov = L => Float32Array.from({ length: BC }, (_, i) => { let v = 0; for (let q = 0; q < 4; q++) { const c = i + B0 + .125 + q * .25; v += (phi(c) - phi(c - L)) / 4; } return v; }), plein = cov(BL);
+    return Array.from({ length: BH }, (_, h) => { const f = h ? cov(BL * h / (BH - 1)) : new Float32Array(BC); let a = 0, b = BC; while (a < BC && plein[a] - f[a] < .01) a++; while (b > a && f[b - 1] < .01) b--; return { f, a, b }; });
+  });
+  const bv = new Float32Array(BC * 3), bd = new Float32Array(BC * 3), ba = new Float32Array(BC * 3), bg = new Float32Array(BC * 9), bw = new Float32Array(BC * 9), cf = new Float32Array(BC + 1), ce = new Float32Array(BC + 1);
+  function barre(px, k, vit) {
     const x0 = X[k] + (k > 4 ? -14.1 : -13.32), a0 = Math.floor(x0), u = x0 - a0, at = (y, i, c) => { const p = (y * W + a0 + i) * 4 + c; return px[p] * (1 - u) + px[p + 4] * u; };   // bord gauche mesuré sur des captures : il n'est pas le même des deux côtés
     let pn = 0, pd = 300, sn = 0, sd = 300;   // présence : 1 sur une barre blanche, 0 sans barre ; s : même mesure contre le plus clair du dessus et du dessous (un bord de décor clair ne passe pas)
-    for (let i = 0; i < BN; i++) {
-      for (let c = 0; c < 3; c++) {
-        const v = bv[i * 3 + c] = (at(52, i, c) + at(53, i, c)) / 2, d = bd[i * 3 + c] = (at(58, i, c) + at(59, i, c)) / 2, h = (at(47, i, c) + 2 * d) / 3; bh[i * 3 + c] = h; ba[i * 3 + c] = at(47, i, c);
-        if (i > 1 && i < 25) { pn += (v - h) * (BF[c] - h); pd += (BF[c] - h) ** 2; const m = Math.max(at(47, i, c), d); sn += (v - m) * (BF[c] - m); sd += (BF[c] - m) ** 2; }
-      }
+    for (let n = 0, i = B0; n < BC; n++, i++) for (let c = 0; c < 3; c++) {
+      const v = bv[n * 3 + c] = (at(52, i, c) + at(53, i, c)) / 2; bd[n * 3 + c] = (at(57, i, c) + at(58, i, c)) / 2; ba[n * 3 + c] = at(48, i, c);
+      if (i > 1 && i < 25) { const d = (at(58, i, c) + at(59, i, c)) / 2, t = at(47, i, c), h = (t + 2 * d) / 3, m = Math.max(t, d); pn += (v - h) * (BF[c] - h); pd += (BF[c] - h) ** 2; sn += (v - m) * (BF[c] - m); sd += (BF[c] - m) ** 2; }
     }
-    const p = pn / pd, s2 = sn / sd, n = p > .5 ? 25 : 0;
-    /* pour chaque couleur (blanche à partir de 50, rouge en dessous, verte pendant un soin) et chaque longueur : à quel point elle explique l'image, colonne par colonne.
-       La partie vide laisse voir le décor : on la compare à ce qu'elle donnerait avec le décor du dessus, du dessous ou un mélange. Décor blanc : plein et vide se valent, le résultat pèse zéro */
-    const pr = new Float32Array(BN + 1).fill(-99); let b = 0, col = 'blanc', D = null;
+    const p = pn / pd, s = sn / sd, pr = new Float32Array(BH).fill(1e9); if (p <= .5 && !vit) return { hp: null, col: 'blanc', n: 0, p, s, q: 0, pr: null };
     // rouge ou verte seulement si le début de la barre l'est nettement plus que le décor ; presque vide (r0) : seulement plus que la suite de la barre et que le décor à sa gauche
-    const teinte = (z, i0, i1, f) => { let m = 0; for (let i = i0; i < i1; i++) m += f(z[i * 3], z[i * 3 + 1], z[i * 3 + 2]); return m / (i1 - i0); };
+    const teinte = (z, i0, i1, f) => { let m = 0; for (let i = i0 - B0; i < i1 - B0; i++) m += f(z[i * 3], z[i * 3 + 1], z[i * 3 + 2]); return m / (i1 - i0); };
     const net = f => { const e = Math.max(teinte(bv, 0, 2, f), teinte(bv, 1, 3, f), teinte(bv, 2, 4, f)); return Math.min(e, e - teinte(bd, 0, 5, f), e - teinte(ba, 0, 5, f)); };
-    const rou = (r, g, b) => r - (g + b) / 2, m = [0, 1, 2].map(c => (at(52, -2, c) + at(53, -2, c)) / 2), r0 = bv[1] < 185 ? Math.min(teinte(bv, 0, 1, rou) - teinte(bv, 5, 14, rou), teinte(bv, 0, 1, rou) - rou(m[0], m[1], m[2])) : 0, nr = net(rou), nv = net((r, g) => g - r);
-    for (const [nom, c, i0, i1] of TEINTES) {
-      if (nom === 'blanc' && r0 > 22 || nom === 'rouge' && Math.max(nr, r0) < 8 || nom === 'vert' && nv < 55) continue;
-      const d = []; let t = 0; if (!i0) pr[0] = Math.max(pr[0], 0);
-      for (let i = 0; i < BN; i++) {
-        let f = 0, ea = 0, eb = 0, em = 0; for (let j = 0; j < 3; j++) { const v = bv[i * 3 + j], x = 164 + 4 * (2 - j), g = .31 + .01 * j, a = x + g * ba[i * 3 + j], u = x + g * bd[i * 3 + j]; f += Math.abs(v - c[j]); ea += Math.abs(v - a); eb += Math.abs(v - u); em += Math.abs(v - (a + u) / 2); }
-        d.push(Math.max(-120, Math.min(120, Math.min(ea, eb, em) - f))); t += d[i] / 30; const n = i + 1;
-        if (n >= i0 && n <= i1 && t > pr[n]) { pr[n] = t; if (!b || t > pr[b]) { b = n; col = nom; D = d; } }
-      }
-    }
-    const vue = col === 'rouge' ? nr > 30 || r0 > 16 : col === 'vert';
-    return n || !b ? fin(n, p, s2) : vue && pr[b] > (p > .2 ? 1.5 : 4) ? fin(25, 1, 1) : fin(0, p, s2);
-    function fin(n, p, s) {
-      if (!b || pr[b] < -1.5) return { hp: null, col: 'blanc', n, p, s, q: 0, pr: null };   // aucune longueur ne va
-      let alt = -1e9; for (let i = 1; i <= BN; i++) if (Math.abs(i - b) > 2 && pr[i] > alt) alt = pr[i];
-      const part = i => i < 0 || i >= BN ? 0 : Math.max(0, Math.min(1, .5 + D[i] / 160)), hp = (b - 1 + part(b - 1) + part(b) - .5) / (BL - .5), q = pr[b] - alt;
-      return { hp: q < .5 ? null : hp > .945 ? 1 : Math.max(.02, hp), col, n, p, s, q, pr };
-    }
+    const rou = (r, g, b) => r - (g + b) / 2, r0 = bv[(1 - B0) * 3 + 1] < 200 ? Math.min(teinte(bv, 0, 1, rou) - teinte(bv, 5, 14, rou), teinte(bv, 0, 1, rou) - teinte(bv, -2, -1, rou)) : 0, nr = net(rou), nv = net((r, g) => g - r);
+    // blanc de cette barre : pris sur son début, toujours plein quand elle est blanche
+    const moi = [0, 1, 2].map(c => { const z = []; for (let i = 2; i < 12; i++) z.push(bv[(i - B0) * 3 + c]); z.sort((a, b) => a - b); return (z[4] + z[5]) / 2; }), T = [];
+    const blanche = Math.min(...moi);
+    if (r0 <= 22 && blanche > 160) { T.push(['blanc', BF, 24, 50, 0]); if (blanche > 220) T.push(['blanc', moi, 24, 50, 60 + 5 * moi.reduce((s, v, c) => s + Math.abs(v - BF[c]), 0)]); } if (r0 <= 22 && nr <= 20 && nv <= 40) T.push(['vide', BF, 0, 0, 200]);
+    if (Math.max(nr, r0) >= 8 || blanche <= 160 && nv < 20) T.push(['rouge', [200, 90, 102], 0, 25, 0]); if (nv >= 40) T.push(['vert', [95, 246, 172], 0, 50, 0]);
+    // décor derrière chaque colonne : celui du dessus, du dessous ou le mélange, au mieux
+    let b = -1, col = 'blanc', rien = 0; for (let i = 0; i < BC; i++) { let z = 135; for (let m = 0; m < 3; m++) { let e = 0; for (let c = 0; c < 3; c++) { const q = i * 3 + c, d = ba[q] * m / 2 + bd[q] * (1 - m / 2); bg[m * BC * 3 + q] = d; bw[m * BC * 3 + q] = 164 + 4 * (2 - c) + (.31 + .01 * c) * d; e += Math.abs(d - bv[q]); } if (e < z) z = e; } rien += z; }
+    for (const F of FLOU) { const In = F[BH - 1].f; for (const [nom, w, h0, h1, plus] of T) {
+      const cout = (i, f) => { const n = In[i], g = n - f, o = 1 - n, q = i * 3, x = f * w[0] - bv[q], y = f * w[1] - bv[q + 1], z = f * w[2] - bv[q + 2]; let r = 135; for (let m = 0, p = q; m < 3; m++, p += BC * 3) { const e = Math.abs(x + g * bw[p] + o * bg[p]) + Math.abs(y + g * bw[p + 1] + o * bg[p + 1]) + Math.abs(z + g * bw[p + 2] + o * bg[p + 2]); if (e < r) r = e; } return r; };
+      // loin du bout de la barre, une colonne est pleine ou vide : sommes faites une fois pour toutes
+      for (let i = 0; i < BC; i++) { cf[i + 1] = cf[i] + cout(i, In[i]); ce[i + 1] = ce[i] + cout(i, 0); }
+      for (let h = h0; h <= h1; h++) { const { f, a, b: z } = F[h]; let e = plus + ce[BC] - ce[Math.max(a, z)] + cf[a]; for (let i = a; i < z; i++) e += cout(i, f[i]); if (e < pr[h]) { pr[h] = e; if (b < 0 || e < pr[b]) { b = h; col = nom; } } }
+    } }
+    if (b < 0) return { hp: null, col: 'blanc', n: 0, p, s, q: 0, pr: null };
+    if (pr[b] > 2200) return { hp: null, col: 'blanc', n: 0, p, s, q: 0, pr: null };   // rien ne ressemble à une barre : elle est cachée
+    const gain = (rien - pr[b]) / 30, vue = col === 'rouge' ? nr > 30 || r0 > 16 : col === 'vert', n = p > .5 || vue && gain > (p > .2 ? 1.5 : 4) ? 25 : 0;
+    let alt = 1e9; for (let h = 0; h < BH; h++) if (Math.abs(h - b) > 4) alt = Math.min(alt, pr[h]); const q = (alt - pr[b]) / 30, flou = pr[b] > 1200 && q < 1; for (let h = 0; h < BH; h++) pr[h] = Math.max(-99, -pr[h] / 30);
+    return { hp: q < .15 || flou ? null : b > 47 ? 1 : Math.max(.03, b / (BH - 1)), col: col === 'vide' ? 'rouge' : col, n, p: n ? Math.max(p, vue ? 1 : 0) : p, s: vue && n ? Math.max(s, 1) : s, q, pr };
   }
 
   const YE = [237, 246, 155], GR = [75, 165, 125], ULT = [[14, 21, .57], [23, 29, .5], [36, 43, .5]];
   function slot(px, g, k) {
     const x = X[k], f = face(px, k), at = (y, i, c) => px[(y * W + x + i) * 4 + c];
-    const v = barre(px, k), bar = v.n;
+    const v = barre(px, k, f.r > .7), bar = v.n;
     // croix rouge posée sur le portrait à la mort
     let cross = 0; for (let y = 22; y < 44; y++) for (let i = -10; i <= 10; i++) if (at(y, i, 0) > 175 && at(y, i, 1) < 95 && at(y, i, 2) < 95) cross++;
     const dead = cross > 90 && bar < 12 && f.r < .88, ok = f.r > .7 && f.f > .45, alive = !dead && (ok || bar >= 20 && v.s > .35);
@@ -204,8 +206,8 @@ const Lecture = (() => {
      Lignes 640 à 720. → { hp, cr, ab: [C, Q, E] en [charges pleines, charges], ult: [points, total] } ; null = pas lu */
   function low(px) {
     const g = grey(px, H), one = x => { const p = digit(patch(g, x, 43.5, 19, 28.5)), k = best(p, 0, 9); return [k, p[k]]; }; let hp = null;
-    const c = [392.5, 407.5, 424.5].map(one), d = [401.5, 418.5].map(one), o = one(410), two = d[0][1] * d[1][1];
-    if (c[0][0] === 1 && !c[1][0] && !c[2][0] && c[0][1] * c[1][1] * c[2][1] > .5) hp = 100;
+    const c = [392.5, 407.5, 424.5].map(one), d = [401.5, 417].map(one), o = one(410), two = d[0][1] * d[1][1];
+    if (!c[1][0] && !c[2][0] && (c[0][0] === 1 ? c[0][1] * c[1][1] * c[2][1] > .5 : c[1][1] * c[2][1] > .95)) hp = 100;   // deux zéros nets à ces places : c'est 100, même si le 1 se perd dans le décor
     else if (d[0][0] && two > .85) hp = d[0][0] * 10 + d[1][0]; else if (o[0] && o[1] > .97 && two < .3) hp = o[0];
     // compétences : une barre par charge, à la couleur de l'équipe ou jaune, blanche une fois utilisée
     const lit = (x, y) => { let r = 0, v = 0, b = 0; for (const j of [0, 1]) { const p = ((y + j) * W + x) * 4; r += px[p] / 2; v += px[p + 1] / 2; b += px[p + 2] / 2; } return (v > 150 && v - r > 55) || (r > 150 && r - v > 70 && r - b > 50) || (r > 190 && v > 170 && v - b > 40); };

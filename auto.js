@@ -21,7 +21,7 @@ function Suivi() {
   const other = k => k === 'l' ? 'r' : 'l';
   /* historique : T.hist[n - 1] = { s: côté gagnant, how: 'e' élimination, 'd' désamorcé, 't' temps écoulé, 'x' explosion, null pas su }.
      Vu en direct, on le déduit ; le tableau (Tab) donne tous les rounds, même ceux d'avant le lancement, et a le dernier mot. */
-  let fin = null, plant = null, vus = [], avant = null; const cible = [], moy = Array(10).fill(0), moyS = Array(10).fill(0);
+  let fin = null, plant = null, vus = [], avant = null; const cible = [], vert = [], moy = Array(10).fill(0), moyS = Array(10).fill(0);
   const half = n => n <= 12 ? 0 : n <= 24 ? 1 : n - 23, attack = n => T.atk && ((half(n) - half(T.live ? T.round : sum(T.score))) & 1 ? other(T.atk) : T.atk);
   /* plant : heure de la pose, 0 si on ne l'a pas vue, null sans spike posé ; il explose 45 s après */
   function conclu() {
@@ -67,10 +67,10 @@ function Suivi() {
     const guess = anchor ? anchor.s - (now - anchor.t) / 1000 : null, P = R.time[2]; let s = tm ? sec(R.time[0]) : null, jump = false;
     if (s === null && P && guess !== null && guess > 0) { let b = 0, k = 0; for (let i = Math.max(0, Math.floor(guess) - 1); i <= Math.min(100, Math.ceil(guess) + 1); i++) if (P[i] > b) { b = P[i]; k = i; } if (b > .3) s = k; }   // décor clair : on sait à peu près quelle heure il est, une lecture moyenne suffit
     if (s === null && P && T.achat && guess !== null && guess < 1.2 && Math.max(P[100], P[99]) > .2) { s = P[100] > P[99] ? 100 : 99; run.time = { s, t: now - 1, w: 2 }; }   // fin des achats : le chrono repart de 1:40
-    if (s === null && P && !R.planted && R.time[1] > .25) s = sec(R.time[0]);   // lecture douteuse : elle compte pour ce qu'elle vaut, jusqu'à en avoir assez
+    if (s === null && P && !R.planted && R.time[1] > (T.live ? .25 : .05)) s = sec(R.time[0]);   // lecture douteuse : elle compte pour ce qu'elle vaut, jusqu'à en avoir assez
     if (s !== null && s <= 105) {
       if (anchor && Math.abs(s - guess) <= 1.6) { if (!s || s !== anchor.s && s !== anchor.lu || Math.abs(s - guess - .5) > .8) anchor = { s, t: now }; anchor.lu = s; T.time = txt(s); run.time = null; }   // calé sur l'instant où le chiffre change
-      else if (run.time && now - run.time.t < 1500 && Math.abs(run.time.s - (now - run.time.t) / 1000 - s) <= 1.6 && (run.time.w = (run.time.w || 1) + (tm ? 1 : R.time[1])) > (guess === null || guess < 1.5 || Math.abs(s - guess) > 8 ? 1.5 : tm && s > guess ? 3 : 5)) {   // un petit écart alors que l'heure est connue : presque toujours un chiffre mal lu
+      else if (run.time && now - run.time.t < 1500 && Math.abs(run.time.s - (now - run.time.t) / 1000 - s) <= 1.6 && (run.time.w = (run.time.w || 1) + (tm ? 1 : R.time[1])) > (guess !== null && !T.live && s <= 46 && guess - s > 8 ? 1 : guess === null || guess < 1.5 || Math.abs(s - guess) > 8 ? 1.5 : tm && s > guess ? 3 : 5)) {   // un petit écart alors que l'heure est connue : presque toujours un chiffre mal lu
         jump = guess === null || s > guess + 4 || !T.live && s > 8;   // round fini avant la fin du temps : le chrono descend d'un coup à celui des achats
         anchor = { s, t: now }; T.time = txt(s); run.time = null; if (jump) T.achat = s <= 46; }
       else if (!run.time || now - run.time.t > 1500 || Math.abs(run.time.s - (now - run.time.t) / 1000 - s) > 1.6) run.time = { s, t: now, w: tm ? 1 : R.time[1] };
@@ -122,15 +122,18 @@ function Suivi() {
     /* vie : la nouvelle valeur doit expliquer l'image nettement mieux que la valeur affichée ; les preuves s'additionnent, une image illisible (décor blanc) n'en apporte pas */
     function vie(t, r, i) {
       const k = 'hp' + i, c = cible[i]; if (!r.alive || !t.alive || r.hp === null) { if (!r.alive) poids[k] = 0; return; }
-      const h = r.hp, at = v => { const x = Math.max(1, Math.min(27, v * 26.4 + .5)), a = Math.floor(x); return r.pr[a] + (a < 27 ? (r.pr[a + 1] - r.pr[a]) * (x - a) : 0); };
+      const h = r.hp, at = v => { const x = Math.max(0, Math.min(50, v * 50)), a = Math.floor(x); return r.pr[a] + (a < 50 ? (r.pr[a + 1] - r.pr[a]) * (x - a) : 0); };
       if (Math.abs(h - t.hp) < .025) { poids[k] = 0; return; }
       if (c === undefined || Math.abs(h - c) > .05) poids[k] = 0; cible[i] = h;
-      if (preuve(k, r.pr ? Math.max(-2, Math.min(2.5, Math.max(at(h), r.pr[Math.round(Math.max(1, Math.min(27, h * 26.4 + .5)))]) - at(t.hp) - .6)) : 2.5, 4)) t.hp = h;
+      // la vie ne remonte que pendant un soin (barre verte) ou au début d'un round ; sinon c'est souvent un décor clair qui passe au bout de la barre : il faut une demi-seconde d'accord
+      const monte = r.pr && h > t.hp && r.col !== 'vert' && now - (vert[i] || -1e9) > 1500 && !T.achat && T.live;
+      if (preuve(k, r.pr ? Math.max(-2, Math.min(2.5, at(h) - at(t.hp) - .8)) : 2.5, monte ? 12 : 4)) t.hp = h;
     }
     if (bar) R.slots.forEach((r, i) => {
       const t = T.slots[i];
       if (r.agent && r.agent !== t.agent) { if (again('ag' + i, r.agent, r.sim > .78 ? 3 : 4, r.sim > .78 ? 0 : 3000)) t.agent = r.agent; } else run['ag' + i] = null;   // portrait noyé dans le décor : on attend 3 s de lectures d'accord
       if (r.alive !== t.alive) { if (again('al' + i, r.alive, r.sur === false ? 4 : 2, r.sur === false ? 350 : 0)) { t.alive = r.alive; t.hp = t.alive ? r.hp === null ? 1 : r.hp : 0; if (!t.alive && t.kda && t.d0 !== null) t.kda = [t.kda[0], Math.max(t.kda[1], t.d0 + 1), t.kda[2]]; } } else run['al' + i] = null;
+      if (r.alive && r.col === 'vert') vert[i] = now;
       vie(t, r, i);
       t.soin = r.alive && r.col === 'vert';
       if (!r.ult && r.ok) { if (t.faux && again('fx' + i, 1, 4)) t.faux = false; } else run['fx' + i] = null;
@@ -273,7 +276,7 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=803263c5'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=0d3f99a9'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });

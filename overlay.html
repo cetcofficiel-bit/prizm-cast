@@ -15,7 +15,7 @@
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"><\/script>')</script>
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
-<script src="core.js?v=26943f41"></script>
+<script src="core.js?v=6f01afa4"></script>
 <link rel="stylesheet" href="jeu.css?v=88501824">
 <link rel="stylesheet" href="matiere.css?v=1b610f6c">
 <style>
@@ -2411,7 +2411,10 @@ if (!PREVIEW) {
   addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P') { clearTimeout(pairT); setPair(!pairEl.classList.contains('on')); } });
   const stEl = document.getElementById('prState');
   let helloT = null; const sentLogo = new Set();
+  // l'overlay garde aussi les équipes enregistrées : un appareil qui arrive les retrouve même sans autre régie ouverte
+  const ech = eqEchange((e, p) => LNK.send(e, p), () => {});
   LNK = PrizmLink('overlay', ROOM, {
+    onEqs: ech.onEqs, onEq: ech.onEq,
     onState: remoteState,
     onLogo: p => { const d = p && p.id && safeLogo(p.data); if (!d) return; logoCache[p.id] = d; if (lastPack && Object.values(lastPack.logos || {}).includes(p.id)) applyPack(lastPack, true); },
     // une régie arrive : l'overlay lui renvoie le match en cours et ses logos (il a le dernier état, la régie n'a peut-être rien)
@@ -2421,7 +2424,7 @@ if (!PREVIEW) {
       if (r.control) { try { localStorage.setItem(pairKey(), '1'); } catch (e) {} if (pairEl.classList.contains('on')) gsap.to(pairEl, { opacity: 0, duration: .4, onComplete: () => { setPair(false); gsap.set(pairEl, { opacity: 1 }); } }); }
     },
     onStatus: st => { stEl.textContent = st === 'off' ? 'Liaison indisponible (pas d’internet ?)' : st === 'err' ? 'Connexion perdue, nouvel essai…' : st === 'wait' ? 'Connexion…' : stEl.textContent; },
-    onReady: () => { LNK.send('hello', {}); sendObs(); PRET.send(true); if (auto()) auto().report(true); }
+    onReady: () => { LNK.send('hello', {}); ech.bonjour(); sendObs(); PRET.send(true); if (auto()) auto().report(true); }
   });
 }
 if (!PREVIEW) setInterval(() => PRET.send(), 150);
@@ -2541,6 +2544,6 @@ addEventListener('resize', fitStage);
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
 <script src="jeu.js?v=19316f1a"></script>
-<script src="auto.js?v=f53eeb0d"></script>
+<script src="auto.js?v=28853383"></script>
 </body>
 </html>

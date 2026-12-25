@@ -10,7 +10,6 @@ const drawn = p => p.waitForFunction(() => document.body.dataset.drawn, null, { 
 async function redraw(p, act) { const n = await p.evaluate(() => +document.body.dataset.drawn); await act(); await p.waitForFunction(n => +document.body.dataset.drawn > n, n, { timeout: 15000 }); await wait(150); }
 const px = (p, x, y) => p.evaluate(([x, y]) => [...document.getElementById('cv').getContext('2d').getImageData(x, y, 1, 1).data], [x, y]);
 const sum = p => p.evaluate(() => { const d = document.getElementById('cv').getContext('2d').getImageData(0, 0, 1080, 1920).data; let h = 0; for (let i = 0; i < d.length; i += 404) h = (Math.imul(h, 31) + d[i]) | 0; return h; });
-const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 
 (async () => {
   const b = await chromium.launch(), all = [];
@@ -19,8 +18,11 @@ const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'
     const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); all.push(p); await p.goto(BASE + (url || 'affiches.html')); return p;
   };
 
+  // deux logos inventés : un en couleur, un tout blanc
+  const atelier = await b.newPage(), logo = c => atelier.evaluate(c => { const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = k.height = 200; x.fillStyle = c; x.beginPath(); x.moveTo(100, 10); x.lineTo(190, 190); x.lineTo(10, 190); x.fill(); return k.toDataURL('image/png'); }, c);
+
   // 1. première visite : le match suivant de la régie, avec ses logos
-  const cast = { teamA: { name: 'A' }, teamB: { name: 'B' }, next: { a: 'Vitality', b: 'ZETA', stage: 'Finale', date: '2026-12-26', time: '21:00', logoA: png('assets/teams/vit.png'), logoB: png('assets/teams/zeta.png') }, brand: { event: 'PRIZM Cup' } };
+  const cast = { teamA: { name: 'A' }, teamB: { name: 'B' }, next: { a: 'Vitality', b: 'ZETA', stage: 'Finale', date: '2026-12-26', time: '21:00', logoA: await logo('#ffd200'), logoB: await logo('#ffffff') }, brand: { event: 'PRIZM Cup' } };
   const p = await page(null, { 'prizm.post.v1': cast }); await drawn(p);
   ok(await p.evaluate(() => A.a.name === 'Vitality' && !!A.a.logo && A.info === 'PRIZM Cup, Finale' && afDate(A) === 'Samedi 26 décembre, 21:00'), 'le match suivant de la régie est repris');
   ok(await p.evaluate(async () => { const c = await afLogo(A.b.logo), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) m = Math.max(m, d[i]); return m < 40; }), 'un logo tout blanc passe en noir');

@@ -64,7 +64,7 @@ function dessin(CH) {
     s.p.forEach((p, i) => { const x = X[i], R = i > 4; if (p.dead) return;
       if (p.ult) { g.fillStyle = 'rgba(225,215,110,.75)'; g.fillRect(x - 14, 12, 28, 35); }
       g.save(); if (R) { g.translate(2 * x, 0); g.scale(-1, 1); } g.drawImage(face(p.a), x - 13 + (R ? 0 : 1), 20); g.restore();
-      const h = p.hp === undefined ? 1 : p.hp; g.fillStyle = 'rgba(235,235,235,.55)'; g.fillRect(x - 13, 50, 27, 5); g.fillStyle = p.soin ? '#5ff6ac' : h < .5 ? '#c85a66' : '#fff'; g.fillRect(x - 13, 50, 27 * h, 5);
+      const h = p.hp === undefined ? 1 : p.hp; const b0 = x + (x > 640 ? -13.6 : -12.82);   /* position, longueur et voile mesurés sur de vraies captures */ g.fillStyle = 'rgba(239,247,254,.68)'; g.fillRect(b0, 50, 26.9, 5); g.fillStyle = p.soin ? '#5ff6ac' : h < .5 ? '#c85a66' : '#fff'; g.fillRect(b0, 50, 26.9 * h, 5);
       if (p.spike) { const tr = (w, h, y, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.lineTo(x + w - 7, y + h); g.lineTo(x - w + 7, y + h); g.fill(); }, rd = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, 70, r, 0, 7); g.fill(); };
         tr(16, 19, 59, '#9aa0a8'); tr(14.5, 18, 60, '#15171c'); tr(13, 17, 61.5, '#fff'); rd(6.5, '#15171c'); rd(4.5, '#aaa'); rd(3, '#15171c'); } });
     if (s.on !== undefined) { const x = X[s.on]; g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 1.6; los(x, 11.5, 5); g.stroke(); los(x - 8.5, 11.5, 2.4); g.fill(); los(x + 8.5, 11.5, 2.4); g.fill(); }

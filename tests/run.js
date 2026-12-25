@@ -227,6 +227,27 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
   });
   ok(r5.k0 === 30 && r5.kAfter === 30 && (r5.mapNum === 2 || r5.kMid !== 30), 'les stats d\'une map reviennent quand on y retourne ' + JSON.stringify(r5));
 
+  // 5 bis. équipes enregistrées : les mêmes sur tous les appareils de la salle
+  {
+    const poser = (p, n, tag) => p.evaluate(([n, tag]) => { S.teamA.name = n; S.teamA.tag = tag; S.teamA.color = '#22cc88'; S.players.A[2].name = 'Mira'; commit(); render(); document.querySelector('[data-eqs=A]').click(); }, [n, tag]);
+    const liste = p => p.evaluate(() => Equipes.lire().l.map(t => t.name + ':' + t.tag).join()), attend = async (p, v) => { for (let i = 0; i < 50 && await liste(p) !== v; i++) await wait(100); return await liste(p) === v; };
+    await poser(C, 'DELTA', 'DEL'); ok(await attend(ov, 'DELTA:DEL'), 'équipe enregistrée : l\'overlay en garde une copie');
+    // un autre appareil arrive alors que la première régie ne répond plus : l'overlay lui donne la liste
+    await C.evaluate(() => { window.__muet = window.__fakeRecv; window.__fakeRecv = () => {}; window.__block = true; });
+    const D = await ctxPage('control.html?room=' + await C.evaluate(() => ROOM), { width: 390, height: 844 });
+    ok(await attend(D, 'DELTA:DEL') && await D.evaluate(async () => { await new Promise(r => setTimeout(r, 900)); return EQ.length === 1 && EQ[0].players[2].name === 'Mira' && EQ[0].color === '#22cc88' && !!document.querySelector('[data-eq=B]'); }), 'nouvel appareil : il retrouve les équipes, avec joueurs et couleur');
+    // changements faits pendant que la première régie est hors ligne : elle les récupère en revenant
+    await poser(D, 'DELTA', 'DLT'); await poser(D, 'ECHO', 'ECH'); ok(await attend(ov, 'DELTA:DLT,ECHO:ECH') && await liste(C) === 'DELTA:DEL', 'équipe modifiée ailleurs : la plus récente gagne');
+    await C.evaluate(() => { window.__fakeRecv = window.__muet; window.__block = false; ECH.bonjour(); }); ok(await attend(C, 'DELTA:DLT,ECHO:ECH'), 'appareil de retour : il rattrape les changements');
+    // suppression : partout, et elle ne revient pas
+    C.removeAllListeners('dialog'); C.on('dialog', d => d.accept()); await C.evaluate(() => { eqMaj(); document.querySelector('[data-eqx="0"]').click(); });
+    ok(await attend(D, 'ECHO:ECH') && await attend(ov, 'ECHO:ECH'), 'équipe supprimée : elle part de tous les appareils'); await D.evaluate(() => ECH.bonjour()); await wait(1200); ok(await liste(C) === 'ECHO:ECH' && await liste(ov) === 'ECHO:ECH', 'équipe supprimée : elle ne revient pas');
+    // message piégé : ni script dans le logo, ni nom vide
+    await D.evaluate(() => { LNK.send('eq', { q: { name: 'PIEGE', at: Date.now(), logo: 'javascript:alert(1)', color: 'red;x', players: 'non' } }); LNK.send('eq', { q: { name: '' } }); LNK.send('eq', { x: null }); LNK.send('eqs', { l: [null, 3, ['a']] }); });
+    await attend(C, 'ECHO:ECH,PIEGE:'); ok(await C.evaluate(() => { const l = Equipes.lire().l, q = l.find(t => t.name === 'PIEGE'); return l.length === 2 && q && q.logo === '' && q.color === '#3fa2ff' && q.players.length === 5; }), 'équipe reçue : contenu nettoyé');
+    C.removeAllListeners('dialog'); C.on('dialog', d => { C.lastDialog = d.message(); d.dismiss(); }); ok(!D.errs.length && !C.errs.length && !ov.errs.length, 'équipes partagées : aucune erreur ' + [...D.errs, ...C.errs, ...ov.errs].join(' | ')); await D.close();
+  }
+
   // 6. projet Supabase en pause : la régie le dit toute seule, et dit quoi faire
   await C.evaluate(() => Object.defineProperty(LNK, 'ok', { value: false, configurable: true, writable: true })); HEALTH = 540; await C.evaluate(() => veille());
   ok(await C.evaluate(() => { const e = document.getElementById('alerte'); return !e.hidden && /pause/i.test(e.textContent) && !!e.querySelector('a[href*="supabase.com/dashboard"]'); }), 'liaison en pause : bandeau dans la régie, avec le lien pour la relancer');
