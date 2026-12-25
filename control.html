@@ -693,16 +693,23 @@ function onJeu(p) {
 function jeuInfo() {
   $('#jeuBox').hidden = !S.jeu.on; if (!S.jeu.on) return;
   const p = JEU, n = num(p && p.agents), miss = 10 - num(p && p.noms);
+  const garde = p && p.garde ? '. L\u2019overlay garde la dernière image' : '', nonLu = p && p.st === 'ok' && p.d ? `. Pas lu en ce moment : ${p.d}` : '';
   $('#jeuInfo').textContent = !p ? 'En attente de l\u2019overlay dans OBS'
     : p.st === 'fichier' ? 'À installer : Réglages, OBS'
     : p.st === 'absent' ? 'OBS ne répond pas : active le serveur WebSocket (Réglages, OBS)'
     : p.st === 'refuse' ? 'Mot de passe refusé par OBS : corrige-le dans Réglages, OBS, puis réinstalle'
+    : p.st === 'muet' ? 'OBS ne répond plus : nouvel essai en cours. Si ça dure, redémarre OBS' + garde
+    : p.st === 'charge' ? 'OBS n\u2019est pas prêt (démarrage ou changement de collection) : la lecture reprend toute seule' + garde
+    : p.st === 'image' ? 'OBS envoie une image illisible : nouvel essai en cours. Vérifie la source du jeu dans OBS' + garde
+    : p.st === 'bug' || p.st === 'panne' ? 'La lecture a planté et redémarre toute seule. Si ça dure, actualise la source PRIZM dans OBS' + (p.d ? ` (erreur : ${p.d})` : '') + garde
+    : p.st === 'source' ? 'Pas de capture du jeu dans OBS' + garde
     : p.garde ? 'Jeu hors de l\'écran : l\'overlay garde la dernière image'
-    : p.st === 'source' ? 'Pas de capture du jeu dans OBS'
+    : p.st === 'vide' ? `La source « ${p.d} » d\u2019OBS ne donne pas d\u2019image : lance le jeu, ou vérifie cette source`
     : p.st === 'arret' ? 'En pause pendant les écrans'
-    : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie'
+    : p.st === 'ouvre' ? 'Connexion à OBS en cours'
+    : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie' + nonLu
     : JEUFIN ? 'La map en cours a déjà un score final : passe à la suivante'
-    : `Lu : ${tagOf('A')} ${num(p.score.A)}, ${tagOf('B')} ${num(p.score.B)}. ` + (n < 10 ? `${n} agents reconnus sur 10` : miss <= 0 ? 'Les 10 joueurs sont reconnus' : `${miss} ${miss > 1 ? 'agents absents' : 'agent absent'} des compos`);
+    : `Lu : ${tagOf('A')} ${num(p.score.A)}, ${tagOf('B')} ${num(p.score.B)}. ` + (n < 10 ? `${n} agents reconnus sur 10` : miss <= 0 ? 'Les 10 joueurs sont reconnus' : `${miss} ${miss > 1 ? 'agents absents' : 'agent absent'} des compos`) + nonLu;
 }
 
 /* ---------- rendu ---------- */

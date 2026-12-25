@@ -239,7 +239,13 @@ const Auto = (() => {
     if (e.kind === 'point') { const s = seriesScore(S); o.kind = s[k.toLowerCase()] + 1 >= s.need ? 'match' : 'map'; }
     ev = o; evT = performance.now();
   }
-  function lu(R, t, bas, tab, hist) {
+  /* une erreur ici ne doit pas arrêter le suivi : on la dit à la régie à la troisième de suite, et on repart d'un suivi neuf au bout de trente */
+  let casse = '', rates = 0;
+  function lu(...a) {
+    try { suit(...a); casse = ''; rates = 0; }
+    catch (x) { if (!rates++) console.error('PRIZM Cast, suivi', x); if (rates === 3) { casse = String(x && x.message || x); report(); } if (rates % 30 === 0) suivi = Suivi(); }
+  }
+  function suit(R, t, bas, tab, hist) {
     luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab, hist);
     sides(T); const l = S.jeu.swap ? other(seen) : seen; if (l !== left) { left = l; T.sur = false; }
     if (T.score) {
@@ -251,7 +257,13 @@ const Auto = (() => {
     show(); report();
   }
   /* plus d'image du tout (jeu réduit, OBS relancé) : le temps passe quand même */
-  function veille() { if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
+  /* le Worker donne son état toutes les 2 s. Plus rien pendant 20 tours de veille (10 s ; 30 s pendant qu'il se charge) : il est planté, on en lance un neuf */
+  let silence = 0, veilleT = 0;
+  function relance() { wk.onmessage = wk.onerror = null; wk.terminate(); wk = null; envoi = 0; if (!run) return; info = { st: 'panne', d: '' }; suivi.T.sur = false; start(); report(); }
+  /* la liste des agents n'est pas arrivée à temps (valorant-api lent ou en panne) : on la redemande jusqu'à l'avoir */
+  let agentsT = 0;
+  function agents() { vapiLoad(); clearInterval(agentsT); agentsT = setInterval(() => { if (!VAPI.agents) return vapiLoad(); clearInterval(agentsT); if (run) start(); }, 8000); }
+  function veille() { if (wk && ++silence > 20) relance(); if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
   const want = () => S.screen === 'none' && (film || S.jeu.on && !PREVIEW && !DEBUG);
   function show() {
     const on = !!(run && ready && want() && suivi.T.vu && (shown || suivi.T.sur));
@@ -259,7 +271,7 @@ const Auto = (() => {
   }
   /* ce que la régie doit savoir : état d'OBS, score lu, pistols, mi-temps, K/D/A (dans l'ordre des joueurs de la régie) */
   function status() {
-    const T = suivi.T, o = { st: info.st, d: info.d, vu: run && info.st === 'ok' && T.la, garde: shown && !(info.st === 'ok' && T.la) };
+    const T = suivi.T, o = { st: casse ? 'bug' : info.st, d: casse || info.d, vu: run && info.st === 'ok' && T.la, garde: shown && !(info.st === 'ok' && T.la) };
     if (T.sur && o.vu) {
       const r = other(left), at = T.atk && team(T.atk);
       Object.assign(o, { score: { [left]: T.score.l, [r]: T.score.r }, pist: T.pist.map(p => p && team(p)), atk: at && T.live && T.round <= 24 ? (T.round <= 12 ? at : other(at)) : null, agents: T.slots.filter(s => s.agent).length, noms: 0 });
@@ -278,8 +290,11 @@ const Auto = (() => {
     if (!wk) {
       try { wk = new Worker('lecture.js?v=24d5d899'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
-      setInterval(veille, 500);
+      if (!veilleT) veilleT = setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
+      silence = -40; wk.addEventListener('message', () => { silence = 0; });
+      wk.onerror = () => { if (silence < 0) silence = 14; };   // lecture.js n'a pas pu se charger : nouvel essai dans 3 s
+      if (!VAPI.agents) agents();
     }
     const icons = Object.values(VAPI.agents || {}).map(a => ({ name: a.name, icon: a.icon }));
     wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });

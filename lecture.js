@@ -285,15 +285,22 @@ const Lecture = (() => {
     const [r, g] = POSE.map(t => { let m = 0, s = 0, c = 0; for (const v of t.p) m += v; m /= n; for (let i = 0; i < n; i++) { const v = t.p[i] - m; s += v * v; c += v * t.v[i]; } return c / Math.sqrt((s + 1e4) * t.s); }); return [r + Math.max(0, g), r];
   }
 
+  /* chaque zone est lue à part : si l'une plante, elle rend une valeur « pas lu » et les autres continuent. NON : combien de fois de suite chaque zone a planté */
+  const NON = {}, dit = new Set(), zone = (nom, f, secours) => { try { const v = f(); NON[nom] = 0; return v; } catch (e) { NON[nom] = (NON[nom] || 0) + 1; if (!dit.has(nom)) { dit.add(nom); console.error('PRIZM Cast, lecture : ' + nom, e); } return secours; } };
+  /* zones en panne depuis au moins trois lectures ; plus de deux joueurs en panne : « les joueurs » */
+  const pannes = () => { const L = Object.keys(NON).filter(k => NON[k] > 2), j = L.filter(k => k.startsWith('le joueur n°')); return j.length > 2 ? L.filter(k => !j.includes(k)).concat('les joueurs') : L; };
+  /* joueur ou spike illisible : on redonne sa dernière lecture */
+  const VU = new Array(10).fill(null), RIEN = { agent: '', near: '', sim: 0, ok: false, alive: true, sur: false, bar: 0, cross: 0, hp: null, col: 'blanc', q: 0, pr: null, ultv: 0, ult: false, ultn: false, on: 0, spike: 0 }, zeros = n => new Array(n).fill(0); let VUP = [0, 0];
   function read(px) {
     const g = grey(px, H);
-    const time = timer(g), plv = pose(px), planted = plv[0] > .85 && time[1] < .9;
+    const time = zone('le chrono', () => timer(g), ['', 0, zeros(101)]), plv = VUP = zone('le spike posé', () => pose(px), VUP), planted = plv[0] > .85 && time[1] < .9;
     // fond de chaque équipe : rouge pour celle qui attaque, vert pour celle qui défend
-    const tint = x0 => { let s = 0; for (let y = 23; y < 43; y++) for (let x = x0; x < x0 + 12; x++) { const p = (y * W + x) * 4; s += px[p] - px[p + 1]; } return s / 240; }, side = tint(500) - tint(768);
-    const slots = X.map((_, k) => slot(px, g, k)), pick = k => { const b = Math.max(...slots.map(s => s[k])), at = slots.findIndex(s => s[k] === b), two = Math.max(...slots.filter((_, i) => i !== at).map(s => s[k])); return [at, b, two]; };
-    const on = pick('on'), sp = pick('spike');
-    slots.forEach((s, i) => { s.onv = s.on; s.onc = clair(g, X[i]); s.spv = s.spike; s.spc = clair(g, X[i], TPL.sp.y); s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
-    return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, plv, tc: clair(g, 641), side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
+    const tint = x0 => { let s = 0; for (let y = 23; y < 43; y++) for (let x = x0; x < x0 + 12; x++) { const p = (y * W + x) * 4; s += px[p] - px[p + 1]; } return s / 240; }, side = zone('les côtés', () => tint(500) - tint(768), 0);
+    const slots = X.map((_, k) => ({ ...(VU[k] = zone('le joueur n°' + (k + 1), () => slot(px, g, k), VU[k] || RIEN)) })), pick = k => { const b = Math.max(...slots.map(s => s[k])), at = slots.findIndex(s => s[k] === b), two = Math.max(...slots.filter((_, i) => i !== at).map(s => s[k])); return [at, b, two]; };
+    if (!zone('le joueur observé', () => { const on = pick('on'), sp = pick('spike');
+      slots.forEach((s, i) => { s.onv = s.on; s.onc = clair(g, X[i]); s.spv = s.spike; s.spc = clair(g, X[i], TPL.sp.y); s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; }); return true; })) slots.forEach(s => { s.on = s.spike = false; });
+    const non = [0, 0, zeros(30)], sc = zone('le score', () => [score(g, 548.5, 543, 554, 33.5), score(g, 731.5, 726, 737, 33)], [non, non]);
+    return { l: sc[0], r: sc[1], time: planted ? ['', 0] : time, planted, plv, tc: clair(g, 641), side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
   /* ---------- où est la barre ? ----------
      Résolution étirée (4:3, 16:10…) ou capture un peu décalée : tout est plus large et les repères ci-dessus tombent à côté. Les dix barres de vie, toujours à la même distance les unes des autres, donnent l'échelle.
@@ -317,41 +324,58 @@ const Lecture = (() => {
   /* à quel point la barre est bien cadrée : portraits reconnus et chrono */
   const note = lu => lu.slots.reduce((s, o) => s + (o.ok ? o.sim : 0), 0) + (lu.planted ? .8 : lu.time[1]);
 
-  return { cherche, note, CH, read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
+  return { zone, pannes, cherche, note, CH, read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
 })();
 
 /* ================= LIAISON AVEC OBS =================
-   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { st, d } ou { lu, bas, tab, hist } */
+   Protocole obs-websocket 5 (OBS 28 et plus). Messages reçus : { start:{ port, key, icons, armes } } ou { stop:true } ; envoyés : { lu, bas, tab, hist } ou { st, d } ; st 'ok' : d nomme les zones pas lues, 'vide' : la source, 'image' et 'bug' : le message d'erreur */
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) (() => {
   /* 10 lectures par seconde. Si OBS met du temps à donner l'image (PC chargé), on espace pour ne jamais lui prendre plus d'un tiers du temps ; hors match, 3 par seconde suffisent */
   const VITE = 100, LENT = 400, REPOS = 300; let cout = 20, sans = 0, tabT = -1e9;
   const pas = () => Math.max(sans > 30 ? REPOS : VITE, Math.min(LENT, cout * 3));
   let cfg = null, ws = null, src = '', busy = 0, retry = 0, timer = 0, n = 0, ready = null, last = '';
   const cv = new OffscreenCanvas(Lecture.W, 720), g = cv.getContext('2d', { willReadFrequently: true });
-  const st = (s, d) => { if (last !== s + d) { last = s + d; postMessage({ st: s, d: d || '' }); } };
+  /* l'état est redit toutes les 2 s, même sans changement : sans nouvelles, auto.js sait que ce Worker est planté et en lance un neuf */
+  let etat = { st: 'arret', d: '' };
+  const st = (s, d) => { etat = { st: s, d: d || '' }; if (last !== s + d) { last = s + d; postMessage(etat); } };
+  setInterval(() => postMessage(etat), 2000);
   const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
+  /* une icône qui n'arrive pas en 5 s est abandonnée, puis redemandée toutes les 10 s. La lecture commence au plus tard 4 s après, avec ce qui est arrivé */
+  const dodo = ms => new Promise(r => setTimeout(r, ms)), out = [], gun = []; let sansIcones = false, demandees = false;
+  const charge = (u, o) => fetch(u, { ...o, signal: AbortSignal.timeout(5000) });
   async function icons(list, armes) {
-    const c = new OffscreenCanvas(90, 27), z = c.getContext('2d', { willReadFrequently: true }), out = [], gun = [];
+    const c = new OffscreenCanvas(90, 27), z = c.getContext('2d', { willReadFrequently: true });
     const small = async (blob, w, h) => { const b = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); return b; };
     const px = (b, x, y, w, h) => { z.clearRect(0, 0, 90, 27); z.drawImage(b, x, y); b.close(); return z.getImageData(0, 0, w, h).data; };
     await Promise.all(list.map(async a => { try {
       /* une image déjà affichée par la page est en cache sans autorisation de lecture : on la redemande */
-      const f = await (await fetch(a.icon).catch(() => fetch(a.icon, { cache: 'reload' }))).blob(), b = await small(f, Lecture.A, Lecture.A), t = await small(f, Lecture.TA, Lecture.TA);
+      const f = await (await charge(a.icon).catch(() => charge(a.icon, { cache: 'reload' }))).blob(), b = await small(f, Lecture.A, Lecture.A), t = await small(f, Lecture.TA, Lecture.TA);
       out.push({ name: a.name, px: px(b, 0, 0, Lecture.A, Lecture.A), small: px(t, 0, 0, Lecture.TA, Lecture.TA) });
     } catch (e) {} }).concat(armes.map(async n => { try {   // dans le tableau, une silhouette fait le tiers de l'image de assets/armes, centrée
-      const f = await (await fetch(new URL(`assets/armes/${n}.webp`, self.location.href))).blob(), o = await createImageBitmap(f), w = Math.round(o.width / 3), h = Math.round(o.height / 3); o.close();
+      const f = await (await charge(new URL(`assets/armes/${n}.webp`, self.location.href))).blob(), o = await createImageBitmap(f), w = Math.round(o.width / 3), h = Math.round(o.height / 3); o.close();
       gun.push({ name: n, px: px(await small(f, w, h), (90 - w) >> 1, (24 - h) >> 1, 90, 24).filter((_, i) => i % 4 === 3) });
     } catch (e) {} })));
-    Lecture.agents(out); Lecture.guns(gun);
   }
-  const ask = (type, data) => { try { ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: type + (++n), requestData: data || {} } })); } catch (e) {} };
-  const shot = () => { if (!cfg || !ws || ws.readyState !== 1) return; busy = Date.now(); ask('GetSourceScreenshot', { sourceName: src, imageFormat: 'jpg', imageWidth: 1280, imageHeight: 720, imageCompressionQuality: 92 }); };
+  function prepare(list, armes) {
+    const donne = () => { Lecture.agents(out); Lecture.guns(gun); sansIcones = !out.length || out.length < list.length; };
+    const tout = (async () => { for (;;) { const n = out.length; await icons(list.filter(a => !out.some(o => o.name === a.name)), armes.filter(x => !gun.some(o => o.name === x))); if (out.length > n || !n) donne(); if (!sansIcones || !list.length) return; await dodo(10000); } })().catch(x => console.error('PRIZM Cast, lecture : icônes', x));
+    return Promise.race([tout, dodo(4000).then(() => { if (out.length < list.length) donne(); })]);
+  }
+  const ask = (type, data) => { try { ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: type + (++n), requestData: data || {} } })); } catch (e) {} return type + n; };
+  /* chien de garde : tant qu'une réponse d'OBS est attendue, il sait quoi faire si elle n'arrive pas. Une image perdue est redemandée après 1,5 s, puis 3 s, puis 6 s ; ensuite la liaison est rouverte */
+  let chien = 0, voulu = '', muet = 0, refus = 0, rate = 0;
+  const garde = (ms, f) => { clearTimeout(chien); chien = setTimeout(f, ms); };
+  const silence = () => { if (++muet > 1) st('muet'); if (muet > 2) { muet = 0; open(); } else shot(); };
+  const liste = () => { garde(4000, () => { st('muet'); open(); }); ask('GetInputList'); };
+  /* une image reçue n'a pas pu être lue : à la troisième de suite, la régie dit pourquoi */
+  const echec = (s, x) => { if (++rate > 2) st(s, String(x && x.message || x)); if (rate === 1) console.error('PRIZM Cast, lecture : ' + s, x); };
+  const shot = () => { if (!cfg || !ws || ws.readyState !== 1) return; busy = Date.now(); garde(1500 << muet, silence); voulu = ask('GetSourceScreenshot', { sourceName: src, imageFormat: 'jpg', imageWidth: 1280, imageHeight: 720, imageCompressionQuality: 92 }); };
   const next = ms => { clearTimeout(timer); timer = setTimeout(shot, ms); };
   /* la source du fichier OBS s'appelle « Valorant » ; sinon la première capture trouvée */
   function choose(list) {
     const by = f => (list.find(f) || {}).inputName, kind = k => by(i => (i.unversionedInputKind || i.inputKind || '').includes(k));
     src = by(i => i.inputName === 'Valorant') || by(i => /valorant/i.test(i.inputName) && /capture/.test(i.inputKind)) || kind('game_capture') || kind('window_capture') || kind('monitor_capture') || '';
-    if (src) shot(); else { st('source'); timer = setTimeout(() => ask('GetInputList'), 3000); }
+    if (src) shot(); else { st('source'); timer = setTimeout(liste, 3000); }
   }
   /* cadre : où se trouve la barre dans l'image ; null, à sa place normale. L'image est redressée avant toute lecture */
   let cadre = null, perdu = 0, chT = -1e9;
@@ -365,7 +389,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   }
   async function image(b, t) {
     /* barre pas vue depuis un moment : on la cherche ailleurs, une fois toutes les 1,5 s */
-    if (perdu > 12 && performance.now() - chT > 1500) { chT = performance.now(); cadrer(b); }
+    if (perdu > 12 && performance.now() - chT > 1500) { chT = performance.now(); Lecture.zone('le cadrage', () => cadrer(b)); }
     pose(b, cadre); b.close(); g.setTransform(1, 0, 0, 1, 0, 0);
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
     sans = lu.planted || lu.time[1] > .8 || lu.slots.filter(s => s.ok).length > 1 ? 0 : sans + 1;
@@ -373,32 +397,38 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       lu.planted ||   // le spike posé se reconnaît : la barre est à sa place, même sans chrono et avec peu de joueurs en vie
       lu.time[1] > .8 && lu.l[1] > .85 && lu.r[1] > .85 ? 0 : perdu + 1;
     /* le tableau ouvert est long à lire (40 ms) : 4 fois par seconde suffisent */
-    const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.board(tb); if (tab) tabT = m;
-    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t, sx: cadre ? cadre.sx : 1 });
+    const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.zone('le tableau', () => Lecture.board(tb), null); if (tab) tabT = m;
+    postMessage({ lu, bas: Lecture.zone('le bas de l\'écran', () => Lecture.low(px(640, Lecture.H)), null), tab, hist: tab && Lecture.zone('les rounds précédents', () => Lecture.hist(tb), null), t, sx: cadre ? cadre.sx : 1 });
   }
   function open() {
-    clearTimeout(retry); clearTimeout(timer); last = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); if (cfg) retry = setTimeout(open, 3000); };
+    clearTimeout(retry); clearTimeout(timer); clearTimeout(chien); voulu = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); clearTimeout(chien); if (cfg) retry = setTimeout(open, 3000); };
     try { s = ws = new WebSocket('ws://127.0.0.1:' + cfg.port); } catch (e) { st('absent'); return again(); }
+    garde(6000, () => { st('muet'); s.onclose = null; s.close(); again(); });   // OBS a décroché mais ne dit rien
     s.onclose = e => { if (s !== ws) return; if (e.code === 4009) st('refuse'); else st('absent'); again(); };
-    s.onmessage = async e => {   // s !== ws : réponse d'une ancienne connexion, arrivée après une pause
+    s.onmessage = e => recu(e).catch(x => { console.error('PRIZM Cast, lecture', x); st('bug', x.message); garde(3000, open); });   // quoi qu'il arrive, on repart
+    async function recu(e) {   // s !== ws : réponse d'une ancienne connexion, arrivée après une pause
       if (s !== ws) return; let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.op === 0) {
         const a = m.d.authentication, d = { rpcVersion: 1, eventSubscriptions: 0 };
         if (a) d.authentication = await sha(await sha(cfg.key + a.salt) + a.challenge); if (s === ws) s.send(JSON.stringify({ op: 1, d }));
-      } else if (m.op === 2) { await ready; if (s === ws) ask('GetInputList'); }
+      } else if (m.op === 2) { garde(9000, open); await ready; if (s === ws) liste(); }
       else if (m.op === 7) {
         const ok = m.d.requestStatus && m.d.requestStatus.result, r = m.d.responseData || {};
-        if (m.d.requestType === 'GetInputList') return choose(ok ? r.inputs || [] : []);
-        if (!ok) { st('source'); src = ''; clearTimeout(timer); timer = setTimeout(() => ask('GetInputList'), 2000); return; }
-        cout += (Math.min(500, Date.now() - busy) - cout) * .2; let bad = false; try { await image(await createImageBitmap(await (await fetch(r.imageData)).blob()), performance.now()); } catch (x) { bad = true; }
-        if (s !== ws) return; bad ? st('source') : st('ok', src);
+        if (m.d.requestType === 'GetInputList') { clearTimeout(chien); if (ok) return choose(r.inputs || []); st('charge'); timer = setTimeout(liste, 1000); return; }   // OBS démarre ou change de collection de scènes
+        if (m.d.requestId !== voulu) return; voulu = ''; garde(6000, open); muet = 0;   // réponse arrivée trop tard : une autre image a déjà été demandée
+        /* image refusée : souvent une fraction de seconde (Alt+Tab, changement de résolution). Cinq essais rapides avant de le dire et de revoir la liste des sources */
+        if (!ok) { clearTimeout(timer); if (++refus < 5) return next(200); st('vide', src); timer = setTimeout(liste, 1000); return; }
+        cout += (Math.min(500, Date.now() - busy) - cout) * .2; refus = 0; let b = null;
+        try { b = await createImageBitmap(await (await fetch(r.imageData)).blob()); } catch (x) { echec('image', x); }
+        if (s !== ws) return b && b.close();
+        if (b) try { await image(b, performance.now()); rate = 0; st('ok', Lecture.pannes().concat(sansIcones ? 'les portraits des agents' : []).join(', ')); } catch (x) { echec('bug', x); }
         next(Math.max(15, pas() - (Date.now() - busy)));
       }
-    };
+    }
   }
   onmessage = async e => {
     if (e.data.image) { await ready; return image(e.data.image, e.data.t); }   // vidéo ou capture ouverte dans la page Aperçu
-    if (e.data.stop) { cfg = null; clearTimeout(timer); clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); ws = null; } last = ''; return; }
-    const c = e.data.start; if (!ready) ready = icons(c.icons, c.armes || []); if (c.port) { cfg = c; open(); }
+    if (e.data.stop) { cfg = null; clearTimeout(timer); clearTimeout(retry); clearTimeout(chien); if (ws) { ws.onclose = null; ws.close(); ws = null; } st('arret'); last = ''; return; }
+    const c = e.data.start; if (!demandees) { demandees = c.icons.length > 0; ready = prepare(c.icons, c.armes || []); } if (c.port) { cfg = c; last = ''; etat = { st: 'ouvre', d: '' }; open(); }
   };
 })();
