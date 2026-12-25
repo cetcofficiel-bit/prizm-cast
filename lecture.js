@@ -370,6 +370,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
     sans = lu.planted || lu.time[1] > .8 || lu.slots.filter(s => s.ok).length > 1 ? 0 : sans + 1;
     perdu = lu.slots.filter(s => s.ok).length > 3 ||   // une ou deux têtes seules : souvent un hasard dans une image étirée
+      lu.planted ||   // le spike posé se reconnaît : la barre est à sa place, même sans chrono et avec peu de joueurs en vie
       lu.time[1] > .8 && lu.l[1] > .85 && lu.r[1] > .85 ? 0 : perdu + 1;
     /* le tableau ouvert est long à lire (40 ms) : 4 fois par seconde suffisent */
     const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.board(tb); if (tab) tabT = m;
