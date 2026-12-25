@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRIZM Cast : diagnostic de lecture</title>
+<!-- À ouvrir sur le PC de l'observateur (double-clic), OBS lancé, serveur WebSocket activé.
+     Ne modifie rien dans OBS. N'envoie rien sur Internet : tout reste entre cette page et OBS. -->
+<style>
+  body { margin: 0; background: #14161a; color: #e9ebee; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } p { margin: 8px 0; color: #b9bec6; } li { color: #b9bec6; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; } label { display: grid; gap: 4px; font-size: 14px; }
+  input, select, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a3f48; background: #1d2026; color: inherit; }
+  button { background: #e9ebee; color: #14161a; border: 0; font-weight: 600; cursor: pointer; } button:disabled { opacity: .4; cursor: default; }
+  .l { display: flex; gap: 10px; flex-wrap: wrap; } #etat { min-height: 1.5em; color: #ffd27a; }
+  pre { background: #0d0f12; padding: 16px; border-radius: 8px; overflow-x: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; white-space: pre; }
+</style>
+<main>
+  <h1>Diagnostic de lecture</h1>
+  <p>Mesure ce que coûte la lecture de Valorant sur ce PC. Dure environ une minute. À lancer hors direct : la fin du test demande plus d'images à OBS que d'habitude.</p>
+  <form id="f">
+    <label>Mot de passe WebSocket d'OBS <input id="cle" type="password" autocomplete="off"></label>
+    <label>Port <input id="port" value="4455" inputmode="numeric"></label>
+    <label>Source à lire <input id="src" value="Valorant"></label>
+    <label>Situation <select id="sit"><option>Valorant en partie, vue observateur</option><option>Valorant en partie, vue joueur</option><option>Valorant au menu</option><option>Valorant fermé</option></select></label>
+    <div class="l" style="grid-column:1/-1"><button id="go">Lancer le test</button> <button id="save" type="button" disabled>Enregistrer le résultat</button> <button id="imgs" type="button" disabled>Enregistrer 3 images</button></div>
+  </form>
+  <p id="etat" role="status"></p>
+  <pre id="out">Le résultat s'affichera ici.</pre>
+</main>
+<script src="../../lecture.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), att0 = new Map();
+/* attente faite dans un Worker : Chrome ralentit les minuteries d'une page cachée derrière le jeu */
+const horloge = new Worker(URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(e.data[0]), e.data[1])'], { type: 'text/javascript' }))); let nd = 0;
+horloge.onmessage = e => { att0.get(e.data)(); att0.delete(e.data); }; const dodo = ms => new Promise(r => { att0.set(++nd, r); horloge.postMessage([nd, ms]); });
+const q = (a, p) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : NaN; };
+const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
+let ws = null, n = 0; const att = new Map(), images = [];
+const ecrit = l => { $('#out').textContent += l + '\n'; }, etat = t => { $('#etat').textContent = t; };
+const ligne = (nom, a) => ecrit(nom.padEnd(46) + (a.length ? `médiane ${q(a, .5).toFixed(1).padStart(6)}   p95 ${q(a, .95).toFixed(1).padStart(6)}   max ${Math.max(...a).toFixed(1).padStart(6)} ms` : 'pas mesuré'));
+
+function lien(port, cle) {
+  return new Promise((ok, non) => {
+    ws = new WebSocket('ws://127.0.0.1:' + port); let pret = false;
+    ws.onclose = e => { non(new Error(e.code === 4009 ? 'Mot de passe refusé par OBS.' : pret ? 'OBS a coupé la liaison.' : 'OBS ne répond pas : active le serveur WebSocket (Outils, Paramètres du serveur WebSocket) et vérifie le port.')); for (const r of att.values()) r({ requestStatus: { result: false, comment: 'liaison coupée' } }); att.clear(); };
+    ws.onmessage = async e => { const m = JSON.parse(e.data);
+      if (m.op === 0) { const a = m.d.authentication, d = { rpcVersion: 1, eventSubscriptions: 0 }; if (a) d.authentication = await sha(await sha(cle + a.salt) + a.challenge); ws.send(JSON.stringify({ op: 1, d })); }
+      else if (m.op === 2) { pret = true; ok(m.d); }
+      else if (m.op === 7) { const r = att.get(m.d.requestId); att.delete(m.d.requestId); if (r) r(m.d); } };
+  });
+}
+/* une réponse d'OBS attendue 5 s au plus : la page ne reste jamais bloquée */
+const ask = (type, d) => new Promise((ok, non) => { const id = 'd' + (++n), z = setTimeout(() => { att.delete(id); non(new Error('OBS n\'a pas répondu en 5 s à ' + type)); }, 5000);
+  att.set(id, r => { clearTimeout(z); r.requestStatus.result ? ok(r.responseData || {}) : non(new Error(type + ' : ' + (r.requestStatus.comment || 'refusé'))); }); ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: d || {} } })); });
+const shot = (s, w, h, f = 'jpg', k = 92) => ask('GetSourceScreenshot', { sourceName: s, imageFormat: f, ...(w ? { imageWidth: w, imageHeight: h } : {}), ...(f === 'jpg' ? { imageCompressionQuality: k } : {}) });
+async function serie(nom, fn, k = 50) { etat(nom + '…'); const L = []; for (let i = 0; i < k; i++) { const t = performance.now(); await fn(); L.push(performance.now() - t); await dodo(30 + Math.random() * 40); } ligne(nom, L); return L; }
+/* charge : pendant dix secondes, ce que fait OBS avec ou sans captures */
+async function charge(nom, per, fn) {
+  etat(nom + '…'); const a = await ask('GetStats'), t0 = performance.now(), R = [], C = [], F = []; let k = 0, j = 0;
+  while (performance.now() - t0 < 10000) { const t = performance.now(); if (fn) { await fn(); k++; } if (j++ % 5 === 0 || !fn) { const s = await ask('GetStats'); R.push(s.averageFrameRenderTime); C.push(s.cpuUsage); F.push(s.activeFps); } await dodo(Math.max(1, per - (performance.now() - t))); }
+  const b = await ask('GetStats'), im = b.renderTotalFrames - a.renderTotalFrames;
+  ecrit(nom.padEnd(46) + `${(k / 10).toFixed(0).padStart(3)} captures/s   rendu OBS ${q(R, .5).toFixed(1).padStart(5)} ms/image   sautées ${b.renderSkippedFrames - a.renderSkippedFrames}/${im}   ${q(F, .5).toFixed(0)} fps   CPU OBS ${q(C, .5).toFixed(1)} %`);
+}
+async function lecteur() {   // les vraies icônes d'agents, comme dans l'overlay ; sans Internet, la lecture est mesurée sans elles
+  try { const L = (await (await fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true')).json()).data, c = new OffscreenCanvas(60, 60), z = c.getContext('2d', { willReadFrequently: true }), out = [];
+    for (const a of L) { const b = await (await fetch(a.displayIcon)).blob(), px = async k => { const i = await createImageBitmap(b, { resizeWidth: k, resizeHeight: k, resizeQuality: 'high' }); z.clearRect(0, 0, 60, 60); z.drawImage(i, 0, 0); i.close(); return z.getImageData(0, 0, k, k).data; }; out.push({ name: a.displayName, px: await px(Lecture.A), small: await px(Lecture.TA) }); }
+    Lecture.agents(out); return out.length; } catch (e) { return 0; }
+}
+$('#f').onsubmit = async ev => {
+  ev.preventDefault(); $('#go').disabled = true; $('#save').disabled = $('#imgs').disabled = true; $('#out').textContent = ''; images.length = 0; const S = $('#src').value.trim();
+  try {
+    etat('Connexion à OBS…'); await lien(+$('#port').value, $('#cle').value); const v = await ask('GetVersion'), vid = await ask('GetVideoSettings');
+    ecrit(`PRIZM Cast, diagnostic de lecture, ${new Date().toLocaleString('fr-FR')}`); ecrit(`Situation : ${$('#sit').value}`);
+    ecrit(`OBS ${v.obsVersion}, obs-websocket ${v.obsWebSocketVersion}, ${v.platformDescription}`); ecrit(`Canevas ${vid.baseWidth}×${vid.baseHeight}, sortie ${vid.outputWidth}×${vid.outputHeight}, ${(vid.fpsNumerator / vid.fpsDenominator).toFixed(0)} fps`);
+    ecrit(`Processeur : ${navigator.hardwareConcurrency} fils ; navigateur : ${(navigator.userAgent.match(/(Edg|Chrome|Firefox)\/[\d.]+/) || ['?'])[0]}`);
+    const L = (await ask('GetInputList')).inputs, i = L.find(x => x.inputName === S); if (!i) throw new Error(`Source « ${S} » absente. Sources trouvées : ${L.map(x => x.inputName).join(', ')}`);
+    const o = await createImageBitmap(await (await fetch((await shot(S)).imageData)).blob()); ecrit(`Source « ${S} » (${i.unversionedInputKind}) : ${o.width}×${o.height}`); o.close();
+    ecrit('\n1. Temps de réponse d\'OBS');
+    await serie('aller-retour vide', () => ask('GetVersion')); const p = await serie('capture 8×8 (attente + rendu)', () => shot(S, 8, 8)), pe = await serie('capture 640×360, JPEG 92', () => shot(S, 640, 360));
+    let im = null; const ac = await serie('capture 1280×720, JPEG 92 (aujourd\'hui)', async () => { im = (await shot(S, 1280, 720)).imageData; }), gr = await serie('capture 1920×1080, JPEG 92', () => shot(S, 1920, 1080), 30);
+    /* droite entre 640×360 et 1920×1080 : ce que coûterait une bande de 1920×240 */
+    const pente = (q(gr, .5) - q(pe, .5)) / (1920 * 1080 - 640 * 360); ecrit('bandes utiles 1920×240 (ESTIMÉ)'.padEnd(46) + `médiane ${(q(pe, .5) + pente * (1920 * 240 - 640 * 360)).toFixed(1).padStart(6)} ms`);
+    if ((await ask('GetSceneList')).scenes.some(s => s.sceneName === 'PRIZM lecture')) await serie('scène « PRIZM lecture » (mesuré)', () => shot('PRIZM lecture'));
+    ecrit(`poids de l'image actuelle : ${Math.round(im.length / 1024)} Ko`);
+    ecrit('\n2. Lecture dans ce navigateur'); etat('Icônes des agents…'); const na = await lecteur(), T = { d: [], l: [] }, c = new OffscreenCanvas(1280, 720), g = c.getContext('2d', { willReadFrequently: true }); let lu = null; etat('Lecture…');
+    for (let k = 0; k < 40; k++) { const t0 = performance.now(), b = await createImageBitmap(await (await fetch(im)).blob()); g.drawImage(b, 0, 0, 1280, 720); b.close(); const h = g.getImageData(0, 0, 1280, 80).data, ba = g.getImageData(0, 640, 1280, 80).data, t1 = performance.now(); lu = Lecture.read(h); Lecture.low(ba); T.d.push(t1 - t0); T.l.push(performance.now() - t1); await dodo(5); }
+    ligne('décodage du JPEG et relecture des pixels', T.d); ligne(`lecture de la barre et du bas (${na} agents)`, T.l);
+    ecrit(`lu sur la dernière image : score ${lu.l[0]}-${lu.r[0]} (sûreté ${lu.l[1].toFixed(2)}, ${lu.r[1].toFixed(2)}), ${lu.planted ? 'spike posé' : `chrono ${lu.time[0]} (${lu.time[1].toFixed(2)})`}, portraits ${lu.slots.filter(s => s.ok).length}/10`);
+    ecrit('\n3. Ce que les captures coûtent à OBS'); await charge('sans capture', 250); await charge('720p, rythme d\'aujourd\'hui (10/s au mieux)', 100, () => shot(S, 1280, 720)); await charge('720p, rythme double (20/s au mieux)', 50, () => shot(S, 1280, 720));
+    const c0 = q(ac, .5), per = Math.max(100, Math.min(400, c0 * 3)); ecrit('\n4. Ce que ça donne avec le code actuel (CALCULÉ)');
+    ecrit(`période de lecture : environ ${per.toFixed(0)} ms ; une information confirmée par 2 lectures arrive en ${(per * .5 + c0 + per + q(T.d, .5) + q(T.l, .5)).toFixed(0)} ms en moyenne, ${(per + c0 + per + q(T.d, .5) + q(T.l, .5)).toFixed(0)} ms au pire`);
+    images.push(['actuelle-720p.jpg', im]); images.push(['native.png', (await shot(S, 0, 0, 'png')).imageData]); images.push(['native-92.jpg', (await shot(S, 0, 0)).imageData]);
+    etat('Terminé. Enregistre le résultat, et les 3 images si la situation est « vue observateur ».'); $('#save').disabled = $('#imgs').disabled = false;
+  } catch (e) { etat(e.message); ecrit('\nARRÊT : ' + e.message); $('#save').disabled = false; }
+  if (ws) { ws.onclose = null; ws.close(); } $('#go').disabled = false;
+};
+const garde = (nom, url) => { const a = document.createElement('a'); a.href = url; a.download = nom; a.click(); };
+$('#save').onclick = () => garde(`diagnostic-${Date.now()}.txt`, URL.createObjectURL(new Blob([$('#out').textContent], { type: 'text/plain' })));
+$('#imgs').onclick = async () => { for (const [n, u] of images) { garde(n, URL.createObjectURL(await (await fetch(u)).blob())); await dodo(400); } };
+</script>
+</html>
