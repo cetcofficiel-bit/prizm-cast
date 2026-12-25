@@ -84,7 +84,7 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     const joues = (p, f, ms) => p.evaluate(async ([f, ms]) => { __L.length = 0; (0, eval)(f); await new Promise(r => setTimeout(r, ms)); return __L.join(' '); }, [f, ms]);
     let p = await sons({ sound: true });
     const durees = await p.evaluate(() => SONS.map(k => SON[k] ? SON[k].duration : 0));
-    ok(durees.length === 15 && durees.every(d => d > .15 && d < 6), 'sons : les 15 fichiers se chargent', durees.join(' '));
+    ok(durees.length === 17 && durees.every(d => d > .15 && d < 6), 'sons : les 17 fichiers se chargent', durees.join(' '));
     let l = await joues(p, "ENGINE.show('winner')", 2500); ok(l === 'entree victoire-map', "sons : entrée d'un écran, puis victoire de map", l);
     l = await joues(p, "ENGINE.show('mvp')", 4500); ok(/ mvp$/.test(l), 'sons : MVP', l);
     l = await joues(p, "ENGINE.show('series')", 6000); ok(/victoire-serie$/.test(l), 'sons : victoire de série', l);
@@ -95,6 +95,8 @@ const FAKE = `var supabase = { createClient() { return { channel(name, cfg) {
     l = await joues(p, "{ const d = HUD.demo('duel'); d.score.A++; d.event = { kind: 'round', team: 'A' }; HUD.set(d); }", 300); ok(l === 'score round-gagne', 'sons : round gagné', l);
     l = await joues(p, "{ const d = HUD.demo('duel'); d.score.A++; d.event = { kind: 'match', team: 'A' }; HUD.set(d); }", 300); ok(l === 'balle-de-match', 'sons : balle de match', l);
     l = await joues(p, "{ const d = HUD.demo('spike'); HUD.set(d); }", 300); ok(!/balle|round|clutch/.test(l), 'sons : rien pour le spike', l);
+    l = await joues(p, "{ const d = HUD.demo('cote'); HUD.set(d); }", 300); ok(/\bcote$/.test(l) && !/jeu-entree/.test(l), 'sons : changement de côté', l);
+    l = await joues(p, "ENGINE.show('veto')", 3500); ok(/^entree papiers/.test(l), 'sons : les cartes du veto', l);
     ok(!p.errs.length, 'sons : aucune erreur', p.errs.join(' | '));
     p = await sons({ sound: true, soundJeu: false }); await p.evaluate(async () => { await HUD.ready(); HUD.set(HUD.demo('duel'), true); });
     l = await joues(p, 'HUD.show(true)', 300); ok(l === '', 'sons : « Écrans » laisse le jeu muet', l);

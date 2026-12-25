@@ -1125,7 +1125,7 @@ const STG = {
       .set(el, { visibility: 'hidden' });
     if (onCover) tl.call(onCover, null, C);
     if (onReveal) tl.call(onReveal, null, R + .2);
-    tl.call(() => sfx('entree'), null, .001).call(() => sfx('sortie'), null, R);
+    tl.call(() => sfx('glisse'), null, .001).call(() => sfx('glisse'), null, R);
     return tl;
   }
 };
@@ -1560,7 +1560,7 @@ SCREENS.scoreboard = {
       fadeUp(c, $(cd, '.inf'), at + .22, { y: 12, d: .5 });
       countUp(c, $(cd, '.rw b.big'), at + .22, .6);
     }));
-    c.call(() => sfx('chiffres'), null, .4);
+    c.call(() => sfx('papiers'), null, .14).call(() => sfx('chiffres'), null, .4);
     fadeUp(c, $$(r, '.sb-map .mk,.sb-map .mn,.sb-map .mw'), .35, { s: .05 });
     const mt = $(r, '.card .mvt');
     if (mt) c.fromTo(mt, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .4, ease: IN }, .7);
@@ -1751,7 +1751,7 @@ SCREENS.leaders = {
       fadeUp(c, $$(cd, '.ld-k,.ld-v,.ld-n,.ld-t'), at + .24, { y: 12, d: .5, s: .04 });
       countUp(c, $(cd, '.ld-v'), at + .28, .7);
     });
-    c.call(() => sfx('chiffres'), null, .5);
+    c.call(() => sfx('papiers'), null, .2).call(() => sfx('chiffres'), null, .5);
     chromeIn(c, r, .1);
     return tl.add(c, D);
   },
@@ -1803,7 +1803,7 @@ SCREENS.maps = {
   },
   in(r, o) {
     const tl = gsap.timeline(), D = bgIn(tl, r, o), c = gsap.timeline(), L = mpLayout();
-    headIn(c, r);
+    headIn(c, r); c.call(() => sfx('papiers'), null, .2);
     $$(r, '.mp-tile').forEach((t, i) => {
       const at = .2 + i * .09, im = $(t, '.im');
       c.fromTo(t, { clipPath: cutClip0(L.w, 620) }, { clipPath: cutClip(L.w, 620), duration: .8, ease: IN }, at);
@@ -1989,6 +1989,7 @@ SCREENS.veto = {
     fadeUp(c, $(r, '.ld-head .kick'), 0, { y: 12 });
     riseChars(c, $(r, '.ld-title'), .06);
     // les étapes s'ouvrent dans l'ordre du veto
+    c.call(() => sfx('papiers'), null, .2);
     $$(r, '.vt-tile').forEach((t, i) => {
       const at = .2 + i * .07, im = $(t, '.im');
       c.fromTo(t, { clipPath: cutClip0(VT_W, VT_H) }, { clipPath: cutClip(VT_W, VT_H), duration: .75, ease: IN }, at);
@@ -2173,7 +2174,7 @@ function ambient(r) {
    Un fichier par moment dans assets/sons/. Fichier absent ou illisible (page ouverte sans serveur) : un souffle ou un impact synthétisé le remplace.
    Coupé dans l'aperçu de la régie. Dans OBS, « Contrôler l'audio via OBS » règle son volume.
    sfx(nom, { v: volume, at: secondes d'attente, jeu: son de l'overlay de jeu, r: vitesse }) */
-const SONS = ['volet', 'entree', 'sortie', 'glisse', 'victoire-serie', 'victoire-map', 'mvp', 'ban', 'chiffres', 'jeu-entree', 'score', 'elimine', 'clutch', 'round-gagne', 'balle-de-match'], SON = {};
+const SONS = ['volet', 'entree', 'sortie', 'glisse', 'victoire-serie', 'victoire-map', 'mvp', 'ban', 'chiffres', 'papiers', 'jeu-entree', 'cote', 'score', 'elimine', 'clutch', 'round-gagne', 'balle-de-match'], SON = {};
 const son = jeu => !!S.brand.sound && (!jeu || S.brand.soundJeu) && !QUIET && !LITE && !DEBUG;
 function sonsPrets() {
   if (!S.brand.sound || LITE || DEBUG) return Promise.resolve();
@@ -2204,7 +2205,7 @@ function sfxCoupe() { if (!sfx.on) return; const t = sfx.c.currentTime; sfx.on.f
 function synthe(k, g, t) {
   const C = sfx.c, hit = /victoire|balle|clutch|round/.test(k); if (!hit && !/volet|entree|sortie|glisse/.test(k)) return;
   if (!sfx.b) { sfx.b = C.createBuffer(1, C.sampleRate * 1.2, C.sampleRate); const d = sfx.b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  if (k === 'victoire-serie') t += 2.08;
+  t += { 'victoire-serie': 2.08, 'victoire-map': .2, 'round-gagne': .26, clutch: .26, 'balle-de-match': .26 }[k] || 0;
   if (hit) {
     const o = C.createOscillator(), og = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .55);
     og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.7, t + .02); og.gain.exponentialRampToValueAtTime(.0001, t + .9);
@@ -2298,12 +2299,12 @@ const ENGINE = {
       // la scène du jeu (sans les webcams) tout de suite, pendant que l'écran couvre encore l'image
       obsGo('none', true);
       if (!old.length) return;
-      sfx('sortie'); const o = old.pop(); old.forEach(drop);
+      sfx('glisse'); const o = old.pop(); old.forEach(drop);
       this.tl = SCREENS[o.dataset.s].out(o).eventCallback('onComplete', () => drop(o));
       return this.tl;
     }
     if (!old.length || opts.fresh) {
-      old.forEach(drop); sfx('entree');
+      old.forEach(drop); sfx('glisse');
       const r = this.mount(name);
       this.tl = SCREENS[name].in(r).eventCallback('onComplete', () => this.startLoop(r));
       return this.tl;
@@ -2574,7 +2575,7 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=5c3039fb"></script>
+<script src="jeu.js?v=4d1b7daf"></script>
 <script src="auto.js?v=28853383"></script>
 </body>
 </html>

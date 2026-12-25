@@ -148,9 +148,11 @@ La couleur d'accent se choisit dans « Réglages → Événement » de la régie
 
 Les textes des écrans sont en anglais par défaut, ou en français (« Réglages → Événement → Langue des écrans »).
 
-« Réglages → Événement → Son » : **Coupé**, **Écrans** (volet, entrées et sorties, victoire de map et de série, MVP, bans, chiffres) ou **Écrans et jeu** (en plus : arrivée de l'overlay de jeu, changement de côté, score, joueur éliminé, 1 contre X, round gagné, balle de map et de match). Le spike n'a pas de son, le jeu a déjà le sien. Le son est coupé dans l'aperçu de la régie. Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume.
+« Réglages → Événement → Son » : **Coupé**, **Écrans** (volet, entrées et sorties, victoire de map et de série, MVP, bans, cartes, chiffres) ou **Écrans et jeu** (en plus : arrivée de l'overlay de jeu, changement de côté, score, joueur éliminé, 1 contre X, round gagné, balle de map et de match). Le spike n'a pas de son, le jeu a déjà le sien. Le son est coupé dans l'aperçu de la régie. Dans OBS, coche « Contrôler l'audio via OBS » dans la source navigateur pour régler son volume.
 
-Les sons sont dans `assets/sons/` (`volet.ogg`, `score.ogg`…). Pour en changer un, remplace le fichier en gardant son nom ; s'il manque, un son simple fabriqué par le navigateur prend sa place. Dans `volet`, l'impact tombe à 1,18 s et la vague repart à 1,76 s ; dans `victoire-serie`, l'impact est à 2,1 s.
+Les sons sont dans `assets/sons/` (`volet.ogg`, `score.ogg`…). Pour en changer un, remplace le fichier en gardant son nom ; s'il manque, un son simple fabriqué par le navigateur prend sa place. Chaque son démarre avec son animation, le choc doit donc tomber au bon moment : `volet` 1,18 s (la vague repart à 1,76 s), `victoire-serie` 2,1 s, `victoire-map` 0,22 s, `round-gagne`, `clutch` et `balle-de-match` 0,28 s, `cote` 0,28 s puis 2,05 s, `score` 0,46 s. `entree` et `sortie` suivent deux vagues, à 0,25 s et 0,83 s.
+
+Ce sont des bruitages, sans musique, mixés à partir d'enregistrements libres de droits (CC0) : VCSL, VSCO 2 CE et des collections de bruitages CC0.
 
 ## Mise en ligne (GitHub Pages)
 

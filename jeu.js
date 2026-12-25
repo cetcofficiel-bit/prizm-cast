@@ -231,7 +231,7 @@ const HUD = (() => {
   const COTE = 6; let coteKey = '', coteTl = null, coteFin = 0;
   /* sons de l'overlay de jeu (« Son » de la régie sur « Écrans et jeu ») ; un seul bruit de carte par image, même si deux joueurs tombent ensemble */
   const bruit = (k, o) => { if (typeof sfx === 'function') sfx(k, { jeu: true, ...o }); };
-  const EVSON = { round: ['round-gagne', .28], clutch: ['clutch', .28], match: ['balle-de-match', 0], map: ['balle-de-match', 0] };
+  const EVSON = { round: ['round-gagne', 0], clutch: ['clutch', 0], match: ['balle-de-match', 0], map: ['balle-de-match', 0] };
   function cote(d, still) {
     const key = d.cote ? d.round + d.cote : '', bx = q('.jx-cote'); if (key === coteKey) return; coteKey = key; if (coteTl) coteTl.kill(); coteFin = 0;
     const vide = () => { bx.innerHTML = ''; gsap.set(bx, { visibility: 'hidden' }); };
@@ -246,7 +246,7 @@ const HUD = (() => {
     const X0 = [560 + 34 + 53, 560 + 410 + 53], Y0 = 92 + 122, bas = [[470, 91], [1200, 91]];   // sur l'affiche ; puis sous chaque équipe
     gsap.set(bx, { visibility: 'inherit' }); if (still) { E.forEach((e, i) => gsap.set(e, { x: X0[i], y: Y0, rotation: i ? 1 : -1 })); return; }
     coteFin = performance.now() + COTE * 1000; E.forEach((e, i) => gsap.set(e, { x: X0[1 - i], y: Y0, rotation: i ? -1 : 1, opacity: 0, scale: 1.5 }));
-    if (!still) bruit('jeu-entree'); coteTl = gsap.timeline().fromTo(af, { scale: 1.45, rotation: -7, opacity: 0 }, { scale: 1, rotation: -.4, opacity: 1, duration: .28, ease: 'power3.in' }, 0).to(E, { scale: 1, opacity: 1, duration: .22, ease: 'power3.in', stagger: .08 }, .3)
+    if (!still) bruit('cote'); coteTl = gsap.timeline().fromTo(af, { scale: 1.45, rotation: -7, opacity: 0 }, { scale: 1, rotation: -.4, opacity: 1, duration: .28, ease: 'power3.in' }, 0).to(E, { scale: 1, opacity: 1, duration: .22, ease: 'power3.in', stagger: .08 }, .3)
       .to(E, { x: i => X0[i], duration: .8, ease: 'power3.inOut' }, 1.25).to(E, { y: i => Y0 + (i ? 44 : -44), scale: i => i ? 1.14 : 1.06, rotation: i => i ? 5 : -5, duration: .4, ease: 'sine.out' }, 1.25).to(E, { y: Y0, scale: 1, rotation: i => i ? 1 : -1, duration: .4, ease: 'power3.in' }, 1.65)
       .fromTo(af, { y: 0 }, { y: 5, duration: .06, yoyo: true, repeat: 1, immediateRender: false }, 2.05)
       .to(af, { y: 110, x: 30, rotation: 8, opacity: 0, duration: .3, ease: 'power2.in' }, COTE - .6).to(E, { x: i => bas[i][0], y: i => bas[i][1], scale: .82, duration: .5, ease: 'power3.inOut' }, COTE - .55);
@@ -277,7 +277,7 @@ const HUD = (() => {
       const b = q(`[data-sc="${k}"]`), v = String(d.score[k]);
       if (!was || String(was.score[k]) !== v) {   // le score change : l'ancien papier s'arrache, le nouveau se colle
         const old = b.firstElementChild, n = scorePaper(k, v); b.prepend(n);
-        if (old && z) { if (+v) bruit('score', { at: .12 }); gsap.to(old, { y: 170, x: 36, rotation: 28, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => old.remove() }); gsap.fromTo(n, { scale: 1.5, rotation: -12, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .26, delay: .2, ease: 'power3.in' }); }
+        if (old && z) { if (+v) bruit('score'); gsap.to(old, { y: 170, x: 36, rotation: 28, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => old.remove() }); gsap.fromTo(n, { scale: 1.5, rotation: -12, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .26, delay: .2, ease: 'power3.in' }); }
         else if (old) old.remove();
       }
       // porteur du spike : carte surlignée, étiquette au-dessus ; les cartes d'au-dessus montent pour lui faire la place
@@ -294,7 +294,7 @@ const HUD = (() => {
         }
       });
     }
-    if (z && was && ['A', 'B'].some(k => d.players[k].some((p, i) => p.dead && was.players[k][i] && !was.players[k][i].dead))) bruit('elimine');
+    if (z && was && ['A', 'B'].some(k => d.players[k].some((p, i) => p.dead && was.players[k][i] && !was.players[k][i].dead))) bruit('elimine', { at: .2 });
     for (const k of ['A', 'B']) q(`[data-ro="${k}"]`).textContent = d.atk ? T(k === d.atk ? 'Attack' : 'Defense') : '';
     q('.jx-mid .rd').textContent = d.spike ? T('Spike planted') : `Round ${d.round}${d.achat ? T(', buy phase') : ''}`; eco(d, still); cote(d, still);
     const tm = q('.jx-mid .tm'), sp = q('.jx-mid .sp');
@@ -305,7 +305,7 @@ const HUD = (() => {
   function show(on, still) {
     if (!el) return; gsap.killTweensOf(el);
     if (!on) return gsap.to(el, { autoAlpha: 0, duration: still ? 0 : .25 });
-    gsap.set(el, { autoAlpha: 1 }); if (still) return; bruit('jeu-entree', { at: .3 });
+    gsap.set(el, { autoAlpha: 1 }); if (still) return; bruit('jeu-entree');
     const tl = gsap.timeline().fromTo(q('.jx-top'), { y: -170 }, { y: 0, duration: .6, ease: IN }, 0)
       .fromTo([q('.jx-ser'), q('.jx-evt')], { y: -40 }, { y: 0, duration: .5, ease: IN }, .3).fromTo(q('.jx-spo'), { opacity: 0 }, { opacity: 1, duration: .5 }, .6)
       .from($$(el, '.jx-sc .pc'), { scale: 1.6, opacity: 0, rotation: -14, duration: .26, ease: 'power3.in', stagger: .09 }, .42);
