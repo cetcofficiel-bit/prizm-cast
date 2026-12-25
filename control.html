@@ -296,7 +296,7 @@ details.set>div{padding:4px 0 16px}
         <button class="sbtn" data-s="arbre">Arbre du tournoi<kbd>9</kbd></button>
       </div>
       <div class="line">Overlay de jeu<div class="seg" id="jeuSeg"><button data-jeu="0">Masqué</button><button data-jeu="1">Affiché</button></div></div>
-      <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
+      <div id="jeuBox" hidden><p class="hint" id="jeuInfo" aria-live="polite"></p><p class="hint" id="jeuCad"></p><button class="btn wide" id="jeuSwap">Inverser les équipes</button></div>
     </section>
   </div>
 
@@ -680,6 +680,7 @@ function obsInfo() {
 /* ---------- overlay de jeu : ce que l'overlay lit dans OBS ---------- */
 let JEU = null, JEUFIN = false, KDALU = ''; // dernier message de l'overlay ; map en cours déjà finie
 function onJeu(p) {
+  if (p && p.cad) { if (JEU && JEU.from === p.from) { CAD = { ...p.cad, from: p.from, at: Date.now() }; cadInfo(); } return; }
   if (!p || typeof p.st !== 'string') return;
   // plusieurs overlays dans la salle : celui qui lit le jeu l'emporte
   if (JEU && JEU.from !== p.from && JEU.st === 'ok' && p.st !== 'ok' && Date.now() - JEU.at < 60000) return;
@@ -690,19 +691,36 @@ function onJeu(p) {
     if (r === 'ok' || k) { commit(true); render(); return; } }
   jeuInfo();
 }
+/* cadence réelle et freins. Sans nouvelles depuis 12 s, ou pendant un écran : seulement le compte des freins */
+let CAD = null;
+function cadInfo() {
+  const c = CAD && JEU && JEU.from === CAD.from ? CAD : null, t = c ? Date.now() - c.at : 0, vif = c && t < 12000 && JEU.st !== 'arret', L = [], duree = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
+  if (vif && c.lps) L.push(`${c.lps.toFixed(1).replace('.', ',')} lectures/s, OBS répond en ${c.obs} ms en moyenne`);
+  if (vif && c.reste > t) L.push(`Frein actif (${c.cause}), encore ${duree(c.reste - t)}`);
+  if (c && c.su) L.push(c.n ? `${c.n} ${c.n > 1 ? 'freins' : 'frein'} depuis le lancement, ${duree(c.total)} au total` : 'Aucun frein depuis le lancement');
+  const s = L.join('. '), e = $('#jeuCad'); if (e.textContent !== s) e.textContent = s;
+}
+setInterval(cadInfo, 1000);
 function jeuInfo() {
   $('#jeuBox').hidden = !S.jeu.on; if (!S.jeu.on) return;
   const p = JEU, n = num(p && p.agents), miss = 10 - num(p && p.noms);
+  const garde = p && p.garde ? '. L\u2019overlay garde la dernière image' : '', nonLu = p && p.st === 'ok' && p.d ? `. Pas lu en ce moment : ${p.d}` : '';
   $('#jeuInfo').textContent = !p ? 'En attente de l\u2019overlay dans OBS'
     : p.st === 'fichier' ? 'À installer : Réglages, OBS'
     : p.st === 'absent' ? 'OBS ne répond pas : active le serveur WebSocket (Réglages, OBS)'
     : p.st === 'refuse' ? 'Mot de passe refusé par OBS : corrige-le dans Réglages, OBS, puis réinstalle'
+    : p.st === 'muet' ? 'OBS ne répond plus : nouvel essai en cours. Si ça dure, redémarre OBS' + garde
+    : p.st === 'charge' ? 'OBS n\u2019est pas prêt (démarrage ou changement de collection) : la lecture reprend toute seule' + garde
+    : p.st === 'image' ? 'OBS envoie une image illisible : nouvel essai en cours. Vérifie la source du jeu dans OBS' + garde
+    : p.st === 'bug' || p.st === 'panne' ? 'La lecture a planté et redémarre toute seule. Si ça dure, actualise la source PRIZM dans OBS' + (p.d ? ` (erreur : ${p.d})` : '') + garde
+    : p.st === 'source' ? 'Pas de capture du jeu dans OBS' + garde
     : p.garde ? 'Jeu hors de l\'écran : l\'overlay garde la dernière image'
-    : p.st === 'source' ? 'Pas de capture du jeu dans OBS'
+    : p.st === 'vide' ? `La source « ${p.d} » d\u2019OBS ne donne pas d\u2019image : lance le jeu, ou vérifie cette source`
     : p.st === 'arret' ? 'En pause pendant les écrans'
-    : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie'
+    : p.st === 'ouvre' ? 'Connexion à OBS en cours'
+    : !p.vu || !p.score ? 'Connecté à OBS, en attente de la partie' + nonLu
     : JEUFIN ? 'La map en cours a déjà un score final : passe à la suivante'
-    : `Lu : ${tagOf('A')} ${num(p.score.A)}, ${tagOf('B')} ${num(p.score.B)}. ` + (n < 10 ? `${n} agents reconnus sur 10` : miss <= 0 ? 'Les 10 joueurs sont reconnus' : `${miss} ${miss > 1 ? 'agents absents' : 'agent absent'} des compos`);
+    : `Lu : ${tagOf('A')} ${num(p.score.A)}, ${tagOf('B')} ${num(p.score.B)}. ` + (n < 10 ? `${n} agents reconnus sur 10` : miss <= 0 ? 'Les 10 joueurs sont reconnus' : `${miss} ${miss > 1 ? 'agents absents' : 'agent absent'} des compos`) + nonLu;
 }
 
 /* ---------- rendu ---------- */

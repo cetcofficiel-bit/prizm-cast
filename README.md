@@ -52,6 +52,8 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 | `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
+| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
+| `outils/banc/` | Banc d'essai de la lecture : rejoue une vidéo de match annotée et mesure les retards et les erreurs |
 
 ## Les affiches
 
@@ -187,13 +189,32 @@ Le fichier règle aussi le son du PC et le micro par défaut. L'overlay est déj
 
 ### Overlay de jeu automatique
 
-Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant sur l'image d'OBS, jusqu'à dix fois par seconde (moins si OBS met du temps à donner l'image, pour ne pas charger le PC). Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
+Pendant la partie, l'overlay lit lui-même l'écran d'observateur de Valorant sur l'image d'OBS, dix fois par seconde, et une fois de plus dès que quelque chose change (moins si OBS met du temps à donner l'image, ou s'il saute des images, pour ne pas charger le PC). Rien à installer, rien à payer, aucun accès au jeu : seulement l'image. À faire sur le PC de l'**observateur**, celui dont l'OBS capture Valorant.
 
 1. Dans OBS : **Outils → Paramètres du serveur WebSocket**, coche « Activer le serveur WebSocket » (OBS 28 ou plus récent).
 2. « Afficher les informations de connexion », copie le mot de passe et colle-le dans la régie, « Réglages → OBS ».
 3. Télécharge le fichier OBS et importe-le. Si PRIZM Cast est déjà dans OBS : « Copier l'adresse de l'overlay », et colle-la dans la source « Overlay PRIZM ».
 
-« Overlay de jeu » s'allume tout seul dans la régie (sous les écrans). La ligne en dessous dit ce qui est lu, ou ce qui bloque.
+« Overlay de jeu » s'allume tout seul dans la régie (sous les écrans). La ligne en dessous dit ce qui est lu, ou ce qui bloque. Dans tous ces cas, la lecture repart toute seule dès que c'est réglé :
+
+| La régie affiche | Ce qui se passe |
+| --- | --- |
+| OBS ne répond pas | OBS est fermé, ou son serveur WebSocket est coupé |
+| OBS ne répond plus | OBS est ouvert mais figé |
+| OBS n'est pas prêt | OBS démarre ou change de collection de scènes |
+| Pas de capture du jeu dans OBS | Aucune source de capture dans OBS |
+| La source « Valorant » d'OBS ne donne pas d'image | La source existe, mais le jeu n'est pas lancé ou pas capturé |
+| Jeu hors de l'écran | Alt+Tab ou jeu réduit : l'overlay garde la dernière image |
+| Pas lu en ce moment : … | Une partie de l'écran n'est pas lue, le reste continue |
+| La lecture a planté | Un bug : elle redémarre seule. Si ça dure, actualise la source dans OBS |
+
+Juste en dessous, la régie donne la cadence réelle, par exemple « 10,0 lectures/s, OBS répond en 32 ms en moyenne. Frein actif (rendu), encore 24 s. 2 freins depuis le lancement, 36 s au total » :
+
+- la cadence et le temps de réponse d'OBS sont mesurés sur les 5 dernières secondes ;
+- le frein s'active quand OBS saute des images, au **rendu** (carte graphique chargée) ou à l'**encodage** : la lecture reprend alors l'ancienne cadence pendant le temps indiqué ;
+- un frein prolongé compte pour un seul. Le compte repart de zéro quand la source est actualisée dans OBS. Avec `&cadence=ancienne`, les freins sont comptés mais ne changent rien, la cadence est déjà réduite.
+
+**Revenir à l'ancienne cadence** (si OBS saute des images) : dans OBS, propriétés de la source « Overlay PRIZM », ajoute `&cadence=ancienne` à la fin de l'adresse. Enlève-le pour revenir à la cadence normale.
 
 | Lu à l'image | Déduit |
 | --- | --- |
@@ -275,6 +296,7 @@ Les images de valorant-api sont très grandes (jusqu'à 3840×2160). L'overlay d
 | `?preview=1` | Faux fond de jeu, sans liaison (pour tester) |
 | `?clear=1` | Avec `preview`, enlève le faux fond |
 | `?screen=scoreboard` | Écran affiché au chargement (`soon`, `intro`, `veto`, `rosters`, `casters`, `pause`, `winner`, `scoreboard`, `mvp`, `teamstats`, `leaders`, `maps`, `series`, `next`, `arbre`) |
+| `#…&cadence=ancienne` | À la fin de l'adresse dans OBS : lecture du jeu plus espacée, sans relecture immédiate |
 | `?debug=mvp&t=in` | Animation en pause, pour capturer des images (`t=out` pour la sortie) |
 
 ## Tests
@@ -286,6 +308,7 @@ node tests/run.js
 node tests/affiches.js
 node tests/obs.js
 node tests/jeu.js
+for t in tests/lecture-*.js; do node $t; done
 ```
 
 Ils vérifient chaque écran (en anglais et en français), le retour au jeu depuis chaque écran, la liaison téléphone (avec un faux serveur), le refus des logos piégés, le garde-fou du vainqueur, les stats gardées par map, une régie vide, l'annulation et les équipes enregistrées. GitHub les lance à chaque push (onglet Actions).

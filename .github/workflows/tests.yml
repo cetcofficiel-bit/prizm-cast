@@ -20,3 +20,4 @@ jobs:
           node tests/affiches.js
           node tests/obs.js
           node tests/jeu.js
+          for t in tests/lecture-*.js; do node $t; done

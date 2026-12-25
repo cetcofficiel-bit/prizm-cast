@@ -12,7 +12,7 @@ function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
   const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, cote: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, kda: null, d0: null, ...vide() })) };
   const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
-  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, parti = 0, finAt = -1e9, tAv = 0, sainAt = 0, qui = -1, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
+  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, parti = 0, finAt = -1e9, tAv = 0, sainAt = 0, qui = -1, said = {}, tabAt = -1e9, wasOn = -1, voile = 0, spA = 0; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite, depuis au moins ms */
   let now = 0; const again = (k, v, n, ms) => { const r = run[k]; if (r && r.v === v) r.n++; else run[k] = { v, n: 1, t: now }; return run[k].n >= n && now - run[k].t >= (ms || 0); };
   /* preuves : chaque lecture pèse selon sa netteté, une lecture contraire en retire. Une lecture nette va vite, une lecture douteuse doit durer */
@@ -190,7 +190,11 @@ function Suivi() {
     const chg = T.live && T.achat && avant && avant.atk && avant.n === T.round && half(T.round) !== half(T.round - 1);
     T.cote = chg ? T.round === 13 ? other(avant.atk) : T.atk !== avant.atk ? T.atk : T.cote : null;
     T.tab = now - tabAt < 600;
-    if (T.planted || again('sp', sp, 2, sp < 0 ? 500 : 0)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
+    /* l'icône du porteur ne se voit plus : est-il sans le spike, ou est-ce le décor qui la cache ? Flash, fumée ou ciel clair derrière lui ou son voisin : ce temps-là compte dix fois moins (5 s au plus au lieu d'une demi-seconde).
+       Mort, spike posé ou vu sous un autre joueur : tout de suite, comme avant */
+    const clairA = i => i >= 0 && i < 10 && (i < 5) === (porte < 5) ? R.slots[i].spc || 0 : 0, cache = sp < 0 && porte >= 0 && R.slots[porte].alive && run.sp && run.sp.v < 0;   // run.sp : l'absence est déjà en train d'être comptée
+    voile = cache ? voile + (clairA(porte) > 120 && Math.max(clairA(porte - 1), clairA(porte), clairA(porte + 1)) > 180 ? .9 * Math.min(500, now - spA) : 0) : 0; spA = now;
+    if (T.planted || again('sp', sp, 2, sp < 0 ? 500 + voile : 0)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
 
     // seul contre plusieurs : une fois par équipe et par round
     if (T.live && T.score) for (const k of ['l', 'r']) {
@@ -239,7 +243,13 @@ const Auto = (() => {
     if (e.kind === 'point') { const s = seriesScore(S); o.kind = s[k.toLowerCase()] + 1 >= s.need ? 'match' : 'map'; }
     ev = o; evT = performance.now();
   }
-  function lu(R, t, bas, tab, hist) {
+  /* une erreur ici ne doit pas arrêter le suivi : on la dit à la régie à la troisième de suite, et on repart d'un suivi neuf au bout de trente */
+  let casse = '', rates = 0;
+  function lu(...a) {
+    try { suit(...a); casse = ''; rates = 0; }
+    catch (x) { if (!rates++) console.error('PRIZM Cast, suivi', x); if (rates === 3) { casse = String(x && x.message || x); report(); } if (rates % 30 === 0) suivi = Suivi(); }
+  }
+  function suit(R, t, bas, tab, hist) {
     luAt = performance.now(); luT = t; const { T, ev: list } = suivi.push(R, t, bas, tab, hist);
     sides(T); const l = S.jeu.swap ? other(seen) : seen; if (l !== left) { left = l; T.sur = false; }
     if (T.score) {
@@ -251,7 +261,13 @@ const Auto = (() => {
     show(); report();
   }
   /* plus d'image du tout (jeu réduit, OBS relancé) : le temps passe quand même */
-  function veille() { if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
+  /* le Worker donne son état toutes les 2 s. Plus rien pendant 20 tours de veille (10 s ; 30 s pendant qu'il se charge) : il est planté, on en lance un neuf */
+  let silence = 0, veilleT = 0;
+  function relance() { wk.onmessage = wk.onerror = null; wk.terminate(); wk = null; envoi = 0; if (!run) return; info = { st: 'panne', d: '' }; suivi.T.sur = false; start(); report(); }
+  /* la liste des agents n'est pas arrivée à temps (valorant-api lent ou en panne) : on la redemande jusqu'à l'avoir */
+  let agentsT = 0;
+  function agents() { vapiLoad(); clearInterval(agentsT); agentsT = setInterval(() => { if (!VAPI.agents) return vapiLoad(); clearInterval(agentsT); if (run) start(); }, 8000); }
+  function veille() { if (wk && ++silence > 20) relance(); if (film) return; const d = performance.now() - luAt; if (!run || d < 1500) return; const T = suivi.T; suivi.absent(luT + d); if (T.score && T.vu && ready && shown) { if (ev && performance.now() - evT > (ev.kind === 'round' ? 6500 : 4500)) ev = null; HUD.set(Object.assign(state(T), { event: ev }), false); } show(); report(); }
   const want = () => S.screen === 'none' && (film || S.jeu.on && !PREVIEW && !DEBUG);
   function show() {
     const on = !!(run && ready && want() && suivi.T.vu && (shown || suivi.T.sur));
@@ -259,7 +275,7 @@ const Auto = (() => {
   }
   /* ce que la régie doit savoir : état d'OBS, score lu, pistols, mi-temps, K/D/A (dans l'ordre des joueurs de la régie) */
   function status() {
-    const T = suivi.T, o = { st: info.st, d: info.d, vu: run && info.st === 'ok' && T.la, garde: shown && !(info.st === 'ok' && T.la) };
+    const T = suivi.T, o = { st: casse ? 'bug' : info.st, d: casse || info.d, vu: run && info.st === 'ok' && T.la, garde: shown && !(info.st === 'ok' && T.la) };
     if (T.sur && o.vu) {
       const r = other(left), at = T.atk && team(T.atk);
       Object.assign(o, { score: { [left]: T.score.l, [r]: T.score.r }, pist: T.pist.map(p => p && team(p)), atk: at && T.live && T.round <= 24 ? (T.round <= 12 ? at : other(at)) : null, agents: T.slots.filter(s => s.agent).length, noms: 0 });
@@ -273,16 +289,27 @@ const Auto = (() => {
     clearTimeout(sentT); if (now - sentAt < 1000) { sentT = setTimeout(report, 1000 - (now - sentAt)); return; }
     sent = k; sentAt = now; LNK.send('jeu', o);
   }
+  /* cadence réelle et freins, pour la régie : toutes les 5 s environ, toutes les 2 s pendant un frein. Pas dans status() : la régie y reprend le score lu, et effacerait une correction faite à la main */
+  let freins = { n: 0, total: 0 }, cadAt = 0, cadF = false;
+  function cadence(c, deja) {
+    freins = { n: deja.n + c.n, total: deja.total + c.total }; const f = c.reste > 0, now = Date.now();
+    if (film || !run || !LNK || !S.jeu.on || !f && !cadF && now - cadAt < 4500) return; cadAt = now; cadF = f; LNK.send('jeu', { cad: { ...c, ...freins } });
+  }
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=24d5d899'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=d7e2fc7f'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      /* cadence et freins : message à part, qui ne dit rien de l'état. Un Worker relancé repart de zéro, pas les totaux */
+      const deja = freins; wk.addEventListener('message', e => { if (e.data.cad) { e.stopImmediatePropagation(); cadence(e.data.cad, deja); } });
       wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
-      setInterval(veille, 500);
+      if (!veilleT) veilleT = setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
+      silence = -40; wk.addEventListener('message', () => { silence = 0; });
+      wk.onerror = () => { if (silence < 0) silence = 14; };   // lecture.js n'a pas pu se charger : nouvel essai dans 3 s
+      if (!VAPI.agents) agents();
     }
     const icons = Object.values(VAPI.agents || {}).map(a => ({ name: a.name, icon: a.icon }));
-    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });
+    wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, ancienne: h.get('cadence') === 'ancienne', icons, armes: ARMES } });
   }
   /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
   /* pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout). On essaie l'un puis l'autre jusqu'à voir la barre */
