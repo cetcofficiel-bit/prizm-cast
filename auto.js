@@ -285,14 +285,17 @@ const Auto = (() => {
     wk.postMessage({ start: { port: film ? 0 : num(h.get('port')) || 4455, key: KEY, icons, armes: ARMES } });
   }
   /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
+  /* pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout). On essaie l'un puis l'autre jusqu'à voir la barre */
   function lire(el) {
     clearInterval(filmT); film = el; suivi = Suivi(); ev = null; envoi = 0; sync(); if (!el) return;
-    const video = el.tagName === 'VIDEO'; let last = null;
+    const video = el.tagName === 'VIDEO'; let last = null, lus = 0, entier = false, trouve = false;
     filmT = setInterval(async () => {
       if (envoi && performance.now() - envoi < 3000) return; const t = video ? el.currentTime * 1000 : performance.now();
       if (video && (el.readyState < 2 || el.seeking || t === last)) return;
       if (last !== null && (t < last || t - last > 5000)) suivi = Suivi();   // on a sauté ailleurs dans la vidéo
-      last = t; envoi = performance.now(); try { const b = await createImageBitmap(el, { resizeWidth: 1280, resizeHeight: 720, resizeQuality: 'medium' }); if (film === el) wk.postMessage({ image: b, t }, [b]); else b.close(); } catch (e) { envoi = 0; }
+      last = t; envoi = performance.now(); trouve = trouve || suivi.T.vu; if (!trouve && ++lus % 12 === 0) entier = !entier;
+      const w = video ? el.videoWidth : el.naturalWidth, h = video ? el.videoHeight : el.naturalHeight, k = !entier && Math.abs(w / h - 16 / 9) > .02, cw = k ? Math.min(w, Math.round(h * 16 / 9)) : w, ch = k ? Math.min(h, Math.round(w * 9 / 16)) : h; el.style.objectFit = k ? 'cover' : 'fill';
+      try { const b = await createImageBitmap(el, (w - cw) >> 1, (h - ch) >> 1, cw, ch, { resizeWidth: 1280, resizeHeight: 720, resizeQuality: 'medium' }); if (film === el) wk.postMessage({ image: b, t }, [b]); else b.close(); } catch (e) { envoi = 0; }
     }, 100);
   }
   let look = '';

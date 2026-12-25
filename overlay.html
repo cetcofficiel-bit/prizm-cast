@@ -43,6 +43,7 @@ body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:abs
 #ctl div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
 #ctl [hidden]{display:none}
 #ctl span{color:#aab0bb;font-weight:500}
+#ctl #ctlMsg:not(:empty){flex-basis:100%;padding:8px 12px;text-align:center;line-height:1.4;color:#ffd479}
 #ctlVid{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
 #ctlPos{width:min(420px,40vw);accent-color:#f2f4f7}
 #ctl a{color:#aab0bb;font-weight:500;padding:12px 4px}
@@ -2500,14 +2501,17 @@ const CTL = {
     const pret = new Promise((ok, no) => { e.addEventListener(vid ? 'loadeddata' : 'load', ok, { once: true }); e.addEventListener('error', no, { once: true }); });
     if (vid) Object.assign(e, { muted: true, loop: true, playsInline: true }); e.src = this.url; this.fond(e);
     try { await pret; } catch (x) { this.quit(); this.sync(); return msg("Ce fichier ne s'ouvre pas. Essaie un MP4 (H.264) ou une image."); }
-    if (this.cas !== 'film') return; const w = e.videoWidth || e.naturalWidth, h = e.videoHeight || e.naturalHeight; if (Math.abs(w / h - 16 / 9) > .02) msg('Image pas en 16:9 : la lecture ne marchera pas.');
+    if (this.cas !== 'film') return;
     if (vid) {
       const [p, r, t] = ['#ctlPlay', '#ctlPos', '#ctlTps'].map(x => this.el.querySelector(x)), f = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, maj = () => { if (document.activeElement !== r || !r.matches(':active')) r.value = e.currentTime; const d = isFinite(e.duration) ? e.duration : e.currentTime; r.max = d; t.textContent = `${f(e.currentTime)} / ${f(d)}`; };
       r.oninput = () => { e.currentTime = +r.value; }; p.onclick = () => { if (e.paused) e.play(); else e.pause(); }; e.ontimeupdate = maj; e.onplay = e.onpause = () => { p.textContent = e.paused ? 'Lecture' : 'Pause'; }; maj(); e.play().catch(() => {});
     }
     this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; fitStage(); Auto.lire(e);
+    /* rien à lire depuis 4 s d'image : dire pourquoi, au lieu de laisser la vidéo sans overlay */
+    let s = 0; clearInterval(this.guet); this.guet = setInterval(() => { if (Auto.shown) s = 0; else if (!e.paused) s++; const t = s < 8 ? '' : this.AIDE; if (this.el.querySelector('#ctlMsg').textContent !== t) { msg(t); fitStage(); } }, 500);
   },
-  ferme() { Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
+  AIDE: "Overlay en attente : la barre du haut de Valorant n'est pas visible ici. Avance jusqu'à un round. Si la vidéo a déjà un overlay (VCT, stream) ou si le jeu n'est pas en plein écran, elle ne peut pas être lue. Pour voir le rendu quand même : boutons « En jeu ».",
+  ferme() { clearInterval(this.guet); Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
   quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
   go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
   sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); },
@@ -2576,6 +2580,6 @@ addEventListener('resize', fitStage);
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
 <script src="jeu.js?v=8db966ad"></script>
-<script src="auto.js?v=28853383"></script>
+<script src="auto.js?v=0ab76016"></script>
 </body>
 </html>
