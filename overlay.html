@@ -45,8 +45,11 @@ body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:abs
 #ctl span{color:#aab0bb;font-weight:500}
 #ctl #ctlMsg:not(:empty){flex-basis:100%;padding:8px 12px;text-align:center;line-height:1.4;color:#ffd479}
 #ctlVid{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-#ctlPos{width:min(420px,40vw);accent-color:#f2f4f7}
+#ctlPos{width:min(300px,40vw);accent-color:#f2f4f7}
 #ctl a{color:#aab0bb;font-weight:500;padding:12px 4px}
+#ctlRep{display:inline-flex;align-items:center;gap:6px}
+#ctl #ctlInfo{gap:4px 16px;padding:2px 4px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums}
+#ctl #ctlEq.ex{color:#ffd479}
 #fond{position:absolute;inset:0;background:#000}
 #fond>*{display:block;width:100%;height:100%;object-fit:contain}
 #fond img{object-fit:cover}
@@ -59,7 +62,8 @@ body.preview #stage::after{content:"Aperçu · fond de jeu simulé";position:abs
 #ctl button:focus-visible{outline:2px solid #93adff;outline-offset:2px}
 #ctl kbd{margin-left:8px;font:inherit;font-weight:500;opacity:.6}
 @media(pointer:coarse){#ctl kbd{display:none}}
-@media(max-height:500px){#ctl div{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}#ctl b{flex:none}}
+@media(max-height:500px){#ctl div{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}#ctl b{flex:none}#ctlRep,#ctlVid,#ctlInfo{white-space:nowrap}}
+@media(max-width:600px) and (orientation:portrait){#ctl.film{max-height:calc(100vh - 56.25vw);overflow-y:auto}}   /* téléphone : la vidéo garde toute la largeur */
 #screen,.scr{position:absolute;inset:0}
 .num{font-variant-numeric:tabular-nums}
 svg{display:block}
@@ -2390,8 +2394,8 @@ function apply(ns, force, again) {
   if (auto()) auto().sync();
   CTL.sync();
 }
-let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state') apply(e.data.state); }; } catch (e) {}
-addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try { apply(JSON.parse(e.newValue)); } catch (_) {} } });
+let bc = null; try { bc = new BroadcastChannel(PRIZM_BC); bc.onmessage = e => { if (e.data && e.data.type === 'state') apply(CTL.recu(e.data.state)); }; } catch (e) {}
+addEventListener('storage', e => { if (e.key === PRIZM_KEY && e.newValue) { try { apply(CTL.recu(JSON.parse(e.newValue))); } catch (_) {} } });
 
 /* ---------- liaison téléphone ---------- */
 const REMOTE_KEY = 'prizm.remote.v1';
@@ -2494,6 +2498,17 @@ const CTL = {
   /* ce qu'il y a derrière l'overlay : <img> ou <video>, toute l'image */
   fond(e) { let f = document.getElementById('fond'); if (!e) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.id = 'fond'; document.getElementById('stage').prepend(f); } f.replaceChildren(e); },
   credit(sc) { if (!this.el) return; const a = this.el.querySelector('#ctlCr'); a.hidden = !sc; if (sc) { a.href = 'https://www.youtube.com/watch?v=' + sc.v; a.textContent = `Image : ${sc.par}, YouTube`; } },
+  /* la régie change pendant qu'une vidéo est ouverte : équipes, joueurs, logos et couleurs suivent, la vidéo reste */
+  recu(s) { return this.cas === 'film' ? { ...s, screen: 'none' } : s; },
+  /* lectures par seconde et temps de réponse mesurés ; d'où viennent les équipes */
+  cad() {
+    if (!this.el) return; const H = this.height(), f = this.cas === 'film' && Auto.film, q = i => this.el.querySelector(i), met = (e, t) => { if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
+    const c = f && f.cad, vif = c && Date.now() - c.at < 5000 && c.lps, mal = !f ? '' : f.st === 'image' || f.st === 'bug' ? `Lecture en panne : ${f.d}` : ['muet', 'vide', 'panne'].includes(f.st) ? "La vidéo ne donne plus d'image, nouvel essai" : '';
+    met(q('#ctlCad'), f ? `${mal || (vif ? `${c.lps.toFixed(1).replace('.', ',')} lectures/s, image donnée en ${c.obs} ms en moyenne` : 'Lecture : mesure en cours')}. Frein : non simulé.` : '');
+    const ex = !(S.ts > 1), nom = t => t.name || t.tag || 'sans nom'; q('#ctlEq').classList.toggle('ex', ex); q('#ctlRep').hidden = !f; $$(this.el, '[data-d]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === Auto.delai));
+    met(q('#ctlEq'), ex ? "Match d'exemple : équipes, joueurs et couleurs inventés. Ouvre la régie dans ce navigateur pour voir les tiens." : f ? `Équipes de la régie : ${nom(S.teamA)} et ${nom(S.teamB)}.` : '');
+    q('#ctlInfo').hidden = q('#ctlCad').hidden && q('#ctlEq').hidden; this.el.classList.toggle('film', !!f); if (this.height() !== H) fitStage();
+  },
   /* vidéo ou capture de match choisie sur le PC : l'overlay la lit comme il lit OBS */
   async film(file) {
     if (!file) return; this.quit(); this.cas = 'film'; const n = JSON.parse(JSON.stringify(S)); n.screen = 'none'; apply(n); this.sync();
@@ -2506,15 +2521,15 @@ const CTL = {
       const [p, r, t] = ['#ctlPlay', '#ctlPos', '#ctlTps'].map(x => this.el.querySelector(x)), f = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, maj = () => { if (document.activeElement !== r || !r.matches(':active')) r.value = e.currentTime; const d = isFinite(e.duration) ? e.duration : e.currentTime; r.max = d; t.textContent = `${f(e.currentTime)} / ${f(d)}`; };
       r.oninput = () => { e.currentTime = +r.value; }; p.onclick = () => { if (e.paused) e.play(); else e.pause(); }; e.ontimeupdate = maj; e.onplay = e.onpause = () => { p.textContent = e.paused ? 'Lecture' : 'Pause'; }; maj(); e.play().catch(() => {});
     }
-    this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; fitStage(); Auto.lire(e);
+    this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; Auto.lire(e); this.cad(); fitStage();
     /* rien à lire depuis 4 s d'image : dire pourquoi, au lieu de laisser la vidéo sans overlay */
-    let s = 0; clearInterval(this.guet); this.guet = setInterval(() => { if (Auto.shown) s = 0; else if (!e.paused) s++; const t = s < 8 ? '' : this.AIDE; if (this.el.querySelector('#ctlMsg').textContent !== t) { msg(t); fitStage(); } }, 500);
+    let s = 0; clearInterval(this.guet); this.guet = setInterval(() => { this.cad(); if (Auto.shown) s = 0; else if (!e.paused) s++; const t = s < 8 ? '' : this.AIDE; if (this.el.querySelector('#ctlMsg').textContent !== t) { msg(t); fitStage(); } }, 500);
   },
   AIDE: "Overlay en attente : la barre du haut de Valorant n'est pas visible ici. Avance jusqu'à un round. Une vidéo qui a déjà un overlay (VCT, stream) ou un jeu filmé dans une fenêtre ne peut pas être lu. Pour voir le rendu quand même : boutons « En jeu ».",
   ferme() { clearInterval(this.guet); Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
-  quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
+  quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); this.cad(); },
   go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
-  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); },
+  sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); if (window.ready) this.cad(); },
   init() {
     if (!PREVIEW || DEBUG) return;
     const embed = qp.has('embed');
@@ -2525,10 +2540,10 @@ const CTL = {
     });
     if (embed) return;
     const el = this.el = document.createElement('nav'); el.id = 'ctl'; el.setAttribute('aria-label', "Choisir l'écran");
-    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + `</div><div><b>Ton match</b><button data-f aria-pressed="false">Ouvrir une vidéo ou une capture</button><input type="file" id="ctlFile" accept="video/*,image/*,.mkv" hidden><span id="ctlVid" hidden><button id="ctlPlay">Pause</button><input type="range" id="ctlPos" min="0" step="0.1" value="0" aria-label="Position dans la vidéo"><span id="ctlTps"></span></span><button data-m aria-pressed="false">Masquer l'overlay</button><a id="ctlCr" target="_blank" rel="noopener noreferrer" hidden></a><span id="ctlMsg" role="status"></span></div>`;
+    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + `</div><div><b>Ton match</b><button data-f aria-pressed="false">Ouvrir une vidéo ou une capture</button><input type="file" id="ctlFile" accept="video/*,image/*,.mkv" hidden><span id="ctlVid" hidden><button id="ctlPlay">Pause</button><input type="range" id="ctlPos" min="0" step="0.1" value="0" aria-label="Position dans la vidéo"><span id="ctlTps"></span></span><span id="ctlRep" role="group" aria-label="Temps de réponse d'OBS simulé" hidden>Réponse d'OBS simulée ${[25, 60, 130].map(d => `<button data-d="${d}">${d} ms</button>`).join('')}</span><button data-m aria-pressed="false">Masquer l'overlay</button><a id="ctlCr" target="_blank" rel="noopener noreferrer" hidden></a><span id="ctlMsg" role="status"></span></div><div id="ctlInfo" hidden><span id="ctlCad" hidden></span><span id="ctlEq" hidden></span></div>`;
     const file = el.querySelector('#ctlFile'); file.addEventListener('change', () => { this.film(file.files[0]); file.value = ''; });
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id) return;
-      if (b.dataset.j) this.jeu(b.dataset.j); else if ('f' in b.dataset) file.click(); else if ('m' in b.dataset) b.setAttribute('aria-pressed', document.getElementById('stage').classList.toggle('nu')); else this.go(b.dataset.s || 'replay'); });
+      if (b.dataset.j) this.jeu(b.dataset.j); else if ('f' in b.dataset) file.click(); else if (b.dataset.d) { Auto.delai = +b.dataset.d; this.cad(); } else if ('m' in b.dataset) b.setAttribute('aria-pressed', document.getElementById('stage').classList.toggle('nu')); else this.go(b.dataset.s || 'replay'); });
     document.body.appendChild(el);
   }
 };
@@ -2574,12 +2589,13 @@ addEventListener('resize', fitStage);
   CTL.sync();
   ENGINE.show(S.screen);
   Auto.sync();
+  CTL.cad();
   if (CTL.el && CTL.JEU.some(([k]) => k === qp.get('jeu'))) await CTL.jeu(qp.get('jeu'));
   window.ready = true;
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
 <script src="jeu.js?v=afd6ed38"></script>
-<script src="auto.js?v=c67c78f3"></script>
+<script src="auto.js?v=08842c29"></script>
 </body>
 </html>

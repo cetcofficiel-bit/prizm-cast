@@ -1,7 +1,7 @@
 /* Outils communs aux tests tests/lecture-*.js : un faux OBS qu'on peut ralentir ou mettre en panne, et une page overlay (avec la régie) qui le lit.
    La partie dessinée et la fausse liaison sont celles de tests/jeu.js. Pas de serveur à lancer. */
 'use strict';
-const { chromium } = require('playwright'), http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const RACINE = process.env.RACINE || path.join(__dirname, '..'), KEY = 'essai', wait = ms => new Promise(r => setTimeout(r, ms)), sha = s => crypto.createHash('sha256').update(s).digest('base64');
 const JEU = fs.readFileSync(path.join(__dirname, 'jeu.js'), 'utf8'), entre = (a, b) => { const i = JEU.indexOf(a), j = JEU.indexOf(b, i); if (i < 0 || j < 0) throw Error('tests/jeu.js a changé : « ' + a + ' » introuvable'); return JEU.slice(i + a.length, j); };
 const dessin = new Function('CH', entre('function dessin(CH) {', '\n}\n')), LIAISON = entre('const FAKE = `', '`;');
@@ -17,7 +17,7 @@ module.exports = async function banc(nom = '') {
   const T = { G, D, wait, now, errs, ok: (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + nom + m); if (!c) fails++; return c; } };
 
   /* ---------- faux OBS ----------
-     delai : temps de réponse en ms ; perd : captures à laisser sans réponse ; refuse : captures à refuser ; sourd : plus aucune réponse, même sur une connexion neuve ; image() : l'image à donner ;
+     delai : temps de réponse en ms ; perd : captures à laisser sans réponse ; refuse : captures à refuser ; sourd : plus aucune réponse, même sur une connexion neuve ; image() : l'image à donner (ou une promesse), prise à la demande et rendue après le délai ;
      prises : heure de chaque capture demandée ; ouvertures : connexions reçues ; stats : images rendues et sautées, comme GetStats */
   const O = T.obs = { delai: 25, perd: 0, refuse: 0, code: 702, sourd: false, image: () => '', sources: [{ inputName: 'Valorant', inputKind: 'game_capture' }], prises: [], demandes: {}, ouvertures: 0, stats: { t0: Date.now(), sautees: 0 } };
   const srv = http.createServer().on('upgrade', (q, so) => {
@@ -30,14 +30,14 @@ module.exports = async function banc(nom = '') {
       const t = m.d.requestType, r = { requestType: t, requestId: m.d.requestId, requestStatus: { result: true, code: 100 } }; O.demandes[t] = (O.demandes[t] || 0) + 1;
       if (t === 'GetInputList') r.responseData = { inputs: O.sources };
       else if (t === 'GetStats' && O.stats) { const n = Math.round((Date.now() - O.stats.t0) * .06); r.responseData = { renderTotalFrames: n, renderSkippedFrames: O.stats.sautees, outputTotalFrames: n, outputSkippedFrames: O.stats.encodeur || 0, activeFps: 60, averageFrameRenderTime: 4, cpuUsage: 5 }; }
-      else if (t === 'GetSourceScreenshot') { O.prises.push(now()); if (O.perd > 0) { O.perd--; continue; } const im = O.refuse > 0 ? (O.refuse--, '') : O.image(); if (im) r.responseData = { imageData: im }; else r.requestStatus = { result: false, code: O.code }; setTimeout(() => send({ op: 7, d: r }), O.delai); continue; }
+      else if (t === 'GetSourceScreenshot') { O.prises.push(now()); if (O.perd > 0) { O.perd--; continue; } const im = O.refuse > 0 ? (O.refuse--, '') : O.image(); Promise.all([im, new Promise(f => setTimeout(f, O.delai))]).then(([im]) => { if (im) r.responseData = { imageData: im }; else r.requestStatus = { result: false, code: O.code }; send({ op: 7, d: r }); }); continue; }
       else r.requestStatus = { result: false, code: 204 };
       send({ op: 7, d: r }); } });
   });
 
   /* ---------- pages : le dépôt, avec de quoi y mettre un bug exprès (T.fichiers) ou bloquer les icônes (T.icones) ---------- */
   T.fichiers = {}; T.icones = T.agents = true;   // T.fichiers['lecture.js'] = texte => texte modifié, ou null : fichier introuvable
-  const web = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(RACINE, path.normalize(u)), n = path.basename(u), t = T.fichiers[n]; if (u === '/vide.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html>'); }
+  const web = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(RACINE, path.normalize(u)), n = path.basename(u), t = T.fichiers[n]; if (u === '/vide.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html>'); } if (u === '/film.webm') { r.writeHead(200, { 'content-type': 'video/webm' }); return r.end(T.film); }
     if (!f.startsWith(RACINE) || t === null || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } const b = fs.readFileSync(f); r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(t ? t(b.toString()) : b); });
   await Promise.all([new Promise(r => srv.listen(0, '127.0.0.1', r)), new Promise(r => web.listen(0, '127.0.0.1', r))]); const base = `http://127.0.0.1:${web.address().port}/`;
   const nav = await chromium.launch(), d = await nav.newPage(), pages = []; await d.goto(base + 'vide.html'); await d.evaluate(`(${dessin.toString().replace(/^function anonymous/, 'function')})(${fs.readFileSync(path.join(__dirname, 'chiffres.json'), 'utf8')})`);
@@ -54,6 +54,24 @@ module.exports = async function banc(nom = '') {
     await c.addInitScript(() => { window.recus = []; window.autres = []; const W = Worker; window.Worker = function (...a) { const w = window.leWorker = new W(...a); window.workers = (window.workers || 0) + 1; w.addEventListener('message', e => { const m = e.data; m.lu ? recus.push({ t: performance.timeOrigin + performance.now(), g: m.lu.l[0], d: m.lu.r[0], h: m.lu.time[0], viv: m.lu.slots.filter(s => s.alive).length, bas: !!m.bas }) : autres.push(m); }); return w; }; });
     if (init) await c.addInitScript(init); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); pages.push(p); await p.goto(base + url); return p;
   }
+  T.page = page; T.port = srv.address().port;
+  /* une vidéo de match : WebM, 30 images par seconde ; plan(t) donne l'état de la partie à la seconde t, comme pour T.dessine. Fabriquée avec le ffmpeg que Playwright installe avec Chromium.
+     Chaque image porte son numéro, en douze carrés noirs ou blancs, à un endroit que la lecture ne regarde pas : T.NUMERO le relit, pour savoir quelle image a vraiment été lue */
+  T.video = async (duree, plan) => {
+    let R = path.dirname(chromium.executablePath()), F = null; while (!F && R !== path.dirname(R)) { R = path.dirname(R); const n = fs.readdirSync(R).find(x => /^ffmpeg-\d+$/.test(x)); if (n) F = path.join(R, n, fs.readdirSync(path.join(R, n)).find(x => /^ffmpeg-/.test(x))); }
+    if (!F) throw Error('ffmpeg de Playwright introuvable'); const f = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'prizm-')), 'film.webm'), N = Math.round(duree * 30), vus = {};
+    const p = spawn(F, ['-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '30', '-i', 'pipe:0', '-an', '-c:v', 'vp8', '-deadline', 'realtime', '-speed', '8', '-b:v', '20M', '-qmin', '0', '-qmax', '12', '-g', '30', '-threads', '2', '-y', f], { stdio: ['pipe', 'inherit', 'inherit'] }), fini = new Promise((ok, no) => p.on('close', c => c ? no(Error('ffmpeg : code ' + c)) : ok()));
+    for (let i = 0; i < N; i += 30) {
+      const lot = []; for (let n = i; n < Math.min(N, i + 30); n++) { const e = plan(n / 30), k = JSON.stringify(e); if (!vus[k]) vus[k] = await T.dessine(e); lot.push([n, k]); }
+      const im = await d.evaluate(async ([lot, etats]) => {
+        const c = window.vc = window.vc || document.createElement('canvas'), z = c.getContext('2d'), I = {}; if (c.width !== 1280) { c.width = 1280; c.height = 720; } for (const k in etats) { I[k] = new Image(); I[k].src = etats[k]; await I[k].decode(); }
+        return Promise.all(lot.map(([n, k]) => { z.drawImage(I[k], 0, 0); for (let b = 0; b < 12; b++) { z.fillStyle = n >> b & 1 ? '#fff' : '#000'; z.fillRect(400 + b * 40, 592, 40, 24); } return new Promise(r => c.toBlob(b => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }, 'image/jpeg', .95)); }));
+      }, [lot, Object.fromEntries(lot.map(([, k]) => [k, vus[k]]))]);
+      for (const x of im) if (!p.stdin.write(Buffer.from(x, 'base64'))) await new Promise(r => p.stdin.once('drain', r));
+    }
+    p.stdin.end(); await fini; T.film = fs.readFileSync(f); fs.rmSync(path.dirname(f), { recursive: true }); return T.film;
+  };
+  T.NUMERO = `const numero = e => { const c = numero.c = numero.c || new OffscreenCanvas(12, 1), z = c.getContext('2d', { willReadFrequently: true }), k = (e.videoWidth || e.width) / 1280; z.imageSmoothingEnabled = false; z.drawImage(e, 400 * k, 603 * k, 480 * k, 2 * k, 0, 0, 12, 1); const d = z.getImageData(0, 0, 12, 1).data; let n = 0; for (let b = 0; b < 12; b++) if (d[b * 4] > 128) n |= 1 << b; return n; };`;
   /* overlay branché sur le faux OBS, overlay de jeu allumé ; plus : à ajouter à l'adresse */
   T.overlay = async (plus = '') => {
     const p = await page(`overlay.html?room=BANC01#obs=${KEY}&port=${srv.address().port}${plus}`, { width: 1920, height: 1080 }, () => localStorage.setItem('prizm.paired.BANC01', '1'));
@@ -68,9 +86,9 @@ module.exports = async function banc(nom = '') {
   return T;
 };
 
-/* joue des cas { nom: async T => … }, trois à la fois, chacun avec son OBS et son navigateur ; noms en ligne de commande : seulement ceux-là */
-module.exports.joue = async CAS => {
-  const file = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CAS); let rate = 0;
-  await Promise.all([0, 1, 2].map(async () => { for (let n; (n = file.shift());) { const T = await module.exports(n + ' : '); try { await CAS[n](T); } catch (e) { T.ok(false, 'arrêt : ' + e.message.split('\n')[0]); } rate += await T.fin(true); } }));
+/* joue des cas { nom: async T => … }, trois à la fois, chacun avec son OBS et son navigateur ; seuls : ceux à jouer ensuite, un par un ; noms en ligne de commande : seulement ceux-là */
+module.exports.joue = async (CAS, seuls = []) => {
+  const tous = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CAS); let rate = 0;
+  for (const [file, k] of [[tous.filter(n => !seuls.includes(n)), 3], [tous.filter(n => seuls.includes(n)), 1]]) await Promise.all(Array.from({ length: k }, async () => { for (let n; (n = file.shift());) { const T = await module.exports(n + ' : '); try { await CAS[n](T); } catch (e) { T.ok(false, 'arrêt : ' + e.message.split('\n')[0]); } rate += await T.fin(true); } }));
   console.log(rate ? `\n${rate} test(s) en échec` : '\nTout est bon'); process.exit(rate ? 1 : 0);
 };

@@ -52,7 +52,7 @@ Hors de l'ordre, deux écrans qui ont le même fond (deux écrans de map, ou deu
 | `auto.js` | Overlay de jeu : suit la partie et la relie au match de la régie |
 | `tests/obs.js` | Tests du fichier OBS et du changement de scène |
 | `tests/jeu.js` | Tests de l'overlay de jeu, avec un faux OBS et une partie simulée |
-| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
+| `tests/lecture-*.js` | Tests de la lecture : clutch, pannes, porteur du spike, cadence, ligne de la régie ; `lecture-apercu.js` : la même vidéo passe par le faux OBS et par la page Aperçu, et doit donner la même chose (`tests/faux-obs.js` : le faux OBS qu'on met en panne) |
 | `outils/banc/` | Banc d'essai de la lecture : rejoue une vidéo de match annotée et mesure les retards et les erreurs |
 
 ## Les affiches
@@ -126,6 +126,14 @@ Le MVP est choisi automatiquement (meilleur ACS de l'équipe qui gagne la map), 
 La page « Aperçu de l'overlay » de l'accueil a ses propres boutons et les mêmes touches : on y passe d'un écran à l'autre sans rien changer dans OBS ni dans la régie. La ligne « En jeu » montre l'overlay de jeu sur de vraies images de match (servies par YouTube, avec un lien vers la vidéo ; elles ne sont pas dans ce dépôt), avec les noms de la régie : round en cours, phase d'achat (avec et sans Tab), spike posé, 1 contre 3, round gagné, balles de map et de match.
 
 **Tester avec ton match** : dans la page Aperçu, « Ouvrir une vidéo ou une capture » prend un enregistrement de Valorant en vue observateur (plein écran, sans overlay par-dessus ; MP4 conseillé ; les bandes noires et les résolutions étirées, 4:3 par exemple, sont prises en compte). L'overlay le lit comme il lit OBS : score, joueurs, spike, Tab, rounds. Un cast officiel (VCT) remplace la barre de Valorant par la sienne : il ne peut pas être lu, et la page le dit. Le fichier reste sur ton PC. « Masquer l'overlay » permet de comparer avec le jeu.
+
+La vidéo est lue **par la même boucle que dans OBS** : même cadence, même relecture immédiate, mêmes confirmations, mêmes animations, sons et textes, même reprise après une coupure. Seule la source d'image change :
+
+- chaque image est réduite en 1280×720 et passée en JPEG qualité 92, ce que l'overlay demande à OBS (comparé à OBS 32 : mêmes réglages de JPEG, moins d'un point d'écart moyen sur 255) ;
+- « Réponse d'OBS simulée » : 25, 60 (au départ) ou 130 ms, le temps qu'OBS mettrait à donner l'image. Sous les boutons, la page affiche les lectures par seconde et le temps de réponse **mesurés**. Si le PC est chargé, l'image peut arriver plus tard que le temps choisi, et ça se voit là ;
+- le frein n'est **pas simulé** : il dépend des images sautées par OBS, qu'une vidéo ne donne pas ;
+- les équipes, les joueurs, les logos et les couleurs sont ceux de la régie ouverte dans le même navigateur, et suivent ses changements. Sans régie, c'est le match d'exemple, et la page l'écrit ;
+- en pause, le match s'arrête avec la vidéo. Après un saut ou un retour au début, l'overlay repart de ce qu'il voit : un spike déjà posé ou un score différent ne déclenche ni affiche ni son. Ce qui se passe dans la première seconde après un saut n'est pas annoncé non plus.
 
 Sur ordinateur, l'antenne (aperçu et choix de l'écran) reste à gauche ; à droite, quatre onglets : Préparer, Match, Joueurs, Réglages. Sur téléphone, l'antenne est un cinquième onglet, dans une barre en bas ; au-dessus, une ligne rappelle l'écran affiché et garde « Rejouer » et « Retour au jeu » à portée de pouce. L'onglet ouvert est retenu. L'écran à l'antenne est en noir plein (blanc en mode sombre). Les autres sont **verts** quand leur transition est prête, **rouges** sinon : changer à ce moment-là donne le volet de base. La régie suit le mode clair ou sombre de l'appareil.
 
