@@ -12,7 +12,7 @@ function Suivi() {
   const vide = () => ({ cr: null, ab: null, arme: '', sh: null });
   const T = { vu: false, la: false, tab: false, achat: false, score: null, sur: false, time: '', planted: false, atk: null, cote: null, round: 1, live: false, pist: [null, null], hist: [], slots: Array.from({ length: 10 }, () => ({ agent: '', alive: true, hp: 1, ult: false, on: false, spike: false, soin: false, pts: null, kda: null, d0: null, ...vide() })) };
   const tot = {};   // points d'ultime demandés par agent, retenus dès qu'ils ont été lus
-  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, parti = 0, finAt = -1e9, tAv = 0, sainAt = 0, qui = -1, said = {}, tabAt = -1e9, wasOn = -1; const bars = T.slots.map(() => []);
+  const run = {}; let seenAt = -1e9, seen = 0, anchor = null, scoreAt = -1e9, onAt = 0, parti = 0, finAt = -1e9, tAv = 0, sainAt = 0, qui = -1, said = {}, tabAt = -1e9, wasOn = -1, voile = 0, spA = 0; const bars = T.slots.map(() => []);
   /* vrai quand la même valeur revient n fois de suite, depuis au moins ms */
   let now = 0; const again = (k, v, n, ms) => { const r = run[k]; if (r && r.v === v) r.n++; else run[k] = { v, n: 1, t: now }; return run[k].n >= n && now - run[k].t >= (ms || 0); };
   /* preuves : chaque lecture pèse selon sa netteté, une lecture contraire en retire. Une lecture nette va vite, une lecture douteuse doit durer */
@@ -190,7 +190,11 @@ function Suivi() {
     const chg = T.live && T.achat && avant && avant.atk && avant.n === T.round && half(T.round) !== half(T.round - 1);
     T.cote = chg ? T.round === 13 ? other(avant.atk) : T.atk !== avant.atk ? T.atk : T.cote : null;
     T.tab = now - tabAt < 600;
-    if (T.planted || again('sp', sp, 2, sp < 0 ? 500 : 0)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
+    /* l'icône du porteur ne se voit plus : est-il sans le spike, ou est-ce le décor qui la cache ? Flash, fumée ou ciel clair derrière lui ou son voisin : ce temps-là compte dix fois moins (5 s au plus au lieu d'une demi-seconde).
+       Mort, spike posé ou vu sous un autre joueur : tout de suite, comme avant */
+    const clairA = i => i >= 0 && i < 10 && (i < 5) === (porte < 5) ? R.slots[i].spc || 0 : 0, cache = sp < 0 && porte >= 0 && R.slots[porte].alive && run.sp && run.sp.v < 0;   // run.sp : l'absence est déjà en train d'être comptée
+    voile = cache ? voile + (clairA(porte) > 120 && Math.max(clairA(porte - 1), clairA(porte), clairA(porte + 1)) > 180 ? .9 * Math.min(500, now - spA) : 0) : 0; spA = now;
+    if (T.planted || again('sp', sp, 2, sp < 0 ? 500 + voile : 0)) T.slots.forEach((t, i) => t.spike = !T.planted && i === sp);
 
     // seul contre plusieurs : une fois par équipe et par round
     if (T.live && T.score) for (const k of ['l', 'r']) {
