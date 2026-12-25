@@ -83,7 +83,7 @@ module.exports = async function banc(nom = '') {
     await c.addInitScript(() => { window.recus = []; window.autres = []; const W = Worker; window.Worker = function (...a) { const w = window.leWorker = new W(...a); window.workers = (window.workers || 0) + 1; w.addEventListener('message', e => { const m = e.data; m.lu ? recus.push({ t: performance.timeOrigin + performance.now(), g: m.lu.l[0], d: m.lu.r[0], h: m.lu.time[0], viv: m.lu.slots.filter(s => s.alive).length, bas: !!m.bas }) : autres.push(m); }); return w; }; });
     if (init) await c.addInitScript(init); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); pages.push(p); await p.goto(base + url); return p;
   }
-  T.page = page; T.port = srv.address().port;
+  T.page = page; T.port = srv.address().port; T.visages = icon;
   /* une vidéo de match : WebM (VP8), 30 images par seconde ; plan(t) donne l'état de la partie à la seconde t, comme pour T.dessine. Fabriquée par Chromium lui-même : rien d'autre à installer.
      Chaque image porte son numéro, en douze carrés noirs ou blancs, à un endroit que la lecture ne regarde pas : T.NUMERO le relit, pour savoir quelle image a vraiment été lue */
   T.video = async (duree, plan) => {

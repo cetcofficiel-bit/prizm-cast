@@ -2507,7 +2507,9 @@ const CTL = {
     met(q('#ctlCad'), f ? `${mal || (vif ? `${c.lps.toFixed(1).replace('.', ',')} lectures/s, image donnée en ${c.obs} ms en moyenne` : 'Lecture : mesure en cours')}. Frein : non simulé.` : '');
     const ex = !(S.ts > 1), nom = t => t.name || t.tag || 'sans nom'; q('#ctlEq').classList.toggle('ex', ex); q('#ctlRep').hidden = !f; $$(this.el, '[data-d]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === Auto.delai));
     met(q('#ctlEq'), ex ? "Match d'exemple : équipes, joueurs et couleurs inventés. Ouvre la régie dans ce navigateur pour voir les tiens." : f ? `Équipes de la régie : ${nom(S.teamA)} et ${nom(S.teamB)}.` : '');
-    q('#ctlInfo').hidden = q('#ctlCad').hidden && q('#ctlEq').hidden; this.el.classList.toggle('film', !!f); if (this.height() !== H) fitStage();
+    const am = window.AMELIORER, n = am ? am.reste : 0, vid = !!f && !!document.querySelector('#fond video'), a = q('[data-a]'), v = q('[data-v]'); a.hidden = !vid; a.setAttribute('aria-pressed', !!am && am.actif); met(v, !am || !am.cas.length ? '' : n ? `Vérifier (${n})` : 'Exporter');
+    met(q('#ctlAm'), vid && am && am.actif ? 'Laisse la vidéo tourner : les moments utiles sont gardés sur ton PC, sans pseudos ni chat.' : '');
+    q('#ctlInfo').hidden = ['#ctlCad', '#ctlEq', '#ctlAm'].every(i => q(i).hidden); this.el.classList.toggle('film', !!f); if (this.height() !== H) fitStage();
   },
   /* vidéo ou capture de match choisie sur le PC : l'overlay la lit comme il lit OBS */
   async film(file) {
@@ -2521,12 +2523,17 @@ const CTL = {
       const [p, r, t] = ['#ctlPlay', '#ctlPos', '#ctlTps'].map(x => this.el.querySelector(x)), f = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, maj = () => { if (document.activeElement !== r || !r.matches(':active')) r.value = e.currentTime; const d = isFinite(e.duration) ? e.duration : e.currentTime; r.max = d; t.textContent = `${f(e.currentTime)} / ${f(d)}`; };
       r.oninput = () => { e.currentTime = +r.value; }; p.onclick = () => { if (e.paused) e.play(); else e.pause(); }; e.ontimeupdate = maj; e.onplay = e.onpause = () => { p.textContent = e.paused ? 'Lecture' : 'Pause'; }; maj(); e.play().catch(() => {});
     }
-    this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; Auto.lire(e); this.cad(); fitStage();
+    this.fichier = file; this.sync(); this.el.querySelector('#ctlVid').hidden = !vid; Auto.lire(e); this.cad(); fitStage();
     /* rien à lire depuis 4 s d'image : dire pourquoi, au lieu de laisser la vidéo sans overlay */
     let s = 0; clearInterval(this.guet); this.guet = setInterval(() => { this.cad(); if (Auto.shown) s = 0; else if (!e.paused) s++; const t = s < 8 ? '' : this.AIDE; if (this.el.querySelector('#ctlMsg').textContent !== t) { msg(t); fitStage(); } }, 500);
   },
   AIDE: "Overlay en attente : la barre du haut de Valorant n'est pas visible ici. Avance jusqu'à un round. Une vidéo qui a déjà un overlay (VCT, stream) ou un jeu filmé dans une fenêtre ne peut pas être lu. Pour voir le rendu quand même : boutons « En jeu ».",
-  ferme() { clearInterval(this.guet); Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
+  /* « Améliorer la lecture » : garde des images de test pendant que la vidéo est lue (ameliorer.js, chargé au premier clic) */
+  async ameliore() {
+    if (!window.AMELIORER) { const s = document.createRange().createContextualFragment('<script src="ameliorer.js?v=47fc4ded"><\/script>').firstChild; if (!await new Promise(r => { s.onload = () => r(true); s.onerror = () => r(false); document.body.append(s); })) { this.el.querySelector('#ctlMsg').textContent = '« Améliorer la lecture » ne se charge pas. Recharge la page et réessaie.'; return; } }
+    const v = document.querySelector('#fond video'); if (this.cas !== 'film' || !v) return; AMELIORER.marche(!AMELIORER.actif, v, this.fichier); this.cad();
+  },
+  ferme() { clearInterval(this.guet); if (window.AMELIORER) AMELIORER.marche(false); Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
   quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); this.cad(); },
   go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
   sync() { if (this.el) $$(this.el, '[data-s]').forEach(b => b.setAttribute('aria-pressed', !this.cas && b.dataset.s === S.screen)); if (this.el) $$(this.el, '[data-j]').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === this.cas)); if (this.el) this.el.querySelector('#ctlFile').previousElementSibling.setAttribute('aria-pressed', this.cas === 'film'); if (window.ready) this.cad(); },
@@ -2540,10 +2547,10 @@ const CTL = {
     });
     if (embed) return;
     const el = this.el = document.createElement('nav'); el.id = 'ctl'; el.setAttribute('aria-label', "Choisir l'écran");
-    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + `</div><div><b>Ton match</b><button data-f aria-pressed="false">Ouvrir une vidéo ou une capture</button><input type="file" id="ctlFile" accept="video/*,image/*,.mkv" hidden><span id="ctlVid" hidden><button id="ctlPlay">Pause</button><input type="range" id="ctlPos" min="0" step="0.1" value="0" aria-label="Position dans la vidéo"><span id="ctlTps"></span></span><span id="ctlRep" role="group" aria-label="Temps de réponse d'OBS simulé" hidden>Réponse d'OBS simulée ${[25, 60, 130].map(d => `<button data-d="${d}">${d} ms</button>`).join('')}</span><button data-m aria-pressed="false">Masquer l'overlay</button><a id="ctlCr" target="_blank" rel="noopener noreferrer" hidden></a><span id="ctlMsg" role="status"></span></div><div id="ctlInfo" hidden><span id="ctlCad" hidden></span><span id="ctlEq" hidden></span></div>`;
+    el.innerHTML = '<div><b>Écrans</b>' + SCREEN_KEYS.map(([s, n, k]) => `<button data-s="${s}">${n}<kbd>${k}</kbd></button>`).join('') + '<button data-r>Rejouer<kbd>R</kbd></button></div><div><b>En jeu</b>' + this.JEU.map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('') + `</div><div><b>Ton match</b><button data-f aria-pressed="false">Ouvrir une vidéo ou une capture</button><input type="file" id="ctlFile" accept="video/*,image/*,.mkv" hidden><span id="ctlVid" hidden><button id="ctlPlay">Pause</button><input type="range" id="ctlPos" min="0" step="0.1" value="0" aria-label="Position dans la vidéo"><span id="ctlTps"></span></span><span id="ctlRep" role="group" aria-label="Temps de réponse d'OBS simulé" hidden>Réponse d'OBS simulée ${[25, 60, 130].map(d => `<button data-d="${d}">${d} ms</button>`).join('')}</span><button data-m aria-pressed="false">Masquer l'overlay</button><button data-a aria-pressed="false" hidden>Améliorer la lecture</button><button data-v hidden></button><a id="ctlCr" target="_blank" rel="noopener noreferrer" hidden></a><span id="ctlMsg" role="status"></span></div><div id="ctlInfo" hidden><span id="ctlCad" hidden></span><span id="ctlEq" hidden></span><span id="ctlAm" hidden></span></div>`;
     const file = el.querySelector('#ctlFile'); file.addEventListener('change', () => { this.film(file.files[0]); file.value = ''; });
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id) return;
-      if (b.dataset.j) this.jeu(b.dataset.j); else if ('f' in b.dataset) file.click(); else if (b.dataset.d) { Auto.delai = +b.dataset.d; this.cad(); } else if ('m' in b.dataset) b.setAttribute('aria-pressed', document.getElementById('stage').classList.toggle('nu')); else this.go(b.dataset.s || 'replay'); });
+      if (b.dataset.j) this.jeu(b.dataset.j); else if ('f' in b.dataset) file.click(); else if (b.dataset.d) { Auto.delai = +b.dataset.d; this.cad(); } else if ('a' in b.dataset) this.ameliore(); else if ('v' in b.dataset) { const v = document.querySelector('#fond video'); if (v) v.pause(); AMELIORER.verifie(); } else if ('m' in b.dataset) b.setAttribute('aria-pressed', document.getElementById('stage').classList.toggle('nu')); else this.go(b.dataset.s || 'replay'); });
     document.body.appendChild(el);
   }
 };
@@ -2596,6 +2603,6 @@ addEventListener('resize', fitStage);
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
 <script src="jeu.js?v=afd6ed38"></script>
-<script src="auto.js?v=08842c29"></script>
+<script src="auto.js?v=8162bf38"></script>
 </body>
 </html>

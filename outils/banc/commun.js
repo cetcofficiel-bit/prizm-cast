@@ -37,7 +37,7 @@ async function lecteur(nav, base, liste) {
     const w = window.w = new Worker('/banc-worker.js'); window.erreurs = []; w.onerror = e => erreurs.push(e.message);
     const net = v => v instanceof Float32Array ? Array.from(v, x => Math.round(x * 1e4) / 1e4) : Array.isArray(v) ? v.map(net) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, net(x)])) : v;
     window.lit = async (url, t) => { const b = await createImageBitmap(await (await fetch(url)).blob()); return new Promise(ok => { const t0 = performance.now(); w.onmessage = e => { if (e.data.lu) ok({ ...net(e.data), ms: performance.now() - t0 }); }; w.postMessage({ image: b, t }, [b]); }); };
-    const ARMES = (await (await fetch('/core.js')).text()).match(/const ARMES = (\[[^\]]*\])/); w.postMessage({ start: { port: 0, icons: L.map(a => ({ name: a.name, icon: '/icone/' + a.fichier })), armes: ARMES ? eval(ARMES[1]) : [] } });
+    const ARMES = (await (await fetch('/core.js')).text()).match(/const ARMES = (.+);/); w.postMessage({ start: { port: 0, icons: L.map(a => ({ name: a.name, icon: '/icone/' + a.fichier })), armes: ARMES ? eval(ARMES[1]) : [] } });
   }, liste); return p;
 }
 const q = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1 < 0 ? 0 : Math.ceil(p * s.length) - 1)]; };

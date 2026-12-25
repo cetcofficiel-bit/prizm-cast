@@ -298,10 +298,10 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=266d06a9'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      try { wk = new Worker('lecture.js?v=1d852b1c'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
       /* cadence et freins : message à part, qui ne dit rien de l'état. Un Worker relancé repart de zéro, pas les totaux */
       const deja = freins; wk.addEventListener('message', e => { if (e.data.cad) { e.stopImmediatePropagation(); cadence(e.data.cad, deja); } });
-      wk.onmessage = e => { if (!run) return; if (e.data.prise) donne(e.data.prise); else if (e.data.lu) { const t = film ? heureLue() : e.data.t; if (t === null) return; HUD.large(e.data.sx || 1); lu(e.data.lu, t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
+      wk.onmessage = e => { if (!run) return; if (e.data.prise) donne(e.data.prise); else if (e.data.lu) { const t = film ? heureLue() : e.data.t; if (t === null) return; HUD.large(e.data.sx || 1); lu(e.data.lu, t, e.data.bas, e.data.tab, e.data.hist); if (garde && film) garder('lue', e.data, suivi.T); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       if (!veilleT) veilleT = setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
       silence = -40; wk.addEventListener('message', () => { silence = 0; });
@@ -313,6 +313,8 @@ const Auto = (() => {
   }
   /* page Aperçu : une vidéo ou une capture de match (<video> ou <img>) tient la place d'OBS. La boucle de lecture.js demande chaque image ici au lieu de la demander à OBS ; cadence, relecture, confirmations et coupures sont les mêmes.
      delai : temps de réponse simulé, en ms. heure : l'horloge du match ; elle suit la vidéo, s'arrête avec elle et ne recule jamais */
+  /* garde : « Améliorer la lecture » (ameliorer.js), seulement quand il est allumé. Il reçoit une copie de chaque image de la vidéo, puis ce qui y a été lu. Une erreur chez lui ne touche pas la lecture */
+  let garde = null; const garder = (f, ...a) => { try { garde[f](...a); } catch (x) { console.error('PRIZM Cast, améliorer la lecture', x); } };
   let film = null, delai = 60, demande = '', prise = null, heure = 0, pos = 0, posA = 0, sauts = 0, lus = 0, joue = false, entier = false, trouve = false, cadFilm = null;
   function lire(el) {
     if (film) film.removeEventListener('seeking', saut);
@@ -331,6 +333,7 @@ const Auto = (() => {
     // pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout, comme OBS). On essaie l'un puis l'autre jusqu'à voir la barre
     const w = v ? el.videoWidth : el.naturalWidth, h = v ? el.videoHeight : el.naturalHeight, k = !entier && Math.abs(w / h - 16 / 9) > .02, cw = k ? Math.min(w, Math.round(h * 16 / 9)) : w, ch = k ? Math.min(h, Math.round(w * 9 / 16)) : h; el.style.objectFit = k ? 'cover' : 'fill';
     let b = null; try { b = await createImageBitmap(el, (w - cw) >> 1, (h - ch) >> 1, cw, ch); } catch (e) {}   // sans image : la boucle fait comme quand OBS refuse une capture
+    if (garde && b && v) garder('image', b, c / 1000);
     if (wk && film === el) wk.postMessage({ prise: id, image: b, ms: delai }, b ? [b] : []); else if (b) b.close();
   }
   /* heure de l'image qui vient d'être lue ; null si elle ne compte pas : prise avant un saut, ou vidéo arrêtée */
@@ -343,5 +346,5 @@ const Auto = (() => {
     if (w && !run) start(); else if (!w && run) { run = false; suivi.T.vu = suivi.T.la = suivi.T.sur = suivi.T.tab = false; if (wk) wk.postMessage({ stop: true }); info = { st: 'arret', d: '' }; }
     show(); report();
   }
-  return { sync, report, lu, lire, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; }, get film() { return film && { cad: cadFilm, st: casse ? 'bug' : info.st, d: casse || info.d }; }, get delai() { return delai; }, set delai(ms) { delai = ms; } };
+  return { sync, report, lu, lire, get shown() { return shown; }, get suivi() { return suivi; }, get dernier() { return ev; }, get film() { return film && { cad: cadFilm, st: casse ? 'bug' : info.st, d: casse || info.d }; }, get delai() { return delai; }, set delai(ms) { delai = ms; }, set garde(g) { garde = g; } };
 })();
