@@ -156,12 +156,18 @@ function afFrame(P) {
 
 /* mot en grand, encre usée comme les lettres imprimées, posé dans un cadre (al = 0 à gauche, .5 au centre) */
 function afInk(g, text, { x, y, w, h, al = 0, col = '#fff', seed = 0 }) {
-  const c = afCv(w, h), q = c.getContext('2d'); q.font = '400 100px Anton'; const m = q.measureText(text), tw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, up = q.measureText('H').actualBoundingBoxAscent, s = Math.min(w / tw, h / up) * .985;
+  w = Math.round(w); h = Math.round(h); const c = afCv(w, h), q = afCtx(c); q.font = '400 100px Anton'; const m = q.measureText(text), tw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, up = q.measureText('H').actualBoundingBoxAscent, s = Math.min(w / tw, h / up) * .985;
   q.setTransform(s, 0, 0, s, 0, h - 1); q.fillStyle = col; q.fillText(text, m.actualBoundingBoxLeft + (w / s - tw) * al, 0);
-  // l'usure suit la taille du texte : un petit nom reste lisible ; sur un long nom, elle est répétée en miroir
-  const u = AF.wear, lw = Math.min(w, tw * s), k = Math.max(h / u.height, Math.min(lw / u.width, h / u.height * 1.6)), v = afCv(w, h), vg = v.getContext('2d'), pas = u.width * k, y0 = (h - u.height * k) * (seed % 3) / 2;
-  for (let i = 0, x0 = (w - lw) * al; x0 < w; i++, x0 += pas) { const m = (i + seed) % 2; vg.setTransform(m ? -k : k, 0, 0, k, m ? x0 + pas : x0, y0); vg.drawImage(u, 0, 0); }
-  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.drawImage(v, 0, 0); g.drawImage(c, x, y);
+  // l'usure suit la taille du texte ; on essaie plusieurs positions et on garde celle qui abîme le moins la lettre la plus touchée, pour que le nom reste lisible
+  const u = AF.wear, lw = Math.min(w, tw * s), k = Math.max(h / u.height * 1.05, Math.min(lw / u.width, h / u.height * 1.6)), pas = u.width * k, x0 = (w - lw) * al, D = q.getImageData(0, 0, w, h).data, bords = [...text].map((_, i) => x0 + q.measureText(text.slice(0, i + 1)).width * s);
+  let best = null;
+  for (let n = 0; n < 15; n++) {
+    const v = afCv(w, h), vg = afCtx(v), y0 = (h - u.height * k) * (n % 3) / 2; for (let i = 0, a = x0 - pas * Math.floor(n / 3) / 5; a < w; i++, a += pas) { const m = (i + seed) % 2; vg.setTransform(m ? -k : k, 0, 0, k, m ? a + pas : a, y0); vg.drawImage(u, 0, 0); }
+    const V = vg.getImageData(0, 0, w, h).data, all = bords.map(() => 0), out = bords.map(() => 0);
+    for (let X = 0, l = 0; X < w; X += 2) { while (l < bords.length - 1 && X > bords[l]) l++; for (let Y = 0; Y < h; Y += 2) { const o = (Y * w + X) * 4 + 3; if (D[o] > 128) { all[l]++; if (V[o] < 128) out[l]++; } } }
+    const pire = Math.max(...out.map((x, i) => all[i] ? x / all[i] : 0)); if (!best || pire < best.pire) best = { pire, v };
+  }
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.drawImage(best.v, 0, 0); g.drawImage(c, x, y);
 }
 /* grand score, encre usée comme les lettres, posé à gauche, au centre ou à droite du cadre (al = 0, .5, 1) ; le tiret est tracé à mi-hauteur (celui de la police tombe trop bas) */
 function afScore(g, a, b, { x, y, w, h, al = 1, col = '#fff', shadow }) {
