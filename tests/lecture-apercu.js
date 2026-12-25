@@ -96,9 +96,10 @@ const score = p => p.evaluate(() => [...document.querySelectorAll('.jx-sc')].map
 const arrive = async (T, p, t) => { const n = await ligne(p); await saute(p, t); await p.waitForFunction(n => journal.slice(n).some(l => l.x === 'overlay affiché'), n, { timeout: 15000 }).catch(() => {}); await T.wait(1000); return depuis(p, n); };
 
 joue({
-  async ms60(T) { await compare(T, 60, 43); },
-  async ms25(T) { await compare(T, 25, 21); },
-  async ms130(T) { await compare(T, 130, 21); },
+  // chaque comparaison finit quand plus aucune affiche ne bouge : l'image finale peut être comparée au pixel près
+  async ms60(T) { await compare(T, 60, 49); },
+  async ms25(T) { await compare(T, 25, 32.5); },
+  async ms130(T) { await compare(T, 130, 32.5); },
   async pause(T) {
     await T.video(46, match(T)); const p = await apercu(T); await ouvre(T, p); T.ok(await affiche(p) && await score(p) === '11-0', 'vidéo ouverte : overlay affiché, 11-0');
     await jusque(p, 8.3); await p.click('#ctlPlay'); await T.wait(400); let n = await ligne(p); const c = await texte(p, '.jx-mid .tm'); await T.wait(5000);
