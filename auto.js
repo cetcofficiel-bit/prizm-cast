@@ -145,7 +145,7 @@ function Suivi() {
     const porte = T.slots.findIndex(x => x.spike), camp = T.live && !T.cote && R.atk === T.atk && T.atk; let sp = R.slots.findIndex(x => x.spike);
     R.slots.forEach((r, i) => { moyS[i] = porte < 0 && sp < 0 && r.alive ? moyS[i] + ((r.spv || 0) - moyS[i]) * .1 : 0; });
     if (sp >= 0 && camp && (sp < 5 ? 'l' : 'r') !== camp) sp = -1;
-    if (sp < 0 && camp && porte < 0) { const d = camp === 'l' ? 0 : 5, m = moyS.slice(d, d + 5), h = Math.max(...m); if (h > .22 && m.every(v => v === h || v < h - .12)) sp = d + m.indexOf(h); }   // décor blanc : à peine visible, mais toujours au même endroit
+    if (sp < 0 && camp && porte < 0) { const d = camp === 'l' ? 0 : 5, m = moyS.slice(d, d + 5), h = Math.max(...m); const i = d + m.indexOf(h); if (h > (R.slots[i].spc < 150 ? .4 : .22) && m.every(v => v === h || v < h - .12)) sp = i; }   // décor clair : à peine visible, mais toujours au même endroit ; sur un décor sombre l'icône se voit mieux que ça
     if (porte >= 0 && porte !== sp && R.slots[porte].alive && R.slots[porte].spv > .25 && (sp < 0 || R.slots[sp].spv < R.slots[porte].spv + .25)) sp = porte;
     // joueur observé : une marque nette suffit, une marque faible doit dépasser l'ancienne plusieurs fois
     R.slots.forEach((r, i) => { moy[i] += ((r.onv || 0) - moy[i]) * .1; });
@@ -276,8 +276,8 @@ const Auto = (() => {
   function start() {
     run = true; if (KEY === null && !film) { info = { st: 'fichier', d: '' }; return report(); }
     if (!wk) {
-      try { wk = new Worker('lecture.js?v=0d3f99a9'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
-      wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
+      try { wk = new Worker('lecture.js?v=24d5d899'); } catch (e) { info = { st: 'absent', d: '' }; return report(); }
+      wk.onmessage = e => { envoi = 0; if (!run) return; if (e.data.lu) { HUD.large(e.data.sx || 1); lu(e.data.lu, e.data.t, e.data.bas, e.data.tab, e.data.hist); } else { info = { st: e.data.st, d: e.data.d }; if (info.st !== 'ok') suivi.T.sur = false; report(); } };
       setInterval(veille, 500);
       HUD.ready().then(() => { ready = true; });
     }
@@ -287,7 +287,7 @@ const Auto = (() => {
   /* page Aperçu : l'overlay lit une vidéo ou une capture de match (<video> ou <img>) au lieu d'OBS */
   /* pas en 16:9 : soit le jeu a des bandes noires autour (on garde le centre en 16:9), soit il est étiré (on prend tout). On essaie l'un puis l'autre jusqu'à voir la barre */
   function lire(el) {
-    clearInterval(filmT); film = el; suivi = Suivi(); ev = null; envoi = 0; sync(); if (!el) return;
+    clearInterval(filmT); film = el; suivi = Suivi(); ev = null; envoi = 0; sync(); if (!el) return HUD.large(1);
     const video = el.tagName === 'VIDEO'; let last = null, lus = 0, entier = false, trouve = false;
     filmT = setInterval(async () => {
       if (envoi && performance.now() - envoi < 3000) return; const t = video ? el.currentTime * 1000 : performance.now();

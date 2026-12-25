@@ -77,13 +77,20 @@ const HUD = (() => {
         coulee(z, col(k), 318 + 70 * b.e, 430, 100, 11 + i * 23, b.t, .5); z.globalCompositeOperation = 'destination-in'; z.fill(bord); z.restore(); } };
       b.draw(); b.k = k; BANDE.push(b); c.className = i ? 'r' : ''; return c; });
     gsap.ticker.remove(onde); if (!LITE && FLU.init() && !FLU.lent) gsap.ticker.add(onde);
-    q('.jx-top').prepend(bar, ...bandes);
+    q('.jx-top').prepend(bar, ...bandes); ailes();
     $$(el, '.jx-tm .lg').forEach((b, i) => { const c = mk(80, 80); sheet(c.getContext('2d'), [[7, 6], [72, 5], [74, 72], [6, 74]], 'light', 70 + i, .3, 4); b.prepend(c); });
     [left, right].forEach((k, i) => {   // nom complet s'il tient, sinon le tag
       const n = $$(el, '.jx-tm .nm')[i], t = teamOf(S, k), w = safeLogo(t.logo) ? 236 : 320;
       if (fit(n, w, 30, 24) && n.textContent.endsWith('…') && t.tag) { n.textContent = t.tag; fit(n, w, 30, 21); }
     });
   }
+  /* jeu en résolution étirée : sa barre est plus large que la nôtre. Un bout de papier de chaque côté cache les têtes qui dépassent */
+  let etire = 1;
+  function ailes() {
+    $$(el, '.jx-aile').forEach(c => c.remove()); const w = Math.round(516 * etire - 551); if (w < 10) return;
+    [0, 1].forEach(i => { const c = mk(w + 60, 100), g = c.getContext('2d'); if (i) { g.translate(w + 60, 0); g.scale(-1, 1); } sheet(g, [[8, -30], [w + 90, -30], [w + 90, 82], [14, 83]], 'dark', 61 + i, .3, 5); c.className = 'jx-aile'; c.style.left = (i ? 1100 : -w) + 'px'; q('.jx-top').prepend(c); });
+  }
+  const large = x => { if (Math.abs(x - etire) < .005) return; etire = x; if (el && q('.jx-top')) ailes(); };
   function scorePaper(k, v) {
     const c = mk(104, 104), i = k === cur?.left ? 0 : 1, d = document.createElement('div'); d.className = 'pc';
     sheet(c.getContext('2d'), [[13, -20], [91, -20], [89, 85], [15, 87]], 'light', 20 + i * 7 + num(v) * 3, .45, 6);
@@ -335,5 +342,5 @@ const HUD = (() => {
     if (cas === 'round') { d.time = '0:07'; d.score = { A: 7, B: 5 }; ko(B, 0, 1, 2, 3, 4); ko(A, 4); A[0].on = true; A[1].hp = .3; d.event = { kind: 'round', team: 'A' }; }
     return d;
   }
-  return { set, show, stale, demo, COTE, ready: load, coins: () => { if (cur) infos(); } };
+  return { set, show, stale, large, demo, COTE, ready: load, coins: () => { if (cur) infos(); } };
 })();

@@ -60,7 +60,7 @@ const Lecture = (() => {
     return s / (t.w * t.h) < 1.5 ? 0 : c / Math.sqrt(s * t.s);
   }
 
-  const clair = (g, x) => { let s = 0; for (let y = 6; y < 18; y++) for (let i = -12; i < 12; i++) s += g[y * W + x + i]; return s / 288; };   // décor derrière la marque : sur du blanc elle ne se voit pas
+  const clair = (g, x, y0 = 6) => { let s = 0; for (let y = y0; y < y0 + 12; y++) for (let i = -12; i < 12; i++) s += g[y * W + x + i]; return s / 288; };   // décor derrière la marque : sur du blanc elle ne se voit pas
   const grey = (px, h) => { const g = new Uint8Array(W * h); for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = Math.min(px[p], px[p + 1], px[p + 2]); return g; };
 
   /* ---------- portraits : comparés aux icônes des agents (retournées pour l'équipe de droite) ; la barre les coupe à la 24e ligne ---------- */
@@ -292,10 +292,32 @@ const Lecture = (() => {
     const tint = x0 => { let s = 0; for (let y = 23; y < 43; y++) for (let x = x0; x < x0 + 12; x++) { const p = (y * W + x) * 4; s += px[p] - px[p + 1]; } return s / 240; }, side = tint(500) - tint(768);
     const slots = X.map((_, k) => slot(px, g, k)), pick = k => { const b = Math.max(...slots.map(s => s[k])), at = slots.findIndex(s => s[k] === b), two = Math.max(...slots.filter((_, i) => i !== at).map(s => s[k])); return [at, b, two]; };
     const on = pick('on'), sp = pick('spike');
-    slots.forEach((s, i) => { s.onv = s.on; s.onc = clair(g, X[i]); s.spv = s.spike; s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
+    slots.forEach((s, i) => { s.onv = s.on; s.onc = clair(g, X[i]); s.spv = s.spike; s.spc = clair(g, X[i], TPL.sp.y); s.on = i === on[0] && on[1] > .36 && on[1] - on[2] > .1; s.spike = !planted && i === sp[0] && sp[1] > .5; });
     return { l: score(g, 548.5, 543, 554, 33.5), r: score(g, 731.5, 726, 737, 33), time: planted ? ['', 0] : time, planted, plv, tc: clair(g, 641), side, atk: Math.abs(side) > 25 ? (side > 0 ? 'l' : 'r') : null, slots };
   }
-  return { read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
+  /* ---------- où est la barre ? ----------
+     Résolution étirée (4:3, 16:10…) ou capture un peu décalée : tout est plus large et les repères ci-dessus tombent à côté. Les dix barres de vie, toujours à la même distance les unes des autres, donnent l'échelle.
+     px : haut de l'image brute, CH lignes. → [{ sx, sy, dx, dy }], les plus probables d'abord ; un point (x, y) de la barre normale est en (640 + dx + sx (x - 640), dy + sy y) */
+  const CH = 110;
+  function cherche(px) {
+    const g = grey(px, CH), C = new Float32Array(W + 1), out = [];
+    for (let y = 30; y < CH - 2; y++) {
+      for (let x = 0; x < W; x++) C[x + 1] = C[x] + (g[y * W + x] + g[(y + 1) * W + x]) / 2;
+      const moy = (a, b) => (C[Math.round(b)] - C[Math.round(a)]) / (Math.round(b) - Math.round(a)); let m = null;
+      for (let sx = .8; sx < 1.46; sx += .01) for (let dx = -12; dx <= 12; dx += 2) {
+        const eq = k0 => { let s = 0; for (let k = k0; k < k0 + 5; k++) { const c = 640 + dx + sx * (X[k] - 640), v = moy(c - 11 * sx, c + 11 * sx); s += Math.max(-20, Math.min(60, v - moy(c - 21 * sx, c - 16 * sx), v - moy(c + 16 * sx, c + 21 * sx))); } return s; };
+        const s = Math.max(eq(0), 0) + Math.max(eq(5), 0); if (!m || s > m.s) m = { s, sx, dx, y };
+      }
+      if (m.s > 80) out.push(m);
+    }
+    out.sort((a, b) => b.s - a.s); const L = [];
+    for (const m of out) { if (L.length > 3) break; if (!L.some(o => Math.abs(o.y - m.y) < 4)) L.push(m); }
+    return L.flatMap(m => [1, m.sx].map(sy => ({ sx: m.sx, sy, dx: m.dx, dy: m.y + .5 - sy * 52.5 })));
+  }
+  /* à quel point la barre est bien cadrée : portraits reconnus et chrono */
+  const note = lu => lu.slots.reduce((s, o) => s + (o.ok ? o.sim : 0), 0) + (lu.planted ? .8 : lu.time[1]);
+
+  return { cherche, note, CH, read, low, board, hist, grey, kda, agents, guns, W, H, A, TA, TH, TY };
 })();
 
 /* ================= LIAISON AVEC OBS =================
@@ -331,13 +353,27 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     src = by(i => i.inputName === 'Valorant') || by(i => /valorant/i.test(i.inputName) && /capture/.test(i.inputKind)) || kind('game_capture') || kind('window_capture') || kind('monitor_capture') || '';
     if (src) shot(); else { st('source'); timer = setTimeout(() => ask('GetInputList'), 3000); }
   }
+  /* cadre : où se trouve la barre dans l'image ; null, à sa place normale. L'image est redressée avant toute lecture */
+  let cadre = null, perdu = 0, chT = -1e9;
+  const pose = (b, c) => { g.setTransform(1, 0, 0, 1, 0, 0); if (c) { g.clearRect(0, 0, Lecture.W, 720); g.setTransform(1 / c.sx, 0, 0, 1 / c.sy, 640 - (640 + c.dx) / c.sx, -c.dy / c.sy); } g.drawImage(b, 0, 0, Lecture.W, 720); };
+  function cadrer(b) {
+    const essai = c => { pose(b, c); return Lecture.note(Lecture.read(g.getImageData(0, 0, Lecture.W, Lecture.H).data)); };
+    pose(b, null); const L = Lecture.cherche(g.getImageData(0, 0, Lecture.W, Lecture.CH).data); const avant = L.length ? essai(cadre) : 0; let m = null, s = 0;
+    for (const c of L) { const v = essai(c); if (v > s) { s = v; m = c; } } if (s < 2 || avant > 3 && s < avant + 1) return;   // déjà bien cadré : rien à gagner
+    for (const f of [1, .5]) for (const [k, d] of [['sx', .008], ['dx', 2], ['dy', 1.5], ['sy', .02], ['sx', .004], ['dx', 1], ['dy', 1]]) for (const n of [-1, 1]) for (let i = 0; i < 4; i++) { const c = { ...m, [k]: m[k] + n * d * f }, v = essai(c); if (v <= s) break; s = v; m = c; }
+    if (s > Math.max(6, avant + 1)) { cadre = m; perdu = 0; }   // au moins sept portraits, ou six et le chrono
+  }
   async function image(b, t) {
-    g.drawImage(b, 0, 0, Lecture.W, 720); b.close();
+    /* barre pas vue depuis un moment : on la cherche ailleurs, une fois toutes les 1,5 s */
+    if (perdu > 12 && performance.now() - chT > 1500) { chT = performance.now(); cadrer(b); }
+    pose(b, cadre); b.close(); g.setTransform(1, 0, 0, 1, 0, 0);
     const px = (y, h) => g.getImageData(0, y, Lecture.W, h).data, lu = Lecture.read(px(0, Lecture.H));
     sans = lu.planted || lu.time[1] > .8 || lu.slots.filter(s => s.ok).length > 1 ? 0 : sans + 1;
+    perdu = lu.slots.filter(s => s.ok).length > 3 ||   // une ou deux têtes seules : souvent un hasard dans une image étirée
+      lu.time[1] > .8 && lu.l[1] > .85 && lu.r[1] > .85 ? 0 : perdu + 1;
     /* le tableau ouvert est long à lire (40 ms) : 4 fois par seconde suffisent */
     const m = performance.now(), tb = m - tabT < 230 ? null : px(204, Lecture.TH), tab = tb && Lecture.board(tb); if (tab) tabT = m;
-    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t });
+    postMessage({ lu, bas: Lecture.low(px(640, Lecture.H)), tab, hist: tab && Lecture.hist(tb), t, sx: cadre ? cadre.sx : 1 });
   }
   function open() {
     clearTimeout(retry); clearTimeout(timer); last = ''; if (!cfg) return; if (ws) { ws.onclose = null; ws.close(); } let s; const again = () => { ws = null; clearTimeout(timer); if (cfg) retry = setTimeout(open, 3000); };

@@ -16,7 +16,7 @@
 <script src="vendor/qrcode.js?v=4c79be16"></script>
 <script>window.qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="core.js?v=34341958"></script>
-<link rel="stylesheet" href="jeu.css?v=3e492d2e">
+<link rel="stylesheet" href="jeu.css?v=6674c710">
 <link rel="stylesheet" href="matiere.css?v=1b610f6c">
 <style>
 /* Direction
@@ -2510,7 +2510,7 @@ const CTL = {
     /* rien à lire depuis 4 s d'image : dire pourquoi, au lieu de laisser la vidéo sans overlay */
     let s = 0; clearInterval(this.guet); this.guet = setInterval(() => { if (Auto.shown) s = 0; else if (!e.paused) s++; const t = s < 8 ? '' : this.AIDE; if (this.el.querySelector('#ctlMsg').textContent !== t) { msg(t); fitStage(); } }, 500);
   },
-  AIDE: "Overlay en attente : la barre du haut de Valorant n'est pas visible ici. Avance jusqu'à un round. Si la vidéo a déjà un overlay (VCT, stream) ou si le jeu n'est pas en plein écran, elle ne peut pas être lue. Pour voir le rendu quand même : boutons « En jeu ».",
+  AIDE: "Overlay en attente : la barre du haut de Valorant n'est pas visible ici. Avance jusqu'à un round. Une vidéo qui a déjà un overlay (VCT, stream) ou un jeu filmé dans une fenêtre ne peut pas être lu. Pour voir le rendu quand même : boutons « En jeu ».",
   ferme() { clearInterval(this.guet); Auto.lire(null); const v = document.querySelector('#fond video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } if (this.url) URL.revokeObjectURL(this.url); this.url = ''; if (this.el) { this.el.querySelector('#ctlVid').hidden = true; this.el.querySelector('#ctlMsg').textContent = ''; } },
   quit() { if (!this.cas) return; if (this.cas === 'film') this.ferme(); else HUD.show(false); this.cas = ''; clearTimeout(this.t); this.fond(null); this.credit(null); },
   go(s) { if (this.cas && s === 'replay') { const v = document.querySelector('#fond video'); if (v) v.currentTime = 0; return this.cas === 'film' ? 0 : this.jeu(this.cas); } this.quit(); const n = JSON.parse(JSON.stringify(S)); if (s === 'replay') n.replay = Date.now(); else n.screen = s; apply(n); },
@@ -2579,7 +2579,7 @@ addEventListener('resize', fitStage);
 })();
 window.PRIZM = { ENGINE, STG, SCREENS, apply, get S() { return S; } };
 </script>
-<script src="jeu.js?v=8db966ad"></script>
-<script src="auto.js?v=0ab76016"></script>
+<script src="jeu.js?v=afd6ed38"></script>
+<script src="auto.js?v=f2832ff9"></script>
 </body>
 </html>

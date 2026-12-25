@@ -48,6 +48,7 @@
 /* ---------- coins du haut : maps de la série à gauche, tournoi à droite, sponsor dessous ----------
    Une ligne de 25 px au ras du bord : la minimap et le fil des kills de Valorant restent visibles */
 .jx-ser,.jx-evt{position:absolute;top:0;height:25px;display:flex;align-items:center;white-space:nowrap;font:600 17px/1 var(--label);color:rgba(255,255,255,.86);isolation:isolate}
+.jx-ser,.jx-evt{z-index:1}
 .jx-ser{left:0;padding:0 14px 0 4px;font-family:var(--display);letter-spacing:.015em}.jx-evt{right:0;padding:0 16px 0 14px;gap:14px}
 .jx-ser canvas{left:0;top:0;z-index:-1}.jx-evt canvas{right:0;top:0;z-index:-1}
 .jx-ser span{display:flex;align-items:center;gap:.32em;height:22px;padding:0 .5em;text-transform:uppercase}
